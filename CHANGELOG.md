@@ -4,6 +4,20 @@
 
 格式：最新版本按「新增 / 修复」写；更早的小节按现象 → 根因 → 修法 → 生效方式。
 
+## 0.29.1
+
+**兼容矩阵补 dsh 0.2.3-alpha.3（桌面版当前版本）：实测通过，运行时代码零改动。**
+
+### 说明
+
+- 升级影响分析：索引里没有 `v0.2.3-alpha.3` 段，按「离开的版本」读 `v0.2.3-alpha.2` 段，共 31 条破坏性条目；逐条对插件表面求交集只命中两条 —— 工具执行器改根注册表（`ctx.tools.register(def)` 单参签名保留，移除的是 `register(tool,{when})` 的 `when` 与根注册表读取）与客户端 React 19（插件只用 `createElement` + 带初始值的 `useRef`，不用 `ReactDOM.render` / `findDOMNode` / 默认 props），均通过。
+- 隔离实测：三个客户端挂载点 `active`；L2 组合 dump 顶层 23 行 + 组内 9 行，与 rc.1 快照逐字节一致；L3 全链路 29 项 0 失败；`POST /api/agentPresets/list` 返回 `cc` 且无 `broken`；预设用到的 28 个内置包名（含两个 `/tools` 子入口）在 asar fs 上全部可解析；`npm test` 全绿。
+- 声明只加 `0.2.3-alpha.3`；`engines.dsh` 保持 `>=0.2.2-rc.1`，L2 fixture 仍由 rc.1 生成（锚定下限，不随实测版本漂）。
+
+### 生效方式
+
+纯声明与文档改动，无需重启 dsh、无需刷新页面。
+
 ## 0.29.0
 
 **DeepSeek 专项优化（默认关）：插件详情页给 ST 侧参数建议 + 一键导出 ST 正则脚本。**

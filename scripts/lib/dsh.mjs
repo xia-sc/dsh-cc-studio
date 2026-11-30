@@ -63,7 +63,9 @@ export function findDsh() {
  * 工作区可能带上一轮沙箱留下的 Low 完整性标签，`.compat-tmp` 建不出来，而换根不等于换插件。
  */
 export function prepareInstance({ name = 'l2', root = ROOT, instanceRoot = null } = {}) {
-  const work = join(instanceRoot || root, '.compat-tmp', `${name}-gen`);
+  // DSH_COMPAT_TMP：沙箱会话里工作区根的 `.compat-tmp` 可能被上一轮沙箱的 Low 标签锁住
+  // （mkdir EPERM），而换实例根不等于换插件源 —— 用环境变量把临时实例挪到可写目录。
+  const work = join(instanceRoot || process.env.DSH_COMPAT_TMP || root, '.compat-tmp', `${name}-gen`);
   rmSync(work, { recursive: true, force: true });
   mkdirSync(work, { recursive: true });
   const home = join(work, 'home');

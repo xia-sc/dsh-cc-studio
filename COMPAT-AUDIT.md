@@ -6,6 +6,51 @@
 
 ---
 
+## 0.2.3-alpha.3（2026-11-30，插件 0.29.1）
+
+### 结论
+
+桌面版当前版本 `0.2.3-alpha.3` 与插件 0.29.1 兼容，**运行时代码零改动**。兼容矩阵补 `0.2.3-alpha.3`；`engines.dsh` 保持 `>=0.2.2-rc.1`，L2 fixture 仍由 rc.1 生成。
+
+### 升级影响（0.2.3-alpha.2 → 0.2.3-alpha.3）
+
+索引里没有 `v0.2.3-alpha.3` 段，按「离开的版本」读 `v0.2.3-alpha.2` 段，共 31 条破坏性条目。逐条对插件表面（`connection.fetch.register`、`agents` / `agentPresets` / `sessionController` / `ctx.tools.register`、三个 Client 槽、两个 YAML patch）求交集，命中/疑似 6 条：
+
+| 条目 | 与插件的接触点 | 结论 |
+|---|---|---|
+| `tool-registry-roots` | 预设 `lib/agent.js` 用 `ctx.tools.register(def)` | alpha.3 的 `ToolsService` 仍 `implements ToolRegistry`，`register(tool)` 单参签名保留（移除的是 `register(tool, { when })` 的 `when` 与根注册表读取）；预设 `cc` 在 `agentPresets/list` 无 `broken`、RPC 正常 → 通过 |
+| `react-19-client-runtime` | `lib/client.js` 手写 bundle，`require("react")` 从共享模块表拿 React | 只用 `React.createElement` + 带初始值的 `useRef`，无 `ReactDOM.render` / `findDOMNode` / `defaultProps` / `propTypes` / 字符串 ref → 通过 |
+| `bundle-row-package-selection` | 插件本身是 bundle（两层 patch） | 插件 `package.json` 未把任何 `@deepseek-ai/*` 声明为 `dependencies`，bundle 行加载规则不变 → 未命中 |
+| `client-packages-dynamic-plugins` | 客户端 inject `locale` / `conversation` / `layout` | 插件不组合 UI 包、不读 `__$dsh_client_module_manifest`；三挂载点实机 active → 未命中 |
+| `factory-content-roots` / `hoc-slot-children-outlet` | 客户端 DOM / CSS | 不用 `useFactorySlot` / `renderFactorySlot`，也不用 `>` / `+` / `~` / `:empty` / `parentElement` 跨层选择器 → 未命中 |
+| `responsive-standard-props` / `theme-standard-prop` | Slot props | 用 `ctx.slots.inject` 由框架注入 props，不手工构造 `GlobalStandardProps`，不读 `useTheme` / `useMediaQuery` → 未命中 |
+
+其余 25 条（Forge / CUA / Office 改名 / SQLite 事件行 / 语音 / 桌面更新渠道 / Windows 权限 / 会话焦点值等）不在插件表面内。
+
+### 实测五层
+
+1. **运行时组合**：`cordis_inspect` host `Runtime.getVersion` = `0.2.3-alpha.3`；客户端三槽 occupant 全部 `active`（`conversation.input.dock` → `dsh-cc-studio-pill`、`shell.overlay` → `dsh-cc-studio-overlay`、`plugins.bundle.config` key `@xia-sc/dsh-cc-studio`）。
+2. **L2 组合**：`DSH_COMPAT_TMP=tmp node scripts/dump-config.mjs --out tmp/alpha3-composition.json`；顶层 23 行 + 组内 9 行，`topRows` / `presetRows` / `nestedRows` / `presetConfig` 与 rc.1 fixture **逐字节一致**。fixture 保持 rc.1 不覆盖。
+3. **L3 全链路**：`CC_E2E_ROOT=tmp node scripts/e2e-smoke.mjs`，29 项 0 失败（启动 / token 换 cookie / boot 清单 / 客户端资源与 rev 契约 / RPC / 草稿 / 导出 / 日志四端点 / 落库 / `originFingerprint` / `cc_yubaguScripts` / yubagu 体检开关）。
+4. **预设 roster 与包解析**：隔离实例 `POST /api/agentPresets/list` 返回 `cc`（CC 模式，无 `broken`）；预设用到的 28 个内置包名（含 `dsh-plugin-manager/tools` / `dsh-plugin-market/tools` 子入口）在 `ELECTRON_RUN_AS_NODE` 的 asar fs 上全部可解析。
+5. **引擎范围**：`>=0.2.2-rc.1` 对 `0.2.3-alpha.3` 严格 SemVer 为 false、`{ includePrerelease: true }` 为 true（预期，不据此误报）；`npm test` 全绿。
+
+### 与 alpha.3 内置 `standard` 的行差（都不补）
+
+- `tool-document`（原 `tool-office`，alpha.3 改名）：本预设从 rc.1 起就没有 office 行，属能力差异。
+- `tool-cordis`：standard 新增行，CC 模式用不到。
+- `skill-filesystem.customSkillDirs` / `tool-subagent-control.interrupt: false`：依赖 rc.2/rc.3 才有的键，补上会让下限 rc.1 整份预设 broken。
+
+### 踩坑
+
+#### 1. 工作区根的 `.compat-tmp` 可能被沙箱 Low 标签锁住
+
+- **现象**：`mkdir .compat-tmp/l2-gen` → `EPERM`；目录能看到、`Get-Acl` 里有 `Everyone Deny DeleteSubdirectoriesAndFiles`，删不掉也建不了子目录。
+- **根因**：上一轮 `workspace-write` 沙箱留下的低完整性标签/拒绝 ACE；`workspace_integrity fix` 在 workspace-write 会话里需要提权。
+- **做法**：`prepareInstance()` 认 `DSH_COMPAT_TMP` 环境变量，把临时实例挪到可写目录（`tmp/`）；插件源仍从仓库根复制。L2/L3 都因此可跑，不必改工作区权限。
+
+---
+
 ## 0.2.3-alpha.2（2026-11-23，插件 0.28.1）
 
 ### 结论

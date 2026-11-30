@@ -219,7 +219,9 @@ tests/fixtures/       L2 组合快照（由 npm run fixture:dump 生成）
 
 | `0.2.2-rc.3` | compatible | 隔离实测通过（L2 dump 顶层 23 行 + 组内 9 行、L3 全链路、预设用到的 28 个包名含 `/tools` 子入口在 asar 里全部可解析）。rc.3 的 `standard` 另有 `skill-filesystem.customSkillDirs`（依赖 rc.3 才有的 `baseUrl`），与 `tool-office` / `interrupt:false` 一样属能力差异，**不补**（加了会让下限 rc.1 整份预设 broken） |
 
-| `0.2.3-alpha.2` | compatible | 桌面版当前版本，插件 0.28.1 隔离实测通过：运行时三个客户端挂载点 `active`、L2 dump 与 rc.1 快照逐字节一致、L3 全链路 0 失败。alpha.1 的 Node 下限（24.22.3 / 26.13.1）由桌面版内置 Node 恰好满足；alpha.2 自身没有独立破坏性条目 |
+| `0.2.3-alpha.2` | compatible | 插件 0.28.1 时的桌面版版本，隔离实测通过：运行时三个客户端挂载点 `active`、L2 dump 与 rc.1 快照逐字节一致、L3 全链路 0 失败。alpha.1 的 Node 下限（24.22.3 / 26.13.1）由桌面版内置 Node 恰好满足；alpha.2 自身没有独立破坏性条目 |
+
+| `0.2.3-alpha.3` | compatible | 桌面版当前版本，插件 0.29.1 隔离实测通过：三个挂载点 `active`、L2 与 rc.1 快照逐字节一致、L3 29 项 0 失败、`agentPresets/list` 返回 `cc` 无 `broken`。31 条破坏性条目只命中工具注册表改根与 React 19（均通过）；`tool-document` / `tool-cordis` 等 standard 新增行属能力差异，不补 |
 
 | `0.2.0-rc.2` / `0.2.1-rc.2` / `0.2.1-rc.3` / `0.2.1-rc.5` | 已弃用 | 0.26.0 起不再声明，也不再为它们双写旧键或省行；README 的「未实测 / 已弃用」白名单保留这些 token，便于回溯 |
 
@@ -291,4 +293,3 @@ npm test    # 全部测试文件串行；全绿才算过
 - **验证 RPC**：`/` 与 `/api/cc-studio` 都受会话 cookie 保护；用 `dsh web` 打印的 token 访问 `/?token=…` 换 cookie，再带信封 POST 到 `/api/cc-studio`（`method` 在信封里）。
 
 - **整套隔离实测**：三个环境变量指向临时目录，建 `profiles/<名字>/package.json` 声明 `dsh.profile.bundles`，把本仓库 symlink 进 `node_modules/@xia-sc/dsh-cc-studio`，用目标 dsh 版本启动 `web --no-open --port <空闲端口>`，再用 playwright/curl 验三个挂载点与关键流程。沙箱/asar 环境下的具体做法（复制代替 symlink、cmd 重定向日志、token 换 cookie、预置 workspace.json 等）见 [COMPAT-AUDIT.md](./COMPAT-AUDIT.md)。
-
