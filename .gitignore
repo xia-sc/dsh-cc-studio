@@ -6,5 +6,7 @@ dist/
 .playwright-mcp/
 .compat-tmp/
 .acl-recovery/
+.codegraph/
+.npm-cache/
 release-notes.md
 release-title.txt
