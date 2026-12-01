@@ -8,8 +8,8 @@ A DSH (DeepSeek Harness) plugin: a capsule above the composer opens a fullscreen
 
 | Item | Value |
 | --- | --- |
-| Package / version | `@xia-sc/dsh-cc-studio` `0.29.1` |
-| Compatibility | DSH `>=0.2.2-rc.1` (incl. Desktop), Node `>=22`, **zero runtime dependencies**; see [Compatibility & permissions](#compatibility--permissions) |
+| Package / version | `@xia-sc/dsh-cc-studio` `0.29.2` |
+| Compatibility | DSH `^0.2.2-rc.1` (`engines.dsh`, incl. Desktop), Node `>=22`, **zero runtime dependencies**; see [Compatibility & permissions](#compatibility--permissions) |
 | Storage | `<DSH_HOME>/cc-library/` (cards), `cc-drafts/` (session drafts + creation lock + backups), `cc-groups/` (relationship groups), `cc-books/` (group shared lorebook); `DSH_HOME` defaults to `~/.dsh` |
 | Docs | This file; read [AGENTS.md](./AGENTS.md) before changing code; history in [CHANGELOG.md](./CHANGELOG.md) |
 
@@ -154,7 +154,7 @@ Targets DeepSeek's "fish eight-legged" cadence (short lines like `我记下了` 
 
 ## Compatibility & permissions
 
-- **Supported**: dsh `>=0.2.2-rc.1` (the 0.1.x line is unsupported since 0.12.0; the 0.2.0 / 0.2.1 lines since 0.26.0), Node `>=22`, zero runtime dependencies, no install lifecycle scripts.
+- **Supported**: dsh `^0.2.2-rc.1` (`engines.dsh` in `package.json` — the only field the runtime reads; the 0.1.x line is unsupported since 0.12.0, the 0.2.0 / 0.2.1 lines since 0.26.0), Node `>=22`, zero runtime dependencies, no install lifecycle scripts.
 - **Verified builds** (`dsh.compatibility.dshReleases`): `0.2.2-rc.1` (floor), `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.3-alpha.2` and `0.2.3-alpha.3` (the current desktop build) — all compatible. **Unverified / dropped** (not in the matrix): `0.2.0-rc.1`, `0.2.0-rc.2`, `0.2.1-alpha.1`, `0.2.1-rc.2`, `0.2.1-rc.3`, `0.2.1-rc.4`, `0.2.1-rc.5`.
 - **Storage permission**: four directories under `<DSH_HOME>` (`cc-drafts/` / `cc-library/` / `cc-groups/` / `cc-books/`); only one environment variable (`DSH_HOME`).
 - **Network**: one outbound path only — the export dialog's import into the local ST address you enter (default `127.0.0.1:8000`). It runs in the host; the browser never connects directly. Update checks are delegated to dsh's built-in feature since 0.20.0.
@@ -173,6 +173,7 @@ npm test    # all test files, serial; must be green
 
 Full history: [CHANGELOG.md](./CHANGELOG.md) (0.12.0 onwards).
 
+- `0.29.2` **`engines.dsh` added**: `package.json` only carried `dsh.compatibility` (metadata for the store and the docs), while dsh reads `engines.dsh` at runtime — so the plugin declared compatibility without the runtime ever seeing it, and no version was ever refused. Both fields now exist with the same `0.2.2-rc.1` floor, guarded by a regression test (present / not `workspace:` / both floors agree).
 - `0.29.1` **Matrix gains dsh `0.2.3-alpha.3`** (the current desktop build): isolated verification passed (all three runtime mounts active, the L2 composition identical byte-for-byte to the rc.1 snapshot, the full L3 smoke at 0 failures, `agentPresets/list` returning `cc` with no `broken`); runtime code unchanged. Of 31 breaking entries only the tool-registry root change and React 19 touch the plugin, and both pass.
 - `0.29.0` **DeepSeek tuning (off by default)**: a new switch on the plugin detail page. When on it shows SillyTavern parameter advice (turn off "Show thoughts" so temperature applies, temperature 1.3–1.5, keep the style constraint in one place), offers "⬇ Export ST regex scripts" (three regexes checked against SillyTavern 1.19.0 source: self-markers / comparison clauses / self-commentary), and adds a "Style (DeepSeek)" group to the Studio "Validate" report (scans the opening and `mes_example`, warnings only, one-click model fix). All logic lives in one file under the `DEEPSEEK-TUNING` marker with a 7-step removal checklist.
 - `0.28.2` **Settings moved to the plugin detail page**: log level, draft polling, auto-validate and the rest now live on the plugin detail page instead of a separate Settings entry; the page shows one concise feature image (`meta.detail`) rather than falling back to the full README.

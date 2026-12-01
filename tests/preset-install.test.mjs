@@ -263,6 +263,22 @@ const blockOf = (id) => {
     canonicalRepository(pkg.repository && pkg.repository.url));
   check('engines.node 明确声明（STORE requireNodeCompatibility）',
     typeof pkg.engines?.node === 'string' && pkg.engines.node.trim() !== '', String(pkg.engines?.node));
+  // engines.dsh 是**运行时唯一生效**的兼容字段：dsh-app-boot 的 evaluatePluginCompatibility 只读
+  // engines.dsh（存在时 peerDependencies 被忽略），dsh.compatibility 是商城/文档用的元数据，运行时
+  // 一个字节都不读。0.29.2 之前这里只有后者，等于「声明了兼容但运行时没声明」—— 插件在任何版本上
+  // 都不会被拒，也永远不会被正确拒绝。守卫钉住三件事：存在、不是 workspace:（那种范围恒不满足）、
+  // 下界与 dsh.compatibility.dsh 锚定同一个版本。
+  const enginesDsh = pkg.engines?.dsh;
+  check('engines.dsh 存在且是字符串（运行时唯一生效的兼容字段）',
+    typeof enginesDsh === 'string' && enginesDsh.trim() !== '', String(enginesDsh));
+  check('engines.dsh 不是 workspace: 范围（那种范围恒不满足，等于装不上）',
+    typeof enginesDsh === 'string' && !/^\s*workspace:/.test(enginesDsh), String(enginesDsh));
+  check('engines.dsh 与 dsh.compatibility.dsh 锚定同一个下界（两处漂移 = 声明与运行时打架）',
+    typeof enginesDsh === 'string'
+      && typeof pkg.dsh?.compatibility?.dsh === 'string'
+      && (enginesDsh.match(/\d+\.\d+\.\d+(?:-[A-Za-z]+\.\d+)?/) || [])[0]
+        === (pkg.dsh.compatibility.dsh.match(/\d+\.\d+\.\d+(?:-[A-Za-z]+\.\d+)?/) || [])[0],
+    `engines.dsh=${enginesDsh} compatibility.dsh=${pkg.dsh?.compatibility?.dsh}`);
   const compat = (pkg.dsh && pkg.dsh.compatibility) || {};
   const releases = compat.dshReleases || {};
   const releaseKeys = Object.keys(releases);

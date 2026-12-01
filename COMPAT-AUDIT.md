@@ -10,7 +10,9 @@
 
 ### 结论
 
-桌面版当前版本 `0.2.3-alpha.3` 与插件 0.29.1 兼容，**运行时代码零改动**。兼容矩阵补 `0.2.3-alpha.3`；`engines.dsh` 保持 `>=0.2.2-rc.1`，L2 fixture 仍由 rc.1 生成。
+桌面版当前版本 `0.2.3-alpha.3` 与插件 0.29.1 兼容，**运行时代码零改动**。兼容矩阵补 `0.2.3-alpha.3`；L2 fixture 仍由 rc.1 生成。
+
+> 0.29.2 补记：本次审计时 `package.json` 只有 `dsh.compatibility`，没有 `engines.dsh`。运行时只读后者（`evaluatePluginCompatibility()`），所以「声明了兼容」当时并不成立 —— 见 0.29.2 的 CHANGELOG 与 `tests/preset-install.test.mjs` 第 8 节新增的三条守卫。
 
 ### 升级影响（0.2.3-alpha.2 → 0.2.3-alpha.3）
 

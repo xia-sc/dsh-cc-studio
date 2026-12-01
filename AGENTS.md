@@ -207,6 +207,8 @@ tests/fixtures/       L2 组合快照（由 npm run fixture:dump 生成）
 
 只把**实测过**的 dsh 版本写进 `dsh.compatibility.dshReleases`（精确 SemVer）：
 
+**两处声明，语义不同，都要写**：`engines.dsh` 是**运行时唯一生效**的字段（`@deepseek-ai/dsh-app-boot` 的 `evaluatePluginCompatibility()` 只读它，存在时 `peerDependencies` 被忽略；空 / 非法 / `workspace:` 范围恒不满足）；`dsh.compatibility` 是商城与文档用的元数据，运行时一个字节都不读。0.29.2 之前只有后者 —— 等于「声明了兼容，运行时却没声明」，任何版本都放行。下界必须一致，`tests/preset-install.test.mjs` 第 8 节钉住。
+
 
 
 | dsh | 状态 | 备注 |

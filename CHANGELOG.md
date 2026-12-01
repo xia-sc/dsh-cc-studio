@@ -4,6 +4,21 @@
 
 格式：最新版本按「新增 / 修复」写；更早的小节按现象 → 根因 → 修法 → 生效方式。
 
+## 0.29.2
+
+**补上 `engines.dsh`：之前只有 `dsh.compatibility`，运行时其实没声明兼容。**
+
+### 修复
+
+- **现象**：`package.json` 里只有 `dsh.compatibility.dsh` / `dshReleases`，没有 `engines.dsh`。这两处语义不同 —— `dsh.compatibility` 是商城与文档用的元数据，dsh 运行时**一个字节都不读**；`@deepseek-ai/dsh-app-boot` 的 `evaluatePluginCompatibility()` 只认 `engines.dsh`（存在时 `peerDependencies` 也被忽略），没有它就没有任何版本要求，任何 dsh 版本都会放行。
+- **根因**：0.26.0 抬下限时只改了 `dsh.compatibility.dsh`，把 `engines` 当成「Node 版本专用」漏掉了 dsh 那一项；此后每次审计都只核对 `dshReleases`，没人回头看运行时字段。
+- **修法**：`engines.dsh` 写 `^0.2.2-rc.1` —— 与 `dsh.compatibility.dsh` 的 `>=0.2.2-rc.1` 锚定同一个下界，且 `^` 同时排除 `0.3.0`（`>=` 会放行整个 0.3 线，而 0.3 的破坏面还没审计过）。预发布参与匹配，`^0.2.2-rc.1` 接受 `0.2.2-rc.1` … `0.2.3-alpha.3`、拒绝 `0.2.2-alpha.*` 与 `0.3.0`。
+- **守卫**：`tests/preset-install.test.mjs` 第 8 节新增三条 —— `engines.dsh` 存在且是字符串、不是 `workspace:` 范围（那种范围恒不满足 = 装不上）、与 `dsh.compatibility.dsh` 的下界一致（两处漂移 = 声明与运行时打架）。
+
+### 生效方式
+
+**只改 manifest：重启 dsh 后由插件管理器重新读取**（已安装的插件在下次组合时按新范围判定；当前版本 `0.2.3-alpha.3` 在范围内，不会被拒）。
+
 ## 0.29.1
 
 **兼容矩阵补 dsh 0.2.3-alpha.3（桌面版当前版本）：实测通过，运行时代码零改动。**
