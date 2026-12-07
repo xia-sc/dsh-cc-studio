@@ -4,6 +4,21 @@
 
 格式：最新版本按「新增 / 修复」写；更早的小节按现象 → 根因 → 修法 → 生效方式。
 
+## 0.29.3
+
+**修 `cc_promptSession` 的契约漂移：调 `sessionController.prompt` 时缺必填的 `mode`。**
+
+### 修复
+
+- **现象**：工坊「让模型修」把体检项 / 用户诉求发进会话时，请求是 `sessionController.prompt({ sessionId, content, requestId })`，不含 `mode`。当前的 `SessionPromptRequest` 把 `mode`（`'queue' | 'steer'`）列为必填。
+- **根因**：`mode` 是 `session/prompt` 走 Remote 边界时校验的字段；插件是在宿主内部直接调服务方法、不过 typert 边界校验，缺省恰好落到实现里的 `else agent.followup(message)`，所以一直「能用但没人发现」。同一份缺 `mode` 的请求走 `/api/session/prompt` 会被 `gateway/input-invalid`（`wire field "request" failed boundary validation`）拒掉。
+- **修法**：显式传 `mode: "queue"` —— 与「用户在输入框打字」同语义（跟进新一轮，不打断正在跑的步骤），行为零变化；`tests/prompt-session.test.mjs` 新增 ②d 钉住该字段，避免再次靠巧合能跑。
+- **验证**：在 `0.2.3-alpha.4` 上用独立空白会话实测两条通路 —— Remote 缺 `mode` 被拒；插件端点补前 `accepted:true` 且事件里 `source.kind="user"`、`rpcId` 为插件生成的 id、模型正常回复；补后同参数行为不变。
+
+### 生效方式
+
+只改宿主半：**重启 dsh 后生效**（刷新页面不影响这条链路）。
+
 ## 0.29.2
 
 **补上 `engines.dsh`：之前只有 `dsh.compatibility`，运行时其实没声明兼容。**

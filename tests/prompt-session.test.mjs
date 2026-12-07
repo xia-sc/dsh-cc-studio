@@ -85,6 +85,10 @@ async function call(endpoint, args) {
     typeof req.requestId === 'string' && req.requestId.indexOf('cc-studio-') === 0 && req.requestId.length > 12,
     String(req.requestId));
   check('②c 传了 AbortSignal（下游取消通道）', !!call0.signal && typeof call0.signal.aborted === 'boolean', typeof call0.signal);
+  // 0.29.3：`mode` 是 SessionPromptRequest 的必填字段。缺了不报错只是因为内部直调不过边界校验
+  // （走 Remote 会被 gateway/input-invalid 拒），这种「靠巧合能跑」必须钉死。
+  check('②d 带 mode:"queue"（必填字段；缺省靠巧合能跑，走 Remote 会被边界校验拒）',
+    req.mode === 'queue', String(req.mode));
 }
 
 // ③ 空文本 / 纯空白：拦在客户端契约层，一次都不调用下游
