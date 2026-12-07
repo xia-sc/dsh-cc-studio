@@ -155,7 +155,7 @@ Targets DeepSeek's "fish eight-legged" cadence (short lines like `我记下了` 
 ## Compatibility & permissions
 
 - **Supported**: dsh `^0.2.2-rc.1` (`engines.dsh` in `package.json` — the only field the runtime reads; the 0.1.x line is unsupported since 0.12.0, the 0.2.0 / 0.2.1 lines since 0.26.0), Node `>=22`, zero runtime dependencies, no install lifecycle scripts.
-- **Verified builds** (`dsh.compatibility.dshReleases`): `0.2.2-rc.1` (floor), `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.3-alpha.2` and `0.2.3-alpha.3` (the current desktop build) — all compatible. **Unverified / dropped** (not in the matrix): `0.2.0-rc.1`, `0.2.0-rc.2`, `0.2.1-alpha.1`, `0.2.1-rc.2`, `0.2.1-rc.3`, `0.2.1-rc.4`, `0.2.1-rc.5`.
+- **Verified builds** (`dsh.compatibility.dshReleases`): `0.2.2-rc.1` (floor), `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.3-alpha.2`, `0.2.3-alpha.3` and `0.2.3-alpha.4` (the current desktop build) — all compatible. **Unverified / dropped** (not in the matrix): `0.2.0-rc.1`, `0.2.0-rc.2`, `0.2.1-alpha.1`, `0.2.1-rc.2`, `0.2.1-rc.3`, `0.2.1-rc.4`, `0.2.1-rc.5`.
 - **Storage permission**: four directories under `<DSH_HOME>` (`cc-drafts/` / `cc-library/` / `cc-groups/` / `cc-books/`); only one environment variable (`DSH_HOME`).
 - **Network**: one outbound path only — the export dialog's import into the local ST address you enter (default `127.0.0.1:8000`). It runs in the host; the browser never connects directly. Update checks are delegated to dsh's built-in feature since 0.20.0.
 - **DSH STORE**: writing drafts/cards and reading `DSH_HOME` are core features and trip the file/credential signals, so the plugin is listed as `user-reviewed` (per-run confirmation). The runtime code is not changed to appease scanners.

@@ -225,6 +225,8 @@ tests/fixtures/       L2 组合快照（由 npm run fixture:dump 生成）
 
 | `0.2.3-alpha.3` | compatible | 桌面版当前版本，插件 0.29.1 隔离实测通过：三个挂载点 `active`、L2 与 rc.1 快照逐字节一致、L3 29 项 0 失败、`agentPresets/list` 返回 `cc` 无 `broken`。31 条破坏性条目只命中工具注册表改根与 React 19（均通过）；`tool-document` / `tool-cordis` 等 standard 新增行属能力差异，不补 |
 
+| `0.2.3-alpha.4` | compatible | 桌面版当前版本，插件 0.29.3 隔离实测通过：三个挂载点 `active`、L2 与 rc.1 快照逐字节一致（仅 `dshVersion` / `generatedAt` 不同）、L3 29 项 0 失败、`agentPresets/list` 返回 `cc` 无 `broken`。24 条破坏性条目逐条求交集 **0 命中**。另实测确认 `SessionPromptRequest.mode` 已是必填（`cc_promptSession` 于 0.29.3 补上）|
+
 | `0.2.0-rc.2` / `0.2.1-rc.2` / `0.2.1-rc.3` / `0.2.1-rc.5` | 已弃用 | 0.26.0 起不再声明，也不再为它们双写旧键或省行；README 的「未实测 / 已弃用」白名单保留这些 token，便于回溯 |
 
 

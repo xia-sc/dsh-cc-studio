@@ -6,6 +6,58 @@
 
 ---
 
+## 0.2.3-alpha.4（2026-12-07，插件 0.29.3）
+
+### 结论
+
+桌面版当前版本 `0.2.3-alpha.4` 与插件 0.29.3 兼容。兼容矩阵补 `0.2.3-alpha.4`；L2 fixture 仍由 rc.1 生成（锚定下限，不随实测版本漂）。
+
+### 升级影响（0.2.3-alpha.3 → 0.2.3-alpha.4）
+
+读 `v0.2.3-alpha.3` 段共 **24 条**破坏性条目（脚本一次抽出 TSV，旧→新），逐条对插件表面（`connection.fetch.register`、`agents` / `agentPresets` / `sessionController` / `ctx.tools.register`、三个 Client 槽、两个 YAML patch）求交集：**0 条命中**。未命中里距离最近的几条与判定依据：
+
+| 条目 | 为什么不命中 |
+|---|---|
+| `session-store-package` / `session-data-package` / `session-construction-data` / `session-empty-seed` | 插件不挂 `dsh-session` 行、不构造 Session（只用 `sessionController.prompt`）；alpha.4 组合里 `include:session` 已是 `dsh-session-store` |
+| `models-remote` | 插件不读模型目录、不调 `models/catalog`；预设的 `tool-subagent` 配置键在 alpha.4 仍只有 `modelSelection` + `modelDiscovery` |
+| `chat-node-presentation-hook` / `session-panel-indicator-removed` | 插件不注册 `conversation.chat.node` 与 `conversation.session.panel.indicator` |
+| `cordis-emit-error-isolation` / `cordis-listener-removal-snapshot` | 插件无 `ctx.emit` / 事件监听 |
+| `tool-call-parent` | `ToolExecutionInput.parent` 变对象，插件只读 `exec.agent`（仍在）与 `args`，不读 `parent` |
+| CUA / 桌面渠道 / LiveShare / 执行环境协议 / pi-ai 目录与请求默认 | 不在插件表面内 |
+
+### 实测四层
+
+1. **运行时组合**：`cordis_inspect` host `Runtime.getVersion` = `0.2.3-alpha.4`；客户端三槽 `conversation.input.dock` / `shell.overlay` / `plugins.bundle.config` 在 Slots 树里都在，实机胶囊 → 工坊 overlay → 插件详情页设置面板全部渲染，浏览器 console 0 error。
+2. **L2 组合**：`DSH_COMPAT_TMP=tmp/compat node scripts/dump-config.mjs --out tmp/preset-composition-alpha4.json`；顶层 23 行 + 组内 9 行，与 rc.1 fixture 逐字节一致（差异只有 `dshVersion` / `generatedAt`）。fixture 保持 rc.1 不覆盖。
+3. **L3 全链路**：`CC_E2E_ROOT=tmp/compat node scripts/e2e-smoke.mjs`，29 项 **0 失败**。
+4. **预设 roster 与包解析**：运行中实例 `POST /api/agentPresets/list` 返回 `cc`（无 `broken`）；预设用到的 28 个包名（含两个 `/tools` 子入口）在 `ELECTRON_RUN_AS_NODE` 的 asar fs 上全部可解析。
+
+### 本次唯一发现：`SessionPromptRequest.mode` 必填（插件已修）
+
+- **现象**：`cc_promptSession` 调 `sessionController.prompt` 时没传 `mode`。
+- **实测反证**：同一份缺 `mode` 的请求走官方 `POST /api/session/prompt` → `gateway/input-invalid`（`wire field "request" failed boundary validation`）。
+- **实测正证**：走插件端点 → `accepted:true`，会话事件里 `source.kind="user"`、`rpcId` 为插件生成的 id、模型正常回复 —— 因为宿主内部直调不过 typert 边界校验，缺省落到 `else agent.followup`。
+- **为什么之前没发现**：`scripts/e2e-smoke.mjs` 从未覆盖 `cc_promptSession`（L3 只到草稿 / 导出 / 日志）。
+- **处理**：0.29.3 显式传 `mode:"queue"`，`tests/prompt-session.test.mjs` 新增 ②d 钉住。
+
+### 复现命令骨架（从零重跑本次审计）
+
+```powershell
+# 1) 抽区间条目（ELECTRON_RUN_AS_NODE 才能读 app.asar 里的 docs）
+$env:ELECTRON_RUN_AS_NODE='1'
+& $env:DSH_NODE_EXECUTABLE -e "<索引抽取脚本>" -- 0.2.3-alpha.3 0.2.3-alpha.4
+
+# 2) 服务 / 槽位契约（省掉翻 asar）
+cordis_inspect { platform:'host', provider:'Service', method:'listService', input:{service:'sessionController'} }
+cordis_inspect { platform:'client', provider:'Slots', method:'listSubTree' }
+
+# 3) L2 + L3（隔离实例，不写真实用户目录）
+$env:DSH_COMPAT_TMP='tmp/compat'; node scripts/dump-config.mjs --out tmp/preset-composition-alpha4.json
+$env:CC_E2E_ROOT='tmp/compat';   node scripts/e2e-smoke.mjs
+```
+
+---
+
 ## 0.2.3-alpha.3（2026-11-30，插件 0.29.1）
 
 ### 结论

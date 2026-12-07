@@ -71,7 +71,8 @@
         "0.2.2-rc.2": "compatible",
         "0.2.2-rc.3": "compatible",
         "0.2.3-alpha.2": "compatible",
-        "0.2.3-alpha.3": "compatible"
+        "0.2.3-alpha.3": "compatible",
+        "0.2.3-alpha.4": "compatible"
       }
     }
   },
