@@ -222,6 +222,47 @@ const failCode = (r) => (r && r.error && r.error.details && r.error.details.code
 }
 
 // ————————————————————————————————————————————————————————————
+// 6c) 宿主 cc_patchDraft 也走同一个 newEntryId（0.30.1）
+// ————————————————————————————————————————————————————————————
+// 0.29.8 只修了预设半的三处；宿主这两处仍是旧写法（其中 `lorebookEntry` 的随机范围只有 1000，
+// 比当初 CI 崩掉的那次更容易撞）。0.30.1 把 newEntryId 搬进卡组层，两半 + 宿主端点共用一份。
+{
+  const gl = await import('../lib/group-layer.js');
+  const realRandom = Math.random;
+  Math.random = () => 0.4242;
+  try {
+    await call('cc_setDraft', { ...SID, draft: {
+      spec: 'chara_card_v3', spec_version: '3.0',
+      data: { name: 'id 测试卡', description: '', personality: '', first_mes: '', tags: [],
+        character_book: { entries: [] } },
+    } });
+    const r = await call('cc_patchDraft', { ...SID, patch: { lorebookEntries: [
+      { name: '甲', content: 'a' }, { name: '乙', content: 'b' }, { name: '丙', content: 'c' },
+      { name: '丁', content: 'd' }, { name: '戊', content: 'e' },
+    ] } });
+    const ids = ((r && r.value && r.value.draft && r.value.draft.data.character_book.entries) || []).map((x) => String(x.id));
+    check('⑦c 宿主 cc_patchDraft 批量加 5 条也拿到 5 个不同 id（以前是 random(10000)，同毫秒会撞）',
+      ids.length === 5 && new Set(ids).size === 5, JSON.stringify(ids));
+
+    // 纯函数层：同一毫秒 + 同一随机数，连发也不重复
+    const used = [];
+    for (let i = 0; i < 20; i += 1) used.push(String(gl.newEntryId(used.map((id) => ({ id })))));
+    check('⑦d newEntryId 自身对已有条目去重（连发 20 个也全不同）',
+      new Set(used).size === 20, JSON.stringify(used));
+  } finally {
+    Math.random = realRandom;
+  }
+
+  const glSrc = readRepo('lib/group-layer.js');
+  check('⑦e newEntryId 只有一份实现（卡组层），两半与宿主端点都 import 它',
+    (glSrc.match(/function newEntryId\(/g) || []).length === 1
+    && !/function newEntryId\(/.test(hostSrc) && !/function newEntryId\(/.test(agentSrc)
+    && /newEntryId/.test(hostSrc) && /newEntryId/.test(agentSrc)
+    && !/Date\.now\(\)\+Math\.floor\(Math\.random/.test(hostSrc),
+    'host=' + /newEntryId/.test(hostSrc) + ' agent=' + /newEntryId/.test(agentSrc));
+}
+
+// ————————————————————————————————————————————————————————————
 // 7) PNG 块长度非法 → 明确错误
 // ————————————————————————————————————————————————————————————
 {
