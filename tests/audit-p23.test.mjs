@@ -192,6 +192,36 @@ const failCode = (r) => (r && r.error && r.error.details && r.error.details.code
 }
 
 // ————————————————————————————————————————————————————————————
+// 6b) 条目 id 必须唯一（0.29.8：CI 偶发失败的根因）
+// ————————————————————————————————————————————————————————————
+{
+  // 固定 Math.random —— 修复前 `Date.now()+random(10000)` 在同一毫秒连发时，5 条会拿到同一个 id；
+  // 撞了之后 `find(x => x.id === id)` 命中另一条：「按 id 更新」改到别人身上（canon ⑲b 那次偶发红）。
+  const realRandom = Math.random;
+  Math.random = () => 0.4242;
+  try {
+    const t2 = new Map();
+    await agent.apply({ get() { return null; }, tools: { register(d) { t2.set(d.name, d); } } });
+    const e2 = { agent: { session: { id: 'p23-ids' } } };
+    const c2 = (n, a) => t2.get(n).execute(a || {}, e2);
+    await c2('cc_new_card', { confirm: true });
+    await c2('cc_add_lorebook_entries', { entries: [
+      { name: '甲', keys: ['甲'], content: 'a' },
+      { name: '乙', keys: ['乙'], content: 'b' },
+      { name: '丙', keys: ['丙'], content: 'c' },
+      { name: '丁', keys: ['丁'], content: 'd' },
+      { name: '戊', keys: ['戊'], content: 'e' },
+    ] });
+    const dd = (await c2('cc_get_card')).draft;
+    const ids = dd.data.character_book.entries.map((x) => String(x.id));
+    check('⑦b 同毫秒 + 同随机连续添加 5 条也拿到 5 个不同 id（修复前会全撞）',
+      ids.length === 5 && new Set(ids).size === 5, JSON.stringify(ids));
+  } finally {
+    Math.random = realRandom;
+  }
+}
+
+// ————————————————————————————————————————————————————————————
 // 7) PNG 块长度非法 → 明确错误
 // ————————————————————————————————————————————————————————————
 {
