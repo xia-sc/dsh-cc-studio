@@ -8,7 +8,7 @@ DSH（DeepSeek Harness）插件：输入框上方的胶囊 → 全屏融合工�
 
 | 项目 | 值 |
 | --- | --- |
-| 包名 / 版本 | `@xia-sc/dsh-cc-studio` `0.29.6` |
+| 包名 / 版本 | `@xia-sc/dsh-cc-studio` `0.29.7` |
 | 兼容 | DSH `^0.2.2-rc.1`（`engines.dsh`，含桌面版）、Node `>=22`、**零运行依赖**；逐版本实测见 [兼容与权限](#兼容与权限) |
 | 落盘 | `<DSH_HOME>/cc-library/`（角色卡）、`cc-drafts/`（会话草稿 + 创作锁 + 备份）、`cc-groups/`（关系分组）、`cc-books/`（组共享世界书）；`DSH_HOME` 默认 `~/.dsh` |
 | 文档 | 用户文档＝本文件；改代码前读 [AGENTS.md](./AGENTS.md)；历史 [CHANGELOG.md](./CHANGELOG.md) |
@@ -174,6 +174,7 @@ npm test    # 全部测试文件串行；全绿才算过
 
 完整见 [CHANGELOG.md](./CHANGELOG.md)（保留 0.12.0 起）。
 
+- `0.29.7` **修 `cc_patch_world` 重建时只继承触发词**：`constant` / `priority` / `enabled` / 装饰器前缀以前一律重置回硬编码默认值 —— 把「力量体系」手工改成非常驻（省每轮 token）后，一次只改「日常」的重建就把它静默改回常驻（实测每轮多 ~400 tokens）。现在重建会继承旧条目的全部人工调整，`constant` 与 `@@activate` 强制对齐，并新增 `loreFlags` 显式覆盖入口与 `autoLoreFlagsKept` 回执；重建仍会换 id，引用请用 name / `extensions.cc_world_ref`。
 - `0.29.6` **审计里剩下的 P2/P3 十二条**：分组 id 改为**原样校验**（此前 `"a/b"` 被清洗成 `ab`，会静默读写别人的组；`""` 还会落成 `.json` 隐藏文件）；共享世界书不再为不存在的分组建孤儿书；库保存/载入/单条读取都补齐卡片形状；JSON 导入补上 8MB / 200 条上限；分组与共享书的 rev 乐观锁改成真正的 CAS（检查与写入基于同一次读盘）；提升去重会先预检所有卡，并回 `partial` + 重试提示；`cc_patchDraft` 不再把对象写成 `"[object Object]"`；折叠预览块改成展开才序列化（打字不再掉帧）；`visibilitychange` 监听有了清理；中文「{n} 条世界书」；损坏 PNG 报「块结构损坏」而不是「不是 CCv3 PNG」；yubagu 体检把同一段里多处比较句都计入。
 - `0.29.5` **两个发布包合并（上一版未单独发布）：五维与世界书条目同步的三个 issue + 全仓审计后的安全与一致性修复**：库条目 id 加了白名单（此前 `id:"../cc-drafts/…"` 能读到甚至删掉别的会话的草稿）；「删除库卡 / 删除分组」在拿不到确认框时改为**中止**（以前会直接删）；改名不再被后续保存静默回滚；库工具对不存在的 id 回 `{ok:false}` 而不是抛带本机路径的 `ENOENT`；模型侧载入也备份草稿；体检报告 key 补上 `rev`（改稿后旧结论会作废）；`validate` 结论不再错标到切过去的新卡；只读时「保存当前」被拦住；诊断日志不再写入本机绝对路径；CHARX 解压加了上限（挡 zip 炸弹）；草稿/库卡/分组/共享书改为原子写。另修：`npm test` 的手写清单漏了新增的测试，现由守卫测试钉住。
 - `0.29.3` **修「让模型修」的契约漂移**：`cc_promptSession` 调 `sessionController.prompt` 时没带 `mode`（现在它是必填项）。内部直调不过边界校验，缺省恰好落到 `else followup`，所以一直「能用但没人发现」—— 同一份请求走 `/api/session/prompt` 会被 `gateway/input-invalid` 拒。补 `mode: "queue"`（与输入框打字同语义），加回归断言钉住，并在当前桌面版上实测了两条通路。
@@ -222,3 +223,4 @@ npm test    # 全部测试文件串行；全绿才算过
 ## License
 
 MIT。收录与参考资料见 [CHANGELOG.md](./CHANGELOG.md) 与仓库 `AGENTS.md`。
+

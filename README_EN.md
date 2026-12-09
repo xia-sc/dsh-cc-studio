@@ -8,7 +8,7 @@ A DSH (DeepSeek Harness) plugin: a capsule above the composer opens a fullscreen
 
 | Item | Value |
 | --- | --- |
-| Package / version | `@xia-sc/dsh-cc-studio` `0.29.6` |
+| Package / version | `@xia-sc/dsh-cc-studio` `0.29.7` |
 | Compatibility | DSH `^0.2.2-rc.1` (`engines.dsh`, incl. Desktop), Node `>=22`, **zero runtime dependencies**; see [Compatibility & permissions](#compatibility--permissions) |
 | Storage | `<DSH_HOME>/cc-library/` (cards), `cc-drafts/` (session drafts + creation lock + backups), `cc-groups/` (relationship groups), `cc-books/` (group shared lorebook); `DSH_HOME` defaults to `~/.dsh` |
 | Docs | This file; read [AGENTS.md](./AGENTS.md) before changing code; history in [CHANGELOG.md](./CHANGELOG.md) |
@@ -173,6 +173,7 @@ npm test    # all test files, serial; must be green
 
 Full history: [CHANGELOG.md](./CHANGELOG.md) (0.12.0 onwards).
 
+- `0.29.7` **Fix `cc_patch_world` rebuilding only the trigger keys**: `constant` / `priority` / `enabled` / the decorator prefix used to be reset to hard-coded defaults — turning "power" into a non-constant entry (to save per-turn tokens) was silently undone by an unrelated rebuild that only touched "daily" (measured ~400 extra tokens per turn). Rebuilds now inherit every manual adjustment, force `constant` and `@@activate` to agree, and add an explicit `loreFlags` override plus an `autoLoreFlagsKept` receipt; entry ids are still regenerated, so reference entries by name / `extensions.cc_world_ref`.
 - `0.29.6` **The remaining twelve P2/P3 audit items**: group ids are now **validated as-is** (`"a/b"` used to be scrubbed into `ab`, silently reading/writing someone else's group; `""` produced a `.json` hidden file); shared lorebooks are no longer created for non-existent groups; library save/load/get all normalize the card shape; JSON import gained an 8MB / 200-entry cap; group and shared-book rev locks are now real CAS (check and write share the same read); promote pre-reads every card and returns `partial` plus a retry hint; `cc_patchDraft` no longer writes `"[object Object]"` for objects; the collapsible preview serializes only when expanded (no more per-frame stutter); the `visibilitychange` listener is cleaned up; Chinese lore counts read "条世界书"; corrupted PNGs report "block structure damaged" instead of "not a CCv3 PNG"; the yubagu audit counts every comparison clause in a paragraph.
 - `0.29.5` **Merges two release packages (the previous one was never published): the three five-dimension issues plus the audit's security and consistency fixes**: library entry ids now go through a whitelist (previously `id:"../cc-drafts/…"` could read or even delete another session's draft); "delete library card" and "delete group" now **abort** when no confirm dialog is available (they used to delete outright); renaming a card is no longer silently rolled back by the next save; library tools return `{ok:false}` instead of throwing a raw `ENOENT` that leaked local paths; model-side loading now backs up the draft first; the validation report key gained `rev` (stale conclusions are invalidated after edits); a `validate` response no longer gets attributed to a card you switched to mid-request; "save current" is blocked while read-only; the diagnostic log export no longer embeds an absolute local path; CHARX inflation is capped (zip-bomb guard); drafts, library cards, groups and shared books are written atomically. Also: `npm test`'s hand-written list had missed the new tests — now guarded by a test.
 - `0.29.3` **Fix a contract drift in "let the model fix it"**: `cc_promptSession` called `sessionController.prompt` without `mode`, which is now a required field. The internal call skips boundary validation and happened to land on `else followup`, so it worked while nobody noticed — the same request through `/api/session/prompt` is rejected with `gateway/input-invalid`. Now it sends `mode: "queue"` (same semantics as typing in the composer), guarded by a regression assertion and verified on the current desktop build through both paths.
@@ -221,3 +222,4 @@ Full history: [CHANGELOG.md](./CHANGELOG.md) (0.12.0 onwards).
 ## License
 
 MIT. See [CHANGELOG.md](./CHANGELOG.md) and the repository `AGENTS.md` for references.
+

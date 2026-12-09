@@ -4,6 +4,27 @@
 
 格式：最新版本按「新增 / 修复」写；更早的小节按现象 → 根因 → 修法 → 生效方式。
 
+## 0.29.7
+
+**修 `cc_patch_world` 重建只继承 keys（Issue #10）：`constant` / `priority` / `enabled` / 装饰器前缀被重置回默认。**
+
+### 修复
+
+- **现象**：把某维 auto 条目手工改成非常驻（例如把「力量体系」改成 `constant:false` + `@@depth 5`，因为它默认常驻、每轮都花钱），之后只改另一维触发一次重建 —— 返回里 `autoLoreKeysKept` 是对的（0.29.5 的 keys 继承生效），但同一时刻常驻条目数从 3 变 4、`constantTokens` 每轮多出约 400，那条条目又变回 `constant:true` + `@@activate`。反向同理：手工设成常驻的维度会被改回非常驻。
+- **根因**：0.29.5 的重建只记了旧条目的 `keys`（`prevKeysByDim`），而 `constant` / `priority` 由 `push()` 调用处**硬编码**（`power` 永远常驻 + `@@activate`、其余永远非常驻，priority 也是固定值）—— 旧条目的其余字段一概不读。
+- **修法**：重建前把每个维度的旧条目记成 `{ keys, constant, priority, enabled, decor }`（`prevFlagsByDim`，`decor` 用新增的 `leadingDecorators()` 取正文开头的连续 `@@` 行，与 `stripDecorators` 互逆）。重建时按 **`loreFlags` 显式覆盖 > 旧条目 > `DIM_DEFAULT`** 决定形态，正文仍用五维原文。`constant` 与装饰器强制对齐：常驻必须有 `@@activate`、非常驻必须去掉它（两者在 ST 里是两处独立判定，只改一处等于没改）。
+- **新增 `loreFlags` 参数**：`{ power: { constant: false, priority: 7, enabled: true, decorator: "@@depth 5" } }` —— 显式覆盖优先于继承，模型/用户要主动改形态时不必先手改条目。
+- **返回新增 `autoLoreFlagsKept` / `autoLoreFlagsKeptDims`**：报出本次继承了几条非默认形态，message 里也会说一句 —— 让「我为省 token 做的调整没被撤销」可核对。
+- **说明**：重建仍会重新生成条目 `id`（这是既有行为，未改）。工具 description 里已写明「引用请用 name 或 `extensions.cc_world_ref`」。
+
+### 测试
+
+- `tests/world-lore-sync.test.mjs` 新增 ⑥ 组（9 条）：常驻改非常驻后重建仍非常驻、`priority` 继承、`@@depth 5` 装饰器保留、**常驻条目总数不增加**（带 1 条基线的强断言，对应实测的 3→4）、`loreFlags` 显式覆盖优先、手工设成常驻的维度重建后补上 `@@activate`、新卡首次生成仍走默认形态。
+
+### 生效方式
+
+只改预设半（`lib/agent.js`）：**重启 dsh 后生效**（客户端不用刷新）。
+
 ## 0.29.6
 
 **审计里剩下的 P2 / P3 十二条（数据安全 → 并发一致性 → 正确性小修）。**

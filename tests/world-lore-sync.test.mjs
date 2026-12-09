@@ -186,6 +186,76 @@ check('④d message 不再把存量说成「自动生成 N 条」，而是说「
     '');
 }
 
+// ——————————————————————————————————————————————————————————————
+// ⑥ Issue #10：重建继承 constant / priority / enabled / 装饰器（不只是 keys）
+// ——————————————————————————————————————————————————————————————
+{
+  await call('cc_new_card', { confirm: true });
+  await call('cc_patch_world', { timeline: 'T', factions: 'F', geo: 'G', power: 'P', daily: 'D', autoLorebook: true });
+
+  // 模拟用户为省 token 手工把「力量体系」改成命中才触发（它默认常驻，每轮都花钱）
+  patchDraftOnDisk(x => {
+    const e = x.data.character_book.entries.find(y => y.name === '力量体系');
+    if (e) { e.constant = false; e.priority = 3; e.content = '@@depth 5\n' + x.data.extensions.cc_world.power; }
+    // 再造一条常驻（地理）当基线 —— 否则「常驻总数不变」在 0→0 时没有区分度，
+    // 而 issue 里出事的正是「3 条变 4 条」（power 被改回常驻）。
+    const g = x.data.character_book.entries.find(y => y.name === '地理');
+    if (g) g.constant = true;
+  });
+  const before = await draftOf();
+  const constBefore = before.data.character_book.entries.filter(e => e.constant === true).length;
+  check('⑥前置 基线里恰有 1 条常驻（地理），力量体系已改非常驻',
+    constBefore === 1 && before.data.character_book.entries.some(e => e.name === '力量体系' && e.constant === false),
+    String(constBefore));
+
+  let r6 = await call('cc_patch_world', { daily: 'D2' });            // 只改日常，触发重建
+  let d6 = await draftOf();
+  const pw = d6.data.character_book.entries.find(e => e.name === '力量体系');
+  check('⑥a 重建保留 constant=false（不再静默改回「每轮常驻」）',
+    pw && pw.constant === false, JSON.stringify(pw && { constant: pw.constant }));
+  check('⑥b 重建保留手工调过的 priority',
+    pw && pw.priority === 3, JSON.stringify(pw && { priority: pw.priority }));
+  check('⑥c 重建保留装饰器前缀 @@depth 5（不再是 @@activate）',
+    pw && String(pw.content).startsWith('@@depth 5\n'), String(pw && pw.content).slice(0, 30));
+  check('⑥d 常驻条目总数没有增加（就是用户看到的 980→1383 tokens 那个回归）',
+    d6.data.character_book.entries.filter(e => e.constant === true).length === constBefore,
+    JSON.stringify({ before: constBefore, after: d6.data.character_book.entries.filter(e => e.constant === true).length }));
+  check('⑥e 返回里报出「有几条沿用了非默认形态」',
+    r6.autoLoreFlagsKept >= 1 && Array.isArray(r6.autoLoreFlagsKeptDims) && r6.autoLoreFlagsKeptDims.indexOf('power') >= 0,
+    JSON.stringify({ kept: r6.autoLoreFlagsKept, dims: r6.autoLoreFlagsKeptDims }));
+
+  // 反向：把默认非常驻的「日常」手工设成常驻（群聊卡常这么干）
+  patchDraftOnDisk(x => {
+    const e = x.data.character_book.entries.find(y => y.name === '日常');
+    if (e) e.constant = true;
+  });
+  r6 = await call('cc_patch_world', { geo: 'G2' });
+  d6 = await draftOf();
+  const dl = d6.data.character_book.entries.find(e => e.name === '日常');
+  check('⑥f 手工设成常驻的维度重建后仍常驻，且自动补上 @@activate',
+    dl && dl.constant === true && String(dl.content).split('\n')[0] === '@@activate',
+    JSON.stringify(dl && { constant: dl.constant, first: String(dl.content).split('\n')[0] }));
+
+  // 显式覆盖：loreFlags 优先于继承
+  r6 = await call('cc_patch_world', { power: 'P2', loreFlags: { power: { constant: false, priority: 4, decorator: '@@depth 6' } } });
+  d6 = await draftOf();
+  const pw2 = d6.data.character_book.entries.find(e => e.name === '力量体系');
+  check('⑥g loreFlags 显式覆盖优先于继承旧条目',
+    pw2 && pw2.constant === false && pw2.priority === 4 && String(pw2.content).startsWith('@@depth 6\n'),
+    JSON.stringify(pw2 && { constant: pw2.constant, priority: pw2.priority, first: String(pw2.content).split('\n')[0] }));
+
+  // 回归：新卡首次生成仍用默认形态（力量体系常驻 + @@activate）
+  await call('cc_new_card', { confirm: true });
+  r6 = await call('cc_patch_world', { power: 'P', timeline: 'T' });
+  d6 = await draftOf();
+  const pw3 = d6.data.character_book.entries.find(e => e.name === '力量体系');
+  check('⑥h 新卡首次生成仍按默认：力量体系 constant=true / priority=9 / @@activate',
+    pw3 && pw3.constant === true && pw3.priority === 9 && String(pw3.content).startsWith('@@activate\n'),
+    JSON.stringify(pw3 && { constant: pw3.constant, priority: pw3.priority, first: String(pw3.content).split('\n')[0] }));
+  check('⑥i 首次生成不报「沿用了非默认形态」（没有旧条目可继承）',
+    r6.autoLoreFlagsKept === 0, String(r6.autoLoreFlagsKept));
+}
+
 // —— 收尾：清掉临时落盘根 ——
 rmSync(tmpHome, { recursive: true, force: true });
 
