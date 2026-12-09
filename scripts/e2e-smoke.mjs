@@ -348,6 +348,21 @@ try {
   const backupDir = join(instance.home, 'cc-drafts', 'backups');
   const backups = existsSync(backupDir) ? readdirSync(backupDir).filter((f) => f.endsWith('.json')) : [];
   check('载入覆盖前生成了草稿备份（cc-drafts/backups 非空）', backups.length > 0, String(backups.length));
+
+  // ⑥ 0.29.6：分组 id 严格校验 + 孤儿书（真宿主里验一次——这两条都在端点入口）
+  const badGroup = await rpc('cc_patchBook', { groupId: 'a/b', sessionId: 'e2e' });
+  const badGroupResult = badGroup.json && badGroup.json.result;
+  check('cc_patchBook 拒绝被清洗后撞名的 groupId（"a/b" 不再落到 ab.json）',
+    badGroup.status === 200 && !!badGroupResult && badGroupResult.ok === false
+      && badGroupResult.error && badGroupResult.error.details && badGroupResult.error.details.code === 'invalid-group',
+    JSON.stringify(badGroupResult && badGroupResult.error && badGroupResult.error.details));
+
+  const orphanBook = await rpc('cc_patchBook', { groupId: 'nosuchgroup-e2e', sessionId: 'e2e' });
+  const orphanResult = orphanBook.json && orphanBook.json.result;
+  check('cc_patchBook 对不存在的分组回 not-found（不再新建没人认领的孤儿书）',
+    !!orphanResult && orphanResult.ok === false
+      && orphanResult.error && orphanResult.error.details && orphanResult.error.details.code === 'not-found',
+    JSON.stringify(orphanResult && orphanResult.error && orphanResult.error.details));
 } catch (e) {
   failures += 1;
   console.error(`FAIL  ${e && e.message ? e.message : e}`);

@@ -172,7 +172,8 @@ for (const id of ['expandIdea', 'expandWorld', 'setCustomTag', 'addCustomTag', '
   check('胶囊不再硬编码 " lore " 拼接', !/loreCount\+" lore/.test(src), '');
   // 插值键必须存在且双语都有，否则 replace 后仍是 "{n}"
   const enBlock = src.slice(src.indexOf('var en='), src.indexOf('function h(type,props)'));
-  check('common.loreCount 在 zh 存在且含 {n}', /"common\.loreCount":"\{n\} lore"/.test(zhBlock), '');
+  // 0.29.6：中文口径统一成「{n} 条世界书」（与同表的 common.entries「{n} 条」一致；en 仍是 {n} lore）
+  check('common.loreCount 在 zh 存在且含 {n}', /"common\.loreCount":"\{n\} 条世界书"/.test(zhBlock), '');
   check('common.loreCount 在 en 存在且含 {n}', /"common\.loreCount":"\{n\} lore"/.test(enBlock), '');
 }
 
@@ -245,9 +246,9 @@ for (const id of ['expandIdea', 'expandWorld', 'setCustomTag', 'addCustomTag', '
     ['超上限提示', zhT('workshop.greeting.atMax', { max: 10 }), '已达 ' + 10 + ' 条上限'],
     ['保存提示', zhT('workshop.library.saveTip', { name: '未命名' }), '保存当前草稿（' + '未命名' + '）'],
     ['已载入 ID', zhT('workshop.library.loaded', { id: 'abc12345' }), '已载入 ID:' + 'abc12345' + ' · 再次保存将更新此卡'],
-    ['Lore 计数', zhT('common.loreCount', { n: 3 }), 3 + ' lore'],
+    ['Lore 计数', zhT('common.loreCount', { n: 3 }), 3 + ' 条世界书'],
     // 这条曾真实回归过：原 label 带前导空格（" JSON"），若模板漏掉空格会变成「已导入JSON：」
-    ['导入结果(含前导空格)', zhT('store.importedOk', { k: 'JSON', name: '雨城', n: 3 }), '已导入' + ' JSON' + '：' + '雨城' + ' · ' + 3 + ' lore（可在侧边栏 ★ 保存）'],
+    ['导入结果(含前导空格)', zhT('store.importedOk', { k: 'JSON', name: '雨城', n: 3 }), '已导入' + ' JSON' + '：' + '雨城' + ' · ' + 3 + ' 条世界书（可在侧边栏 ★ 保存）'],
   ];
   const fBad = fidelity.filter(([, got, want]) => got !== want);
   check('中文插值输出与改造前逐字一致', fBad.length === 0, fBad.map(([n, got, want]) => `${n}: got=${JSON.stringify(got)} want=${JSON.stringify(want)}`).join(' | '));

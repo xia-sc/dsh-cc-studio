@@ -4,6 +4,41 @@
 
 格式：最新版本按「新增 / 修复」写；更早的小节按现象 → 根因 → 修法 → 生效方式。
 
+## 0.29.6
+
+**审计里剩下的 P2 / P3 十二条（数据安全 → 并发一致性 → 正确性小修）。**
+
+### 数据安全（P2）
+
+- **分组 id 被「清洗」而不是拒绝**：`safeGroupId` 会把 `"a/b"` 清洗成 `"ab"` —— 于是外部传错的 id 会**静默读写别人的组**（`cc_patchBook` 改到 `ab.json`，`cc_exportBook` 导出的是别人那本书）；`""` / 全非法字符还会落成 `<dir>/.json` 隐藏文件。修法：新增 `strictGroupId`（`^[A-Za-z0-9_-]{1,64}$`，原样合法才放过），只用在**外部显式传入**的端点与工具入口（`cc_patchGroup` / `cc_patchBook` / `cc_promoteBook` / `cc_applyBook` / `cc_getBook` / `cc_exportBook` / `cc_deleteGroup` / `cc_setCardGroup` / `cc_getGroup` / `cc_groupCheck` / `cc_renderRelations` + 工具半的 `resolveGroupFor` 与三个共享书写入口）。`safeGroupId` 保持宽松清洗不变 —— 它还被 `normalizeGroup` 用来归一化读盘数据，改成拒绝会让 id 非法的存量文件「消失」。
+- **共享世界书会为不存在的分组建孤儿书**：`cc_patchBook` / `cc_promoteBook` 在 `readBookRaw` 为空时直接 `newBookFor` —— 侧栏按分组列书，这本永远不出现，也不随任何分组删除而清理。修法：先 `readGroupRaw` 确认分组存在，否则 `not-found`（两半同规）。
+- **库保存 / 载入 / 单条读取不补卡片形状**：`cc_saveToLibrary` 信任客户端传的 `draft`、`cc_loadFromLibrary` 把库文件原样塞进草稿 —— 缺 `character_book` / 类型错的畸形卡会一路把 `undefined` 带给工坊与工具。修法：三处都过 `normalizeCardShape`（只补缺失键、不校验、不改已有值，所以不影响「允许保存未完成草稿」的语义）。
+- **JSON 导入没有任何上限**：PNG 15MB / CHARX 22MB 都有，只有 JSON 只受 Connection 的 48MB 请求体兜底。修法：8MB 字符上限 + 卡内世界书 200 条上限（新常量 `IMPORT_MAX_JSON_CHARS` / `IMPORT_MAX_ENTRIES`，与共享书的 `BOOK_MAX_ENTRIES` 分开算）。
+
+### 并发一致性（P2）
+
+- **分组 / 共享书的 rev 乐观锁是「读-改-写」**：端点拿读到的 `cur.rev` 比对，`writeGroup` 内部**再读一次盘** +1 —— 两次读之间有人写入时两个请求都能通过（乐观锁形同虚设，后写者覆盖前者）。修法：把 CAS 下沉到 `writeGroup(group, expectedRev)` / `writeBook(groupId, book, expectedBookRev)`，检查与写入基于**同一次**读盘，不符抛 `stale-rev`；两半同构改（宿主 `cc_patchGroup` / `cc_patchBook`、工具半 `cc_patch_relations` / `cc_patch_shared_book`）。顺带把工具半的 `writeGroup` / `writeBook` 也改成原子写（0.29.5 只改了宿主半）。
+- **`cc_promoteBook` 中途失败留半成品**：先写书、再逐卡改，第 N 张卡失败时前面的卡已删条目、后面没删，而回包只给 `perCard[].error`。**执行顺序刻意不改**（反过来是「卡删了、书没有」= 真丢数据；现在是「书有 + 卡也有副本」= 重复插入，可清理）。修法：执行前把要改的卡全部 **预读一遍**（只读），读不到的记进 `preflightFailed` 并跳过；回包新增 `partial` 与 `retryHint`，明确告诉模型「书已更新、哪几张卡没改成功、怎么补」。
+
+### 正确性 / 体验（P3）
+
+- **折叠面板每帧都 `JSON.stringify` 整卡**：`foldPanel` 的 `body` 实参在调用前就算完了，默认全部收起却每次渲染（按键 / 4 秒轮询 emit）都序列化一遍。修法：`body` 支持传函数，**展开时才求值**（预览块与 CBS 块都改成惰性）。
+- **`visibilitychange` 监听从不移除**：插件禁用 / 热替换后旧闭包仍会在页面隐藏时调 `flushLogsNow()`（指向已卸载的 store）。修法：收进 `ctx.effect` 并返回 `removeEventListener` 清理函数。
+- **中文词表 `common.loreCount` 仍是 `{n} lore`**：同表的 `common.entries` 是「{n} 条」，同一个词表两套口径。修法：`common.loreCount` / `store.importedOk` / `store.loadedCard` 三处中文统一成「{n} 条世界书」（en 不变）。
+- **`cc_patchDraft` 用 `String()` 强转**：客户端一旦传对象/数组，`"[object Object]"` 会被静默写进卡里（用户以为改名成功了）。修法：标量字段只在 `typeof === "string"` 时才写；数组字段过滤掉非字符串元素；`patch.world` 只收字符串值；世界书条目的 `keys` / `content` / `name` 同样按类型收。
+- **PNG 块长度字段非法时静默 `break`**：截断/损坏的 PNG 最后报「未找到 ccv3/chara 块，请确认是否为 CCv3 PNG」—— 把「文件坏了」说成「格式不对」，用户会拿着同一张坏图反复重导。修法：抛 `PNG 块结构损坏（offset N）`；「只有签名没有块」的正常路径仍报「未找到」（`st-compat` ⑤d 的契约不变）。
+- **`auditYubaguCard` 一段里只算第一个比较句**：`found.push(compare[0])` 让 count 少报。修法：`found.push(...compare)`（展示仍只取前 4 个，count 用完整条数）。
+
+### 测试
+
+- 新增 `tests/audit-p23.test.mjs`：宿主半真 dispatch（严格 id / 孤儿书 / CAS / 类型守卫 / 导入上限 / 库形状补齐）+ 工具半（共享书严格 id）+ 纯函数（PNG 块损坏、yubagu 计数）+ 源码守卫（惰性折叠、监听清理、两半 CAS 与 promote 的 partial 回执），30 条。
+- 同步 `client-greetings` 的中文 lore 文案断言（3 处）。
+- `ROADMAP` 第 6 节（P2/P3 清单）整节删除 —— 按家规「做完就删」。
+
+### 生效方式
+
+宿主半（`lib/index.js`：分组严格 id / 孤儿书 / CAS / 导入上限 / 库 normalize / patchDraft 类型守卫）、预设半（`lib/agent.js`：分组严格 id / 共享书 CAS 与预检 / 库 normalize / 原子写）、客户端（`lib/client.js`：惰性折叠、监听清理、中文文案）、兼容层（PNG 报错）都改了 —— **重启 dsh 后生效**，客户端部分再刷新一次页面。
+
 ## 0.29.5
 
 **两个发布包合并成一个（0.29.4 与 0.29.5 一起发，0.29.4 从未单独发布）：五维 ↔ 世界书条目同步的三个 issue，加上全仓审计后的安全与一致性修复（2 个 P0 + 10 个 P1）。**

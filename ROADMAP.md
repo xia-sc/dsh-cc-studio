@@ -156,28 +156,6 @@ adapter +10 行、宿主 +50 行、客户端 +40 行（二次确认）、测试 
 
 ---
 
-## 6. 0.29.5 审计剩余项（P2/P3，未修）
-
-0.29.5 修掉了 2 个 P0 + 10 个 P1（见 CHANGELOG）。下面这些是同一轮审计里发现、**判断为可延后**的，
-保持记录以免下次重新发现它们：
-
-| 问题 | 位置 | 为什么先不修 |
-| --- | --- | --- |
-| `safeGroupId` 用「删字符」而非拒绝（`a/b`→`ab` 撞名、`""`→`.json` 隐藏文件） | `lib/index.js` 的 safeGroupId | 改语义要同时处理存量分组 id 与撞名迁移；先记着 |
-| `cc_patchBook` 不校验分组存在 → 造出没人认领的孤儿书 | `lib/index.js` 的 cc_patchBook | 只影响脏数据，不影响正常路径 |
-| 分组 / 共享书 rev 乐观锁是「读-改-写」，并发请求可同时通过 | `lib/index.js` 的 cc_patchGroup / cc_patchBook | 单进程 + 单用户场景下几乎不触发；要修得把 rev 传进 writeGroup |
-| `cc_promote` 先写书再逐卡改，中途失败留半成品（书有、卡也有） | `lib/index.js` 的 promoteSharedBook | 可重跑 dryRun 看到并清理；彻底修要两阶段提交 |
-| JSON 导入没有体积 / 条目上限（PNG / CHARX 都有） | `lib/index.js` 的 cc_importFromJson | 受 Connection 的 48MB 请求体上限兜底 |
-| `cc_saveToLibrary` / `cc_loadFromLibrary` 不 normalize 畸形 draft | `lib/index.js` | 客户端总是传自己构造的草稿；外部来源都走导入路径 |
-| 折叠面板实参先求值：每次重渲染都 `JSON.stringify` 整卡 | `lib/client.js` 的 foldPanel | 只在大卡 + 频繁输入时掉帧，属体验优化 |
-| `visibilitychange` 监听无清理（插件热替换后旧闭包仍发 RPC） | `lib/client.js` 的 apply 尾部 | 只在热替换场景出现 |
-| 中文词表 `common.loreCount` 仍是 `{n} lore` | `lib/client.js` 词表 | 一行文案，攒到下个版本一起改 |
-| `cc_patchDraft` 用 `String()` 强转对象 → `"[object Object]"` | `lib/index.js` 的 cc_patchDraft | 只有客户端 bug 才会传对象 |
-| PNG 块长度异常时静默 `break`，最终报「不是 CCv3 PNG」 | `lib/compat/core.js` 的 pngCardChunks | 错误文案误导，不影响正确文件 |
-| `auditYubaguCard` 的 count 每条文本只算第一个比较句 | `lib/yubagu.js` | [DEEPSEEK-TUNING] 整个文件计划未来删除 |
-
----
-
 ## 明确不做
 
 这些是已经论证过、不要重新提出来的：

@@ -137,6 +137,12 @@ tests/fixtures/       L2 组合快照（由 npm run fixture:dump 生成）
 - **落盘一律原子写**：`writeFileAtomicSync` / `writeFileAtomic`（`.tmp` + rename，两半同构）。半截 JSON 会被读盘侧的 `catch{}` 静默跳过，表现是「卡从侧栏消失」且无 `.bak`。工具侧覆盖草稿前也必须 `backupDraftSync`（与宿主同构，同一套目录与命名）。
 - **`npm test` 是手写清单，新增测试文件必须登记**（`tests/test-registry.test.mjs` 会挡）；宿主 `draftStatusFor` 的 `rev` 是体检报告 key 的另一半，别删；`parseZipEntries` 的 32MB/条目、64MB 总量上限别去掉（CHARX 是不可信输入，只限输入字节挡不住 zip 炸弹）。
 
+**0.29.6 补的三条（P2/P3 收口）。**
+
+- **分组 id 有两层，别合并**：`strictGroupId`（原样合法才放过）用于**外部传入**的端点/工具入口；`safeGroupId`（宽松清洗）只用于内部拼路径与读盘归一化。只靠清洗会让 `"a/b"` 撞进 `ab.json`（读写别人的组），只靠拒绝又会让 `normalizeGroup` 把 id 非法的存量文件归一化成空 id（组消失）。
+- **rev 的 CAS 只在 `writeGroup` / `writeBook` 里做**：把「读到的 rev」当参数传进去，检查与写入必须基于**同一次**读盘。别在端点里再比一次 —— 那是 0.29.5 之前的读-改-写竞态。
+- **`cc_promoteBook` 的顺序是「先书、后卡」且不许反转**：中途失败是「书有 + 卡也有副本」（重复插入，可清理），反过来是「卡删了、书没有」（真丢数据）。失败用 `partial` + `retryHint` 回执，**不做回滚**（回滚要删书里刚加的条目，而它可能已被其他卡引用）。
+
 
 
 ## 3. 三个入口要点
