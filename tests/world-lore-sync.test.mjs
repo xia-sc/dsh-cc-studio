@@ -21,6 +21,7 @@ process.env.HOME = tmpHome;
 process.env.USERPROFILE = tmpHome;
 
 const mod = await import('../lib/agent.js');
+const { worldOfData } = await import('../lib/group-layer.js');
 
 import { check, finish, readRepo } from './harness.mjs';
 
@@ -65,9 +66,14 @@ check('①b 改 auto 条目正文 → changed 里出现 extensions.cc_world.dail
   JSON.stringify(up.changed));
 
 d = await draftOf();
-check('①c 五维已是新正文，且**不含** @@ 装饰器行（装饰器只属于条目）',
-  d.data.extensions.cc_world.daily === '夜里喂黄雀、剥松子，不再抄经。',
-  JSON.stringify(d.data.extensions.cc_world.daily));
+// 0.31.0：五维的「值」走派生读（有承载条目就以条目为准），不再要求它还存在 cc_world 里
+check('①c 五维派生值已是新正文，且**不含** @@ 装饰器行（装饰器只属于条目）',
+  worldOfData(d.data).daily === '夜里喂黄雀、剥松子，不再抄经。',
+  JSON.stringify(worldOfData(d.data).daily));
+// 0.31.0（双源合并第 2 步）：两份一致时 cc_world 里那一维已被摘掉 —— 卡里不再存第二份
+check('①c2 保存自愈：一致的维度已从 extensions.cc_world 摘掉（不再双写）',
+  !d.data.extensions.cc_world || d.data.extensions.cc_world.daily === undefined,
+  JSON.stringify(d.data.extensions.cc_world));
 
 // ①d 没有 cc_world_ref 的手工条目：不回写，也不凭空造出维度
 await call('cc_add_lorebook_entries', { entries: [{ name: '旧校舍', keys: ['旧校舍'], content: '@@depth 4\n西楼封了。' }] });
@@ -80,8 +86,12 @@ check('①d 手工条目（无 cc_world_ref）改正文不回写五维、也不�
     && !d.data.extensions.cc_world.geo,
   JSON.stringify({ changed: up.changed, worldRef: up.worldRef, geo: d.data.extensions.cc_world.geo }));
 
-// ①e 兜底探针：绕过工具直接改条目 → lint / validate 报 world-entry-drift（不再静默）
+// ①e 兜底探针：**存量卡**（两份都在且不一致）→ lint / validate 报 world-entry-drift（不再静默）
+// 0.31.0 之后，新卡里条目是唯一真值、不存在第二份可漂移的东西，所以这里手工把第二份放回去 ——
+// 这正是旧版插件留下的卡的样子，也是这个探针唯一还需要管的情形。
 patchDraftOnDisk(x => {
+  x.data.extensions = x.data.extensions || {};
+  x.data.extensions.cc_world = Object.assign({}, x.data.extensions.cc_world, { daily: '旧版插件留下的旧正文。' });
   const e = x.data.character_book.entries.find(y => y.extensions && y.extensions.cc_world_ref === 'daily');
   if (e) e.content = '@@depth 5\n外部改写后的正文。';
 });

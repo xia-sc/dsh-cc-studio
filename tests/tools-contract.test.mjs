@@ -242,8 +242,10 @@ r = await call('cc_lint_lorebook');
 check('⑥g cc_lint_lorebook 能跑并给出结构化 issues', r.ok === true && Array.isArray(r.issues) && typeof r.errorCount === 'number', 'issues=' + r.issues.length);
 
 r = await call('cc_preview_export');
-check('⑥h cc_preview_export 回体积/token/字段清单，并量化五维与条目的重复内容',
-  r.ok === true && r.bytes > 0 && r.exportedFields.indexOf('character_book') >= 0 && r.worldDuplicatedChars > 0,
+// 0.31.0（双源合并第 2 步）：两份一致时 cc_world 里那一维会被摘掉，所以「五维与条目逐字重复」
+// 在正常卡上应当是 **0** —— 这个数从「漂移量」变成了「合并是否生效」的回归指标。
+check('⑥h cc_preview_export 回体积/token/字段清单；合并生效后五维与条目不再重复（worldDuplicatedChars = 0）',
+  r.ok === true && r.bytes > 0 && r.exportedFields.indexOf('character_book') >= 0 && r.worldDuplicatedChars === 0,
   'bytes=' + r.bytes + ' dup=' + r.worldDuplicatedChars);
 check('⑥i preview 顺带回答了「五维会不会导出」：extensions 里列出 cc_world',
   Array.isArray(r.extensionsExported) && r.extensionsExported.indexOf('cc_world') >= 0, JSON.stringify(r.extensionsExported));

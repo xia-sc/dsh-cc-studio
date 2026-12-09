@@ -10,7 +10,7 @@
 | 1 | 运行期闭环：导入 ST 后回读核对 | 功能 | 高 | 中 | 待拍板 |
 | 2 | 更新已存在的卡（而不是每次新增一张） | 功能 | 中高 | 中 | 待拍板 |
 | 4 | 工程债：测试护栏 / persona 预算 / 客户端体积（观察） | 工程 | 中 | 高 | 4.2 第一步已做，4.1 待做 |
-| 5 | 五维与 auto 条目的双源合并（只留一份真值） | 架构 | 中 | 高 | 0.30.0 第 1 步（读统一 + 写落点）已发，第 2/3 步待做 |
+| 5 | 五维与 auto 条目的双源合并（只留一份真值） | 架构 | 中 | 高 | 0.31.0 第 1/2 步已发（读统一 + 停写自愈），第 3 步待做 |
 
 ---
 
@@ -133,27 +133,33 @@ adapter +10 行、宿主 +50 行、客户端 +40 行（二次确认）、测试 
 
 ### 现状
 
-同一份世界观存了两份数据：`data.extensions.cc_world`（5 维）与 `cc_patch_world` 生成的 `character_book.entries`（`extensions.cc_world_ref` 指向对应维度）。**0.30.0 已把读写口径收成一条**（`lib/group-layer.js` 的 `worldEntryOf` / `worldOfData` / `setWorldDim` / `leadingDecorators`）：读 —— 有承载条目就取条目正文，没有才回退 `cc_world`；写 —— 有承载条目改条目（保留装饰器行），没有才写 `cc_world`。面板、canon 指纹/派生、组内漂移检查、宿主 `cc_patchDraft` 全部改走它；客户端同构实现在 `lib/client.js`，由 `tests/world-single-source.test.mjs` 做行为对照。
+同一份世界观原本存了两份：`data.extensions.cc_world`（5 维）与 `cc_patch_world` 生成的 `character_book.entries`（`extensions.cc_world_ref` 指向对应维度）。
 
-**本版仍是「双写一致」**：`cc_patch_world` 照旧写 `cc_world`，改条目时同步刷新同维的 `cc_world` 值 —— 导出物、组体检与旧版插件看到的都是同一份。所以「两份存储」还在，只是**不再有分叉路径**。
+- **0.30.0 收了读**：`lib/group-layer.js` 的 `worldOfData()` —— 有承载条目就取条目正文，没有才回退 `cc_world`。
+- **0.31.0 收了写**：`pruneWorldMirror()` 在保存时把**两份逐字一致**的维度从 `cc_world` 摘掉（不一致的不动）。调用点只有四个：预设半 `setDraft`、宿主 `cc_setDraft` / `cc_saveToLibrary` / `cc_patchDraft`。
 
-### 为什么值得做
+所以现在 `cc_world` 里只剩「**没有承载条目**」的维度（`autoLorebook:false` 或本组共享书已覆盖时才没有条目，此时正文只能存这里，本来也不重复）。新卡里同一段正文只存一份。
 
-每多一条写路径就要再想一次「这次要不要回写」；从加载旧卡、导入 PNG/CHARX、共享书回填到将来的新工具，都是潜在入口。彻底合并之后这类 bug 从根上不存在，卡体积也能小一截（重复内容约等于整份五维）。
+### 已完成的部分（别再重做）
 
-### 剩下的两步（已定方向，别重新选型）
+- 读统一（0.30.0）+ 写落点（`setWorldDim`）：面板、canon 指纹/派生、组内漂移检查、宿主 `cc_patchDraft` 全部走卡组层。
+- 保存自愈（0.31.0）+ 删除条目时正文退回 `cc_world`。
+- 客户端同构实现与行为对照：`tests/world-single-source.test.mjs`（30 项）、`tests/world-single-source-step2.test.mjs`（16 项）。
 
-1. **第 2 步：停写 + 保存自愈。** `cc_patch_world` 生成承载条目后不再写 `cc_world`；保存（`cc_setDraft` / `cc_saveToLibrary`）时把**两份逐字一致**的维度从 `cc_world` 删掉，**不一致的不动**（留给 `world-entry-drift`，不猜谁对）。删除 auto 条目改成「把正文退回 `cc_world`」（转移，不是丢弃）。
-2. **第 3 步：导出剔除 + 收口。** 导出副本不再带 `cc_world`（`lib/compat/` 的 projection 与 `cc_exportJson`）；`cc_preview_export` 的 `worldDuplicatedChars` 变成实测重复量（正常应为 0，正好当回归指标）；`auditWorldEntryDrift` 从「漂移检查」改名为「五维存储位置检查」；存量兜底至少保留一个版本。
+### 剩下的第 3 步（导出剔除 + 收口）
 
-### 两个决策已定（第 1 步时拍过）
+1. **导出副本不再带 `cc_world`**：`lib/compat/` 的 projection 与 `cc_exportJson`。注意 skip 维的正文**只**在 `cc_world` 里，剔除前要先确认这些维度不需要导出（或者导出时物化成条目 —— 二选一，先想清楚再动）。
+2. **`auditWorldEntryDrift` 改名/改语义**：它现在只在「存量卡两份都还在」时有意义（新卡只有一份，探不出来也不该探）。改成「五维存储位置检查」：报「某维既没有条目也没有 `cc_world` 正文」（真丢）比报「两份不一致」更贴合现状。
+3. **存量兜底至少保留一个版本**：旧卡未保存时仍可能是两份；读派生与自愈都已兼容，别急着删 `worldOfData` 的 `cc_world` 分支。
 
-- **不能简单删掉 `cc_world`**：`autoLorebook:false` 或本组共享书已覆盖维度时**没有承载条目**，五维正文只能存在 `cc_world` 里（此时本来就不重复）。所以终态是「按维决定落点」，不是「只留条目」。
-- **老卡两份不一致时以条目为准**（运行时真正注入的是它），指纹跟着条目走；这份不一致由漂移检查报告，**不自动覆盖**。
+### 两个决策已定（别重新选型）
+
+- **不能简单删掉 `cc_world`**：`autoLorebook:false` 或共享书已覆盖时没有承载条目，正文只能存 `cc_world`（此时不重复）。终态是「按维决定落点」，不是「只留条目」。
+- **老卡两份不一致时不猜**：读以条目为准（运行时真正注入的是它），自愈**不动**不一致的维，由漂移探针报告。别改成「保存就覆盖」——那会静默吞掉用户手工改过的另一份。
 
 ### 成本
 
-第 1 步已完成（两半 + 客户端 + 30 项测试）。剩下两步：宿主写点 + 保存自愈 + 导出投影，约「第 1 步」的一半，另需存量卡兼容测试与一次 Y 版本。
+第 1、2 步已完成（两半 + 客户端 + 46 项测试）。第 3 步约「第 2 步」的一半：导出投影 + 一处语义调整 + 存量兼容测试。
 
 ---
 
