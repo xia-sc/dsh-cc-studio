@@ -8,7 +8,7 @@ A DSH (DeepSeek Harness) plugin: a capsule above the composer opens a fullscreen
 
 | Item | Value |
 | --- | --- |
-| Package / version | `@xia-sc/dsh-cc-studio` `0.29.8` |
+| Package / version | `@xia-sc/dsh-cc-studio` `0.30.0` |
 | Compatibility | DSH `^0.2.2-rc.1` (`engines.dsh`, incl. Desktop), Node `>=22`, **zero runtime dependencies**; see [Compatibility & permissions](#compatibility--permissions) |
 | Storage | `<DSH_HOME>/cc-library/` (cards), `cc-drafts/` (session drafts + creation lock + backups), `cc-groups/` (relationship groups), `cc-books/` (group shared lorebook); `DSH_HOME` defaults to `~/.dsh` |
 | Docs | This file; read [AGENTS.md](./AGENTS.md) before changing code; history in [CHANGELOG.md](./CHANGELOG.md) |
@@ -173,6 +173,7 @@ npm test    # all test files, serial; must be green
 
 Full history: [CHANGELOG.md](./CHANGELOG.md) (0.12.0 onwards).
 
+- `0.30.0` **One source for the five dimensions (step 1: unified reads, single write target)**: the world definition used to be stored twice (`extensions.cc_world` and the auto lorebook entries) and either side could be written — that is how "I edited it in the studio, the chat still shows the old text" happened. Reads now follow one rule (a `cc_world_ref` entry wins, `cc_world` is the fallback) and writes land in the same place (edit the entry and keep its `@@` decorator lines, or write `cc_world` when there is no entry); the studio panel, the canon fingerprint/derivation and the group drift check all share it. This release still keeps both in sync — step 2 stops writing `cc_world` and heals it on save.
 - `0.29.8` **Fix entry id collisions**: `Date.now()+random(10000)` collided when a five-dimension rebuild emitted five ids in the same millisecond (~0.1% per rebuild); the collision made "update by id" hit a different entry — single-entry toggles appeared to do nothing and CI failed intermittently. Id generation now de-duplicates against the card's existing entries, shared by all three generation sites.
 - `0.29.7` **Fix `cc_patch_world` rebuilding only the trigger keys**: `constant` / `priority` / `enabled` / the decorator prefix used to be reset to hard-coded defaults — turning "power" into a non-constant entry (to save per-turn tokens) was silently undone by an unrelated rebuild that only touched "daily" (measured ~400 extra tokens per turn). Rebuilds now inherit every manual adjustment, force `constant` and `@@activate` to agree, and add an explicit `loreFlags` override plus an `autoLoreFlagsKept` receipt; entry ids are still regenerated, so reference entries by name / `extensions.cc_world_ref`.
 - `0.29.6` **The remaining twelve P2/P3 audit items**: group ids are now **validated as-is** (`"a/b"` used to be scrubbed into `ab`, silently reading/writing someone else's group; `""` produced a `.json` hidden file); shared lorebooks are no longer created for non-existent groups; library save/load/get all normalize the card shape; JSON import gained an 8MB / 200-entry cap; group and shared-book rev locks are now real CAS (check and write share the same read); promote pre-reads every card and returns `partial` plus a retry hint; `cc_patchDraft` no longer writes `"[object Object]"` for objects; the collapsible preview serializes only when expanded (no more per-frame stutter); the `visibilitychange` listener is cleaned up; Chinese lore counts read "条世界书"; corrupted PNGs report "block structure damaged" instead of "not a CCv3 PNG"; the yubagu audit counts every comparison clause in a paragraph.
@@ -223,5 +224,4 @@ Full history: [CHANGELOG.md](./CHANGELOG.md) (0.12.0 onwards).
 ## License
 
 MIT. See [CHANGELOG.md](./CHANGELOG.md) and the repository `AGENTS.md` for references.
-
 

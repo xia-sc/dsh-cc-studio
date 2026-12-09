@@ -4,6 +4,36 @@
 
 格式：最新版本按「新增 / 修复」写；更早的小节按现象 → 根因 → 修法 → 生效方式。
 
+## 0.30.0
+
+**五维与 auto 条目的双源合并（第 1 步：读收成一条、写落到一处）。**
+
+### 修复
+
+- **现象**：同一份世界观在卡里存了两份 —— `data.extensions.cc_world`（工坊五维面板的数据源）与 `cc_patch_world` 生成的 `character_book` 条目（`extensions.cc_world_ref` 指向对应维度）。谁都能写，于是「在工坊里改了、对话里插入的还是旧的」反复出现（Issue #7）；0.29.5 补上「改条目时回写五维」与 `world-entry-drift` 漂移探针之后，**两份真值本身还在** —— 每多一条写路径就要再想一次「这次要不要回写」，从加载旧卡、导入 PNG/CHARX 到共享书回填都是潜在入口。
+- **根因**：读点各读一份（面板与 canon 派生读 `cc_world`、运行时注入读条目），写点也各写一份（模型工具写 `cc_world` 再重建条目、面板直接改 `cc_world`、宿主 `cc_patchDraft` 也写 `cc_world`）。两边都「正确地」写自己那一份，分叉只是时间问题。
+- **修法**：新增 `worldEntryOf` / `worldOfData` / `setWorldDim` / `leadingDecorators`（`lib/group-layer.js`，两半 import），把「这一维的正文存哪儿」收成一条规则：
+  - **读**：该维有 `cc_world_ref` 承载条目 → 取条目正文（剥掉开头连续的 `@@` 装饰器行）；没有 → 回退 `extensions.cc_world`；条目正文为空（只有装饰器）时也回退，避免面板内容凭空消失。
+  - **写**：有承载条目 → 改条目正文并**原样保留装饰器行**（`@@activate` / `@@depth 4` 不会被顺手吃掉）；没有 → 写 `cc_world`。本版仍是「双写一致」（改条目时同步刷新 `cc_world` 里的同维值），保证导出物、组体检与旧版插件看到同一份内容。
+  - 读点改为派生：`canonFingerprint`、`deriveCanonDraft`（`lib/consistency.js`）、`assembleScope` 的 `world`（组内跨卡漂移检查）、客户端 `setDraftFromHost` 与预览快照。
+  - 写点改为按落点：客户端五维面板（`setWorldPatch` 与「取消」回滚）、宿主 `cc_patchDraft` 的 `world` 字段。
+  - 客户端是手写 bundle（不能 import 本仓模块），四个函数的同构实现逐字复制在 `lib/client.js`，由 `tests/world-single-source.test.mjs` 做**行为对照**（同一组输入两侧结果必须逐字相等），而不是文本比对。
+- **两个关键回归**：① `canonFingerprint` 在「`cc_world` 存不存着」之间算出**同一个指纹** —— 第 2 步的保存自愈删掉 `cc_world` 时，不会让所有存量卡一次性变成 `canon-stale`；② 两份不一致时以**条目**为准（运行时真正注入的是它），指纹跟着条目走。
+
+### 本版没做的（第 2、3 步）
+
+- `cc_patch_world` 仍会写 `cc_world`；第 2 步才停写并在保存时自愈删除（只删「两份逐字一致」的维，不一致的保留给漂移检查，不猜谁对）。
+- 删除 auto 条目现在仍会让该维正文消失；第 2 步改成「退回 `cc_world`」（转移，不是丢弃）。
+- 导出副本尚未剔除 `cc_world`；第 3 步做，并保留存量兜底至少一个大版本。
+
+### 验证
+
+`tests/world-single-source.test.mjs`（30 项）：派生四态（条目 / `cc_world` / 混合 / 空正文兜底）、旧数据没有 `cc_world_ref` 时不误认、写入落点与装饰器保留、`leadingDecorators` 与 `stripDecorators` 互逆、canon 指纹与派生不看存储位置、客户端同构行为对照。
+
+### 生效方式
+
+宿主半（`lib/index.js` / `lib/group-layer.js` / `lib/consistency.js`）与客户端（`lib/client.js`）都改了：**重启 dsh + 刷新页面**。
+
 ## 0.29.8
 
 **修条目 id 碰撞（0.29.7 发布时 CI 偶发失败查出的真 bug）。**
