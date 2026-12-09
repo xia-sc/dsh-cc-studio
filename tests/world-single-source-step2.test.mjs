@@ -193,4 +193,36 @@ check('⑤b 返回里报了 worldReturned，用户/模型知道正文没丢',
     JSON.stringify(r2.value ? r2.value.draft.data.extensions.cc_world : r2.error));
 }
 
+// ————————————————————————————————————————————————————————————
+// ⑦ 导出干跑逐维回答「这一维存哪儿」（0.32.0，第 3 步收口）
+// ————————————————————————————————————————————————————————————
+// 第 2 步之后「五维会不会导出」不再是 yes/no：卡内条目里的会进世界书，只有 cc_world 的不会。
+// 这是用户最容易误解的一点（「我写了五维，ST 里怎么没有」），所以干跑必须逐维说清。
+{
+  await call('cc_new_card', { confirm: true });
+  // timeline 生成条目；geo 走 autoLorebook:false 只留在 cc_world —— 两个来源同时出现
+  await call('cc_patch_world', { timeline: '十年前那场大火之后，学校再没招过新生。', autoLorebook: true });
+  await call('cc_patch_world', { geo: '旧校舍、广播室、天台，全都封着。', autoLorebook: false });
+  const p = await call('cc_preview_export');
+  const byDim = {};
+  (p.worldStorage || []).forEach((x) => { byDim[x.dim] = x; });
+  check('⑦a 干跑给出逐维存储位置：timeline 在条目里、geo 只在五维里',
+    byDim.timeline && byDim.timeline.inEntry === true
+    && byDim.geo && byDim.geo.inEntry === false && byDim.geo.inWorld === true,
+    JSON.stringify(p.worldStorage));
+  check('⑦b worldOnlyDims 只列「已填但没有条目」的维度（这里应当是地理）',
+    Array.isArray(p.worldOnlyDims) && p.worldOnlyDims.length === 1 && p.worldOnlyDims[0] === '地理',
+    JSON.stringify(p.worldOnlyDims));
+  check('⑦c message 明说这一维不会变成世界书条目（用户不会以为「写了就等于 ST 里有」）',
+    /不会变成世界书条目/.test(String(p.message || '')), String(p.message || '').slice(-80));
+
+  // 反向：全部维度都有承载条目时，worldOnlyDims 为空、message 走「已全部合并」那条
+  await call('cc_new_card', { confirm: true });
+  await call('cc_patch_world', { timeline: '第二条时间线正文，够六个字。', geo: '第二条地理正文，够六个字。' });
+  const p2 = await call('cc_preview_export');
+  check('⑦d 全部维度都有条目时 worldOnlyDims 为空（没有会误导人的「不导出」清单）',
+    Array.isArray(p2.worldOnlyDims) && p2.worldOnlyDims.length === 0,
+    JSON.stringify(p2.worldOnlyDims));
+}
+
 finish();

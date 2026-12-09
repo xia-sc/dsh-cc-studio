@@ -8,7 +8,7 @@ A DSH (DeepSeek Harness) plugin: a capsule above the composer opens a fullscreen
 
 | Item | Value |
 | --- | --- |
-| Package / version | `@xia-sc/dsh-cc-studio` `0.31.0` |
+| Package / version | `@xia-sc/dsh-cc-studio` `0.32.0` |
 | Compatibility | DSH `^0.2.2-rc.1` (`engines.dsh`, incl. Desktop), Node `>=22`, **zero runtime dependencies**; see [Compatibility & permissions](#compatibility--permissions) |
 | Storage | `<DSH_HOME>/cc-library/` (cards), `cc-drafts/` (session drafts + creation lock + backups), `cc-groups/` (relationship groups), `cc-books/` (group shared lorebook); `DSH_HOME` defaults to `~/.dsh` |
 | Docs | This file; read [AGENTS.md](./AGENTS.md) before changing code; history in [CHANGELOG.md](./CHANGELOG.md) |
@@ -173,6 +173,7 @@ npm test    # all test files, serial; must be green
 
 Full history: [CHANGELOG.md](./CHANGELOG.md) (0.12.0 onwards).
 
+- `0.32.0` **The export preview now says, per dimension, where the text lives**: after the merge, dimensions with a card entry are stored once; dimensions **without** an entry (`autoLorebook:false` or covered by a shared book) exist only in the five-dimension field and never become lorebook entries. The preview returns `worldStorage` for each dimension and warns that those need a shared book (or explicit entry generation) to take effect — the exported copy **deliberately keeps** them, because dropping them would delete content.
 - `0.31.0` **One source for the five dimensions (step 2: stop double-writing, heal on save)**: when the two copies are identical, saving removes that dimension from `extensions.cc_world` — the card stores the text once (in the entry). Dimensions that genuinely disagree are **left untouched** and keep being reported by the drift probe. Deleting a five-dimension entry now returns its text to `cc_world` instead of dropping it, and the export preview's duplicated-character count is now normally 0.
 - `0.30.1` **Entry ids are unique on the host side too**: 0.29.8 only fixed the three sites in the preset half; `cc_patchDraft` in the host still used the old generator (the single-entry path used `random(1000)`, narrower than the one that broke CI). `newEntryId` now lives in the group layer and is shared by both halves and the host endpoint — two quick "add entry" clicks in the same millisecond no longer produce the same id.
 - `0.30.0` **One source for the five dimensions (step 1: unified reads, single write target)**: the world definition used to be stored twice (`extensions.cc_world` and the auto lorebook entries) and either side could be written — that is how "I edited it in the studio, the chat still shows the old text" happened. Reads now follow one rule (a `cc_world_ref` entry wins, `cc_world` is the fallback) and writes land in the same place (edit the entry and keep its `@@` decorator lines, or write `cc_world` when there is no entry); the studio panel, the canon fingerprint/derivation and the group drift check all share it. This release still keeps both in sync — step 2 stops writing `cc_world` and heals it on save.
