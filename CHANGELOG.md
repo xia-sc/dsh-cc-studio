@@ -64,15 +64,6 @@
 
 宿主半（`lib/index.js`：validate / 库 id / 原子写 / 日志 / draftStatus）、预设半（`lib/agent.js`：五个世界书相关工具 / 库 id / 备份 / 改名同步 / 失败契约）、客户端（`lib/client.js`：确认兜底、报告 key、只读保存、过期响应、体检归类）、卡组层与一致性层（两半共用）都改了 —— **重启 dsh 后生效**，客户端部分再刷新一次页面。
 
-### 测试
-
-- 新增 `tests/world-lore-sync.test.mjs`：三个 issue 各一组 —— 回写与漂移探针（含「手工条目不回写」的反例）、4000 上限与截断回执、keys 保留与 loreKeys 优先级、New / Total / Skip 三种口径；另有源码守卫（`stripDecorators` 与漂移判定各只有一份实现）。
-- 既有断言按新契约更新：`tools-contract` ⑨m（重建**保留**触发词，不再断言「会丢」）、`shared-book` ⑬h（显式 false → `autoLoreSkipped:true` / `caller-disabled`）、`group-layer-guard` 的 LAYER_ONLY 增加两个函数名。
-
-### 生效方式
-
-宿主半（`lib/index.js` 的 validate）与预设半（`lib/agent.js`）都改了，卡组层 / 一致性层两半共用 —— **重启 dsh 后生效**。工坊面板在宿主草稿刷新（4 秒轮询）后显示回写后的五维，改完条目不必手动刷新页面。
-
 ## 0.29.3
 
 **修 `cc_promptSession` 的契约漂移：调 `sessionController.prompt` 时缺必填的 `mode`。**
