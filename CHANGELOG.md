@@ -4,6 +4,75 @@
 
 格式：最新版本按「新增 / 修复」写；更早的小节按现象 → 根因 → 修法 → 生效方式。
 
+## 0.29.5
+
+**两个发布包合并成一个（0.29.4 与 0.29.5 一起发，0.29.4 从未单独发布）：五维 ↔ 世界书条目同步的三个 issue，加上全仓审计后的安全与一致性修复（2 个 P0 + 10 个 P1）。**
+
+审计方式：宿主半 / 浏览器半分别只读复核 + 隔离 HOME 里跑实测脚本复现（下面标「实测」的都是真跑出来的，不是读代码猜的）；修完再跑 L3 真机 smoke 复核。
+
+### 一、五维与世界书条目的同步（Issue #7 / #8 / #9）
+
+三个 issue 都出在 `cc_patch_world` / `cc_update_lorebook_entry` 这一对上：五维（`extensions.cc_world`）与 auto 条目正文是两份**逐字重复**的数据，却只有一个方向能写。
+
+- **#7 改完条目，工坊五维面板仍是旧内容**
+  - **现象**：用 `cc_update_lorebook_entry` 改写一条 autoLorebook 生成的条目，工具回 `ok`、`changed:["keys","content"]`，`cc_get_card` 也能看到条目已是新版；但工坊「五维」面板与磁盘上的 `extensions.cc_world.<dim>` 还是旧文本（实测那张卡：条目 226→359 字，五维仍是 226 字）。用户侧表现就是「改了没生效」，反复改、反复改不动。
+  - **根因**：五维与 auto 条目正文是两份**逐字重复**的数据，却只有「五维 → 条目」一个方向能写 —— `cc_patch_world` 写五维再生成条目，`cc_update_lorebook_entry` 只写 `character_book.entries`，而工坊面板只读 `extensions.cc_world`。任何「直接改条目」的操作都会造成双源漂移。
+  - **修法**：条目带 `extensions.cc_world_ref` 时，正文变化后把「去掉开头 `@@` 装饰器行」的正文回写对应维度（`changed` 里出现 `extensions.cc_world.<dim>`，返回里带 `worldRef`）。手工条目没有 ref，不受影响、也不会凭空造出维度。另加兜底探针 `auditWorldEntryDrift()`（`lib/group-layer.js`，两半共用）：任何其他路径造成漂移，`cc_lint_lorebook` / `cc_validate` / 工坊「校验」都会报 `world-entry-drift`（warning，**不参与** `valid` 判定），不再静默。
+  - **顺带收口**：`stripDecorators` 此前在 `lib/consistency.js` 与 `lib/compat/core.js` 各有一份逐字拷贝（注释里互相承认「同语义」），而这次回写要用到它 —— 提到 `lib/group-layer.js` 做成唯一实现，三处都 import，`tests/group-layer-guard.test.mjs` 钉住。
+- **#8 五维被硬截断在 1000 字，且没有任何提示**
+  - **现象**：`cc_patch_world` 对每一维 `slice(0,1000)`。一张带完整年表的长篇卡很容易写超，超出的结尾被**静默丢弃**；面板里显示的是截断后的文本，看起来「一切正常」，用户无法察觉。
+  - **修法**：单维上限提到 4000 字（`WORLD_DIM_MAX`）。超限仍然截断 —— 但返回 `warnings` 里说清「哪一维、原长 → 新上限」，并给结构化 `worldTruncated`（`{dim:{from,to}}`），提示把细节挪进单独的条目。`cc_update_lorebook_entry` 的 content 上限行为不变（5000），但同样在截断时返回 `contentTruncated`。
+  - **附带**（同一 issue 的建议 3）：重建自动条目时按 `extensions.cc_world_ref`（旧数据按条目名反查维度）记住原 keys 并**沿用**，不再把手改过的实体触发词重置回维度名；显式传 `loreKeys` 时新词优先，旧词与维度名仍作兜底。返回新增 `autoLoreKeysKept`，message 里一句话说明「有几条沿用了原先的触发词」。此前这里只给一条「手工触发词会丢」的 warning（0.6.0 的 R4 记录），现在是不丢。
+- **#9 `autoLoreAdded` 回的是卡内存量，不是本次新增**
+  - **现象**：`cc_patch_world({..., autoLorebook:false})` 仍返回 `autoLoreAdded: 5`，看起来参数被忽略；实际条目一条没动。对调用方（尤其是 LLM）来说，「新增 5 条」会被解读成「生成了 5 条脏条目」，从而做出错误判断。
+  - **根因**：统计口径写成「卡内 auto 条目总数」，与「本次新增」混用；显式 `false` 时 `autoLoreSkipped` / `autoLoreSkipReason` 也仍是 false / null，模型分不清「共享书覆盖跳过」与「调用方显式关闭」。
+  - **修法**：`autoLoreAdded` = 本次真正新增条数；新增 `autoLoreTotal` = patch 后卡内 auto 条目总数；`autoLoreSkipped` / `autoLoreSkipReason` 现在明确区分 `caller-disabled`（显式 false）与 `shared-book-covers-dims`（不传时被共享书覆盖）。message 同步改口（显式 false 时写「按调用方要求没有生成卡内条目」）。
+
+### 二、审计后的安全与一致性修复
+
+#### 安全（P0）
+
+- **库条目 id 可以穿越出 `cc-library/`（两半）**。`readLibraryRaw` / `deleteLibraryEntry` / `renameLibraryEntry` 都只做 `String(id)` 就拼文件名，`id:"../cc-drafts/<别的会话>"` 能**读到甚至删掉另一把草稿槽**（实测：读到了别的会话的卡、删掉了它的草稿文件）。id 是**模型生成的工具参数** —— 卡内文本、粘贴内容都可能诱导它这么传，不是「用户自己手滑」。修法：`safeLibraryId()` 白名单（`^[A-Za-z0-9_-]{1,64}$`，与库自己生成的形态一致）放在两半所有拼路径的入口，**拒绝而不是清洗**（清洗会撞名：`a/b` 与 `ab` 会落同一个文件）。
+- **删除库卡 / 删除分组在拿不到确认框时直接执行**。两处写成 `if(window.confirm){ … }` —— 内嵌 webview / 受限 iframe 里没有 `window.confirm`（客户端自己已承认会被拦），确认块整块跳过，删卡还会连带 `clearDraft(true)` 把草稿一起清掉。与仓库硬规则「拿不到确认框一律不动数据」正相反。修法：抽出 `confirmDestructive(messageKey, t)`（与 `confirmClear` 同一判定），三处破坏性动作共用；拿不到确认框就中止并提示。
+
+#### 一致性（P1）
+
+- **改名会被后续保存静默回滚**（实测）：`cc_rename_in_library` 改了库里的 `meta.name` 与库副本的 `data.name`，但**当前草稿**的 `data.name` 没动 → 下一次 `cc_save_to_library` 用草稿里的旧名覆盖回去，而返回仍是 `updated`（`syncedDraftName` 却一直报 `true`）。修法：来源 id 匹配时同步当前草稿的名字；`syncedDraftName` 改为「真的同步了才 true」。
+- **库工具对不存在的 id 抛原始 `ENOENT`**（实测）：4 个工具把 fs 异常原样抛给模型，错误串里带 `<本机路径>\…`，且与「其他工具回 `{ok:false}`」的契约不一致。修法：统一 `libraryFailure()` → `{ok:false, code:"invalid-id"|"not-found"|"bad-file", error}`，不带路径。
+- **`cc_load_from_library` 覆盖当前草稿时不备份**：宿主侧载入一直有 `backupDraftSync`，工具侧直接 `setDraft` —— 模型一句「载入 X 卡」就把工坊里未保存的内容整份盖掉且没地方捞。修法：工具半补一份**与宿主同构**的备份（`cc-drafts/backups/<槽>-<毫秒>.json`，留 20 份，空壳/同内容不备），返回里给 `previousBackup`。
+- **模型删来源卡后草稿仍挂着**（实测）：再保存得到 `created` 新 id，用户以为删掉了、下次又「复活」一张。修法：删来源卡时返回 `draftDetached:true` 并明说「草稿还在、之后保存会新建一张」，让模型去引导用户点清空（**不**替用户删草稿）。
+- **体检报告 key 恒为 `id#0`**：客户端 `reportKey` 用 `draftStatus.rev`，而宿主 `draftStatusFor` 从不返回 `rev` → 模型用 `cc_*` 改完草稿后旧结论**不作废**，总览继续显示改之前的「必须修」。修法：宿主补 `rev: draftRevOnDisk(key)`（N4 保证同内容不涨 rev，不会因轮询抖动）。
+- **validate 结论会错标到切过去的新卡**：请求期间不锁 key，响应到达时取当前 key —— A 的 errors/warnings 被记成 B 的，而 B 的自动体检看到 key 已匹配就跳过。修法：发请求前记 `reqKey`，响应时不一致就丢弃（只收尾 busy）。
+- **`pullDraft` 的过期判定漏 null 分支**：`if(cur && cur !== key)` —— 切到新会话页（`currentSessionId=null`）时放行，把旧会话的草稿画进新会话页。修法：`if(cur !== key) return`。
+- **`saveCurrentToLibrary` 没有只读守卫**：LLM 锁着时点「保存当前」会把半成品存进库并把 `currentLibraryId` 指过去（之后 `cc_validate` 自动落库覆盖同一张）。修法：入口过 `isReadOnly()` + 按钮按 `readOnly` 禁用。
+
+#### 安全 / IO 加固（P1）
+
+- **诊断日志的下载内容带本机绝对路径**：`"# 文件: " + logFilePath()` —— 这个端点就是为了让用户把日志贴给作者，一贴就泄露用户名与目录。修法：头部只写文件名，完整路径留在返回字段（客户端显示用）。
+- **CHARX 解压无输出上限（zip 炸弹）**：只限输入 22MB，`zlibInflateSync` 没有 `maxOutputLength`；1MB 全零可解出约 1000:1，GB 级输出会让整个 dsh 进程 OOM。修法：单条目 32MB / 总量 64MB 上限，超限回「疑似压缩炸弹」，正常 CHARX 不受影响（实测 33MB 条目被拒、16KB 正常解析）。
+- **所有落盘直接覆盖（草稿 / 库卡 / 分组 / 共享书）**：写盘中途失败留下半截 JSON，读盘侧 `catch{}` 静默跳过 → 「卡从侧栏消失」且没有 `.bak`。修法：两半各加 `writeFileAtomicSync` / `writeFileAtomic`（`.tmp` + rename），草稿与库卡、分组、共享书的写入全部改走它。
+
+### 测试
+
+- 新增 `tests/world-lore-sync.test.mjs`（三个 issue：回写与漂移探针、4000 上限与截断回执、keys 保留与 loreKeys 优先级、New / Total / Skip 三种口径）；
+- 新增 `tests/library-id.test.mjs`（P0 穿越 + 删除确认 + 改名回滚 + not-found 契约 + 载入备份 + 删来源卡提示）、`tests/client-state.test.mjs`（draftStatus.rev / validate 竞态 / 只读保存）、`tests/io-safety.test.mjs`（zip 炸弹 / 日志路径 / 原子写）；
+- 新增 `tests/test-registry.test.mjs`：**守卫 `npm test` 手写清单** —— 合并前新增 `world-lore-sync.test.mjs` 时忘了登记，那个回归一次都没在 `npm test`/CI 里跑过（文档却说「全绿」）。现在「磁盘有、清单没有」直接红灯，反向也守。
+- 既有断言按新契约更新：`tools-contract` ⑨m（重建**保留**触发词）、`shared-book` ⑬h（显式 false → `autoLoreSkipped:true` / `caller-disabled`）、`group-layer-guard` 的 LAYER_ONLY、`cc-detection` 的过期响应守卫（并显式排除旧写法）。
+- **L3 真机 smoke 也扩了审计面**（`scripts/e2e-smoke.mjs`，跑在隔离实例上）：日志导出表头不含本机绝对路径、`cc_getDraft` 的 `draftStatus.rev` 是数字、三个库端点拒绝 `../` 穿越 id（200 + 失败帧）、草稿与角色库目录无 `.tmp` 残留、正常 id 载入仍成功且回包里带 `backup` 回执、`cc-drafts/backups` 真的有备份。实测 0 失败。
+
+### 生效方式
+
+宿主半（`lib/index.js`：validate / 库 id / 原子写 / 日志 / draftStatus）、预设半（`lib/agent.js`：五个世界书相关工具 / 库 id / 备份 / 改名同步 / 失败契约）、客户端（`lib/client.js`：确认兜底、报告 key、只读保存、过期响应、体检归类）、卡组层与一致性层（两半共用）都改了 —— **重启 dsh 后生效**，客户端部分再刷新一次页面。
+
+### 测试
+
+- 新增 `tests/world-lore-sync.test.mjs`：三个 issue 各一组 —— 回写与漂移探针（含「手工条目不回写」的反例）、4000 上限与截断回执、keys 保留与 loreKeys 优先级、New / Total / Skip 三种口径；另有源码守卫（`stripDecorators` 与漂移判定各只有一份实现）。
+- 既有断言按新契约更新：`tools-contract` ⑨m（重建**保留**触发词，不再断言「会丢」）、`shared-book` ⑬h（显式 false → `autoLoreSkipped:true` / `caller-disabled`）、`group-layer-guard` 的 LAYER_ONLY 增加两个函数名。
+
+### 生效方式
+
+宿主半（`lib/index.js` 的 validate）与预设半（`lib/agent.js`）都改了，卡组层 / 一致性层两半共用 —— **重启 dsh 后生效**。工坊面板在宿主草稿刷新（4 秒轮询）后显示回写后的五维，改完条目不必手动刷新页面。
+
 ## 0.29.3
 
 **修 `cc_promptSession` 的契约漂移：调 `sessionController.prompt` 时缺必填的 `mode`。**

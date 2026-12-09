@@ -10,6 +10,7 @@
 | 1 | 运行期闭环：导入 ST 后回读核对 | 功能 | 高 | 中 | 待拍板 |
 | 2 | 更新已存在的卡（而不是每次新增一张） | 功能 | 中高 | 中 | 待拍板 |
 | 4 | 工程债：测试护栏 / persona 预算 / 客户端体积（观察） | 工程 | 中 | 高 | 4.2 第一步已做，4.1 待做 |
+| 5 | 五维与 auto 条目的双源合并（只留一份真值） | 架构 | 中 | 高 | 0.29.5 已回写 + 加漂移探针，合并待拍板 |
 
 ---
 
@@ -125,6 +126,55 @@ adapter +10 行、宿主 +50 行、客户端 +40 行（二次确认）、测试 
 仍是几十条 `&&` 串行（无 runner），但已经**零子进程依赖**，受限沙箱里能跑完；实测约 8s，所以**不急着迁 `node --test`**。等测试数继续涨或出现 flaky，再加 `tests/run.mjs`（并行 + 失败摘要）。
 
 观察：`rpc-channel.test.mjs` 的 `cc_listGroups` memberCount 断言在机器重负载下偶发失败过一次（单独跑 10/10、连续 `npm test` 5/5 均通过）；那是「写组后立刻读库」的时序敏感点，若再次出现先查读写快照是否同一份，别误判成重构回归。
+
+---
+
+## 5. 五维与 auto 条目的双源合并
+
+### 现状
+
+同一份世界观存了两份**逐字重复**的数据：`data.extensions.cc_world`（5 维，工坊五维面板的唯一数据源）与 `cc_patch_world` 生成的 `character_book.entries`（`extensions.cc_world_ref` 指向对应维度）。0.29.5 已补上缺失的那个方向（`cc_update_lorebook_entry` 改条目时回写五维），并加了 `world-entry-drift` 兜底体检，但**两份真值本身还在** —— 只是不再有已知的失同步路径。
+
+### 为什么值得做
+
+每多一条写路径就要再想一次「这次要不要回写」；从加载旧卡、导入 PNG/CHARX、共享书回填到将来的新工具，都是潜在入口。合并之后这类 bug 从根上不存在，卡体积也能小一截（重复内容约等于整份五维）。
+
+### 落地方案（候选，未定）
+
+1. **条目为唯一真值**：`cc_world` 只在读取时从 `cc_world_ref` 条目派生（`stripDecorators` 后即维度正文），落盘不再存一份。
+2. **五维为唯一真值**：条目正文改为运行时派生视图，导出时才生成常驻条目（但 ST 侧只认 `character_book`，导出前必须物化，等于把同步点挪到导出）。
+
+### 为什么不现在做
+
+- `extensions.cc_world` 已经随卡导出，改语义要处理存量卡的迁移与「谁是权威」的歧义（用户的卡里两份可能已经不一致，此时删哪一份都是猜）。
+- 工坊面板、`cc_preview_export` 的重复量统计、组体检的五维漂移检查都读着它；一次性改会同时动客户端、宿主与兼容层，属于跨版本变更（按 AGENTS §5 要动 Y 位）。
+- 先让「漂移可见 + 已知路径已回写」跑一个版本，看还有没有真实入口再决定。
+
+### 成本
+
+中高：两半 + 客户端 + 导出/导入迁移 + 存量卡兼容测试。
+
+---
+
+## 6. 0.29.5 审计剩余项（P2/P3，未修）
+
+0.29.5 修掉了 2 个 P0 + 10 个 P1（见 CHANGELOG）。下面这些是同一轮审计里发现、**判断为可延后**的，
+保持记录以免下次重新发现它们：
+
+| 问题 | 位置 | 为什么先不修 |
+| --- | --- | --- |
+| `safeGroupId` 用「删字符」而非拒绝（`a/b`→`ab` 撞名、`""`→`.json` 隐藏文件） | `lib/index.js` 的 safeGroupId | 改语义要同时处理存量分组 id 与撞名迁移；先记着 |
+| `cc_patchBook` 不校验分组存在 → 造出没人认领的孤儿书 | `lib/index.js` 的 cc_patchBook | 只影响脏数据，不影响正常路径 |
+| 分组 / 共享书 rev 乐观锁是「读-改-写」，并发请求可同时通过 | `lib/index.js` 的 cc_patchGroup / cc_patchBook | 单进程 + 单用户场景下几乎不触发；要修得把 rev 传进 writeGroup |
+| `cc_promote` 先写书再逐卡改，中途失败留半成品（书有、卡也有） | `lib/index.js` 的 promoteSharedBook | 可重跑 dryRun 看到并清理；彻底修要两阶段提交 |
+| JSON 导入没有体积 / 条目上限（PNG / CHARX 都有） | `lib/index.js` 的 cc_importFromJson | 受 Connection 的 48MB 请求体上限兜底 |
+| `cc_saveToLibrary` / `cc_loadFromLibrary` 不 normalize 畸形 draft | `lib/index.js` | 客户端总是传自己构造的草稿；外部来源都走导入路径 |
+| 折叠面板实参先求值：每次重渲染都 `JSON.stringify` 整卡 | `lib/client.js` 的 foldPanel | 只在大卡 + 频繁输入时掉帧，属体验优化 |
+| `visibilitychange` 监听无清理（插件热替换后旧闭包仍发 RPC） | `lib/client.js` 的 apply 尾部 | 只在热替换场景出现 |
+| 中文词表 `common.loreCount` 仍是 `{n} lore` | `lib/client.js` 词表 | 一行文案，攒到下个版本一起改 |
+| `cc_patchDraft` 用 `String()` 强转对象 → `"[object Object]"` | `lib/index.js` 的 cc_patchDraft | 只有客户端 bug 才会传对象 |
+| PNG 块长度异常时静默 `break`，最终报「不是 CCv3 PNG」 | `lib/compat/core.js` 的 pngCardChunks | 错误文案误导，不影响正确文件 |
+| `auditYubaguCard` 的 count 每条文本只算第一个比较句 | `lib/yubagu.js` | [DEEPSEEK-TUNING] 整个文件计划未来删除 |
 
 ---
 

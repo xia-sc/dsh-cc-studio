@@ -18,7 +18,7 @@
  * 结束 kill + 清理（`--keep` 除外）。
  */
 import { spawn, spawnSync } from 'node:child_process';
-import { closeSync, existsSync, openSync, readFileSync } from 'node:fs';
+import { closeSync, existsSync, openSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { findDsh, freePort, prepareInstance } from './lib/dsh.mjs';
 
@@ -303,6 +303,51 @@ try {
   check('再保存后 originFingerprint 跟着更新（指纹缓存失效生效）',
     !!v3 && !!v3.originFingerprint && v3.originFingerprint !== (v1 && v1.originFingerprint),
     JSON.stringify({ after: String(v3 && v3.originFingerprint).slice(0, 16) }));
+
+  // ——————————————————————————————————————————————————————————————
+  // 0.29.5 审计面的真机复核（单测已覆盖逻辑，这里验「在真宿主里确实这样」）
+  // ——————————————————————————————————————————————————————————————
+  // ① 日志导出的下载内容不含本机绝对路径 —— 这个端点的用途就是「把日志贴给作者」
+  const headerLine = dumpText.split('\n').find((l) => l.startsWith('# 文件:')) || '';
+  check('cc_logDump → 表头只写文件名，不含本机绝对路径',
+    !!headerLine && !/[A-Za-z]:\\|\/Users\/|\/home\//.test(headerLine), headerLine.slice(0, 80));
+
+  // ② draftStatus 带数字 rev —— 客户端体检报告的 key 是「卡 id#rev」，少了它旧结论永远不作废
+  check('cc_getDraft → draftStatus 带数字 rev',
+    !!v3 && v3.draftStatus && typeof v3.draftStatus.rev === 'number' && v3.draftStatus.rev > 0,
+    JSON.stringify(v3 && v3.draftStatus && { rev: v3.draftStatus.rev }));
+
+  // ③ 库 id 白名单（P0）：路径穿越必须在真宿主里被拒，且是 200 + 失败帧（不是 500 / 不是成功）
+  const traversal = '../cc-drafts/e2e-traversal-probe';
+  for (const method of ['cc_loadFromLibrary', 'cc_deleteFromLibrary', 'cc_getLibraryEntry']) {
+    const res = await rpc(method, { id: traversal, sessionId: 'e2e' });
+    const result = res.json && res.json.result;
+    check(`${method} 拒绝穿越 id（回 ok:false，不碰库外文件）`,
+      res.status === 200 && !!result && result.ok === false,
+      JSON.stringify({ status: res.status, ok: result && result.ok, code: result && result.error && result.error.code }));
+  }
+
+  // ④ 原子写：草稿与角色库目录里都不该留 .tmp（rename 真的发生了）
+  const draftDir = join(instance.home, 'cc-drafts');
+  const tmpDrafts = existsSync(draftDir) ? readdirSync(draftDir).filter((f) => f.endsWith('.tmp')) : [];
+  const libDir = join(instance.home, 'cc-library');
+  const tmpLib = existsSync(libDir) ? readdirSync(libDir).filter((f) => f.endsWith('.tmp')) : [];
+  check('草稿 / 角色库落盘后没有 .tmp 残留（原子写）',
+    tmpDrafts.length === 0 && tmpLib.length === 0,
+    JSON.stringify({ drafts: tmpDrafts, library: tmpLib }));
+
+  // ⑤ 正常 id 的载入仍然成功，且覆盖前留下备份（宿主侧 backupDraftSync）
+  const reload = await rpc('cc_loadFromLibrary', { id: savedId, sessionId: 'e2e' });
+  const reloadResult = reload.json && reload.json.result;
+  check('cc_loadFromLibrary → 正常 id 仍能载入（白名单没误伤自生成的形态）',
+    !!reloadResult && reloadResult.ok === true && reloadResult.value && reloadResult.value.originId === savedId,
+    JSON.stringify(reloadResult && reloadResult.value && { originId: reloadResult.value.originId }));
+  check('cc_loadFromLibrary → 回包里带 backup（覆盖前备份的回执）',
+    !!reloadResult && !!reloadResult.value && !!reloadResult.value.backup && !!reloadResult.value.backup.file,
+    JSON.stringify(reloadResult && reloadResult.value && reloadResult.value.backup));
+  const backupDir = join(instance.home, 'cc-drafts', 'backups');
+  const backups = existsSync(backupDir) ? readdirSync(backupDir).filter((f) => f.endsWith('.json')) : [];
+  check('载入覆盖前生成了草稿备份（cc-drafts/backups 非空）', backups.length > 0, String(backups.length));
 } catch (e) {
   failures += 1;
   console.error(`FAIL  ${e && e.message ? e.message : e}`);

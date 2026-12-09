@@ -579,9 +579,11 @@ check('⑥k 删组时共享世界书一并删除（不留孤儿文件），成�
     r.autoLoreSkipped === false && r.autoLoreAdded >= 1,
     JSON.stringify({ skipped: r.autoLoreSkipped, added: r.autoLoreAdded, book: '只有锁道' }));
   r = await call('cc_patch_world', { geo: '旧校舍分三层。', autoLorebook: false });
-  check('⑬h 显式 autoLorebook:false 仍是不生成（老行为不变：卡内条目数不动）',
-    r.autoLoreSkipped === false && r.loreCount === beforeFalse,
-    JSON.stringify({ skipped: r.autoLoreSkipped, loreCount: r.loreCount, before: beforeFalse }));
+  check('⑬h 显式 autoLorebook:false：不生成，且明确回报「调用方关闭」（0.29.5 起 autoLoreSkipped=true / reason=caller-disabled，不再是 false/null）',
+    r.autoLoreSkipped === true && r.autoLoreSkipReason === 'caller-disabled'
+      && r.autoLoreAdded === 0 && r.loreCount === beforeFalse,
+    JSON.stringify({ skipped: r.autoLoreSkipped, reason: r.autoLoreSkipReason, added: r.autoLoreAdded,
+      loreCount: r.loreCount, before: beforeFalse }));
 }
 
 // —— 收尾：清掉临时落盘根 ——

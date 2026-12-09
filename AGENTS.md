@@ -130,6 +130,13 @@ tests/fixtures/       L2 组合快照（由 npm run fixture:dump 生成）
 
 **未结案钩子的判定只有一份。** `lib/consistency.js` 的 `auditOpeningHooks` 是唯一实现（宿主 `validateCard` 与预设 `cc_validate` 都 import 它）。它只扫 `first_mes` / `alternate_greetings` / `group_only_greetings` —— **不扫** `mes_example`（few-shot 示例不是当前场景状态）与 `scenario`（设定文档，静态物品多、误报高），这两处排除是刻意的，别顺手加回来。只认强特征词（还X着 / 没收好 / 没关 / 没吃完 / 到一半 / 在煮着 / 食物词+持续状态），结案窗口 = 该段 + 后 2 段；`level:"warning"`、`code:"unsettled-hook"`、**不参与 `valid` 判定**。文案只有一份（返回里的 `message`）。**不许宣称它能消除复读** —— 它只提示开场里的种子，运行期复读靠模型与 ST 侧 DRY / 重复惩罚；也别把运行期「叙事卫生规则」那套（4 处注入 + 独立开关）重新加回来，理由见 CHANGELOG 0.21.0 的「为什么砍掉」。
 
+**审计后的四条硬约束（0.29.5，每条都有实测复现的原始 bug）。**
+
+- **库 id 先过白名单再拼路径**：`safeLibraryId()`（两半逐字同构，`^[A-Za-z0-9_-]{1,64}$`）。id 是**模型生成的工具参数**，`String(id)` 直接 `join` 会让 `"../cc-drafts/x"` 读到/删掉别的会话草稿（审计实测）。**拒绝，不清洗** —— 清洗会撞名（`a/b` 与 `ab` 落同一文件）；`safeGroupId` 的「删字符」语义同理，改它要连撞名一起修。
+- **破坏性动作拿不到确认框一律中止**：客户端用 `confirmDestructive(messageKey, t)`（与 `confirmClear` 同层、模块级，`t` 必须由调用方传），别再写回 `if(window.confirm){ … }` —— 内嵌 webview 没有它，确认块会被整块跳过。删卡还连带 `clearDraft(true)`，尤其不能跳过。
+- **落盘一律原子写**：`writeFileAtomicSync` / `writeFileAtomic`（`.tmp` + rename，两半同构）。半截 JSON 会被读盘侧的 `catch{}` 静默跳过，表现是「卡从侧栏消失」且无 `.bak`。工具侧覆盖草稿前也必须 `backupDraftSync`（与宿主同构，同一套目录与命名）。
+- **`npm test` 是手写清单，新增测试文件必须登记**（`tests/test-registry.test.mjs` 会挡）；宿主 `draftStatusFor` 的 `rev` 是体检报告 key 的另一半，别删；`parseZipEntries` 的 32MB/条目、64MB 总量上限别去掉（CHARX 是不可信输入，只限输入字节挡不住 zip 炸弹）。
+
 
 
 ## 3. 三个入口要点
@@ -171,6 +178,7 @@ tests/fixtures/       L2 组合快照（由 npm run fixture:dump 生成）
 
 - `cc_validate` 的 `canon` 参数（0.19.0）：显式传了就用它（`source:model`，写世界书「设定铁律」条目）；没传且卡里没有就 `deriveCanonDraft` 兜底（`source:derived`，**不**写世界书条目）；两者都会把铁律注入 `depth_prompt` / `post_history_instructions` 并写 `system_prompt` 指引。`cc_get_card({digest:true})` 是核对一致性时的小体积入口（整份 draft 会被 pruner 裁剪）。
 
+- **五维（`extensions.cc_world`）与 auto 条目是两份逐字重复的数据（0.29.5）。** 写入方向：`cc_patch_world` 写五维 → 生成带 `extensions.cc_world_ref` 的条目；`cc_update_lorebook_entry` 改这类条目时**必须回写五维**（`stripDecorators` 掉开头 `@@` 行），否则工坊五维面板（只读 `cc_world`）会一直显示旧内容 —— Issue #7 的「改了没生效、反复改」。漂移兜底是 `lib/group-layer.js` 的 `auditWorldEntryDrift()`，`cc_lint_lorebook` / 两半 validate 共用，**别再在工具里自己逐字比对**；`stripDecorators` 也只有那一份（compat 与 consistency 都 import）。单维上限 `WORLD_DIM_MAX = 4000`：超限截断必须带 warning + 结构化 `worldTruncated`，**不许静默**（Issue #8）。重建 auto 条目时按 ref（旧数据按维度名反查）保留原 keys；`autoLoreAdded` 只报本次新增，存量是 `autoLoreTotal`，跳过原因区分 `caller-disabled` 与 `shared-book-covers-dims`（Issue #9）。
 - 与宿主共享同一份草稿文件与同一套落盘根；两半的解析/截断（如 `GREETING_MAX = 10`）必须一致。
 
 
@@ -282,7 +290,7 @@ npm test    # 全部测试文件串行；全绿才算过
 
 - **L2 组合快照**：改 `presets/cc.patch.yml` 后跑 `npm run fixture:dump`（要本机 dsh；CI 用 `--if-installed` 跳过）重生成 `tests/fixtures/preset-composition.json`，否则 `tests/preset-composition.test.mjs` 会红 —— 它钉的是「这份 patch 在目标 dsh 上真能组合出来」。
 
-- **L3 真机 smoke**：`npm run e2e` 起真实 web、换 cookie、走 RPC / 写草稿 / 导出，并验客户端资源：boot 的 entry URL 取到的是 `__ModuleLoader__` 外壳、批次 `rev` 改坏必须 404、主资源 200。不进 `npm test`，没装 dsh 时加 `--if-installed`。
+- **L3 真机 smoke**：`npm run e2e` 起真实 web、换 cookie、走 RPC / 写草稿 / 导出，并验客户端资源：boot 的 entry URL 取到的是 `__ModuleLoader__` 外壳、批次 `rev` 改坏必须 404、主资源 200；0.29.5 起还覆盖审计面（日志表头无绝对路径 / `draftStatus.rev` / 库端点拒绝 `../` 穿越 / 无 `.tmp` 残留 / 载入回包带 `backup`）。不进 `npm test`，没装 dsh 时加 `--if-installed`。工作区有低完整性标签时用 `CC_E2E_ROOT=<临时目录>` 起实例。
 
 - **CI**：`.github/workflows/e2e.yml`（手动触发）在 ubuntu-latest 上 `npm i -g @deepseek-ai/dsh`（Node 24），再用 `DSH_EXE` / `DSH_BIN` 跑上面两条；`publish.yml` 不跑 L2 重生成与 L3。
 

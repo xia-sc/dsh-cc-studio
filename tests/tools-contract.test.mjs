@@ -375,16 +375,17 @@ check('⑨k R2：message 与 hint 不再一字不差（message 是给用户看�
 check('⑨l R3：validate 的 message 里「校验通过」只出现一次',
   (String(r.message).match(/校验通过/g) || []).length === 1, r.message);
 
-// R4：手工改过 keys 的自动条目被重建时要说出来
+// R4（0.29.5 行为反转）：手工改过 keys 的自动条目被重建时**保留**触发词，不再重置回维度名
 await call('cc_patch_world', { geo: '旧校舍与天台。', loreKeys: { geo: ['旧校舍'] } });
 patchDraftOnDisk(d => {   // 模拟用户后来在工坊里手工改过这几条的 keys
   const e = d.data.character_book.entries.find(x => x.name === '地理');
   if (e) e.keys = ['旧校舍', '天台', '广播室', '西侧楼梯'];
 });
-r = await call('cc_patch_world', { geo: '旧校舍与天台。' });        // 不带 loreKeys → 重建回默认
-check('⑨m R4：重建时检测到「keys 曾被手工改过」并报 autoLoreEdited + warning',
-  r.autoLoreEdited >= 1 && (r.warnings || []).some(w => /手工改过/.test(w)),
-  JSON.stringify({ autoLoreEdited: r.autoLoreEdited, warnings: (r.warnings || []).map(w => String(w).slice(0, 24)) }));
+r = await call('cc_patch_world', { geo: '旧校舍与天台。' });        // 不带 loreKeys → 重建
+const geoAfterRemake = (await call('cc_get_card')).draft.data.character_book.entries.find(e => e.name === '地理');
+check('⑨m R4：重建**保留**手工改过的触发词（Issue #8），并回 autoLoreKeysKept',
+  r.autoLoreKeysKept >= 1 && geoAfterRemake && geoAfterRemake.keys.indexOf('广播室') >= 0,
+  JSON.stringify({ kept: r.autoLoreKeysKept, keys: geoAfterRemake && geoAfterRemake.keys }));
 
 // ——————————————————————————————————————————————————————————————
 // ⑩ 0.7.0：第四轮报告 —— N1 creator 写入路径 / S2 重置不再误报 / S1 rev 漂移提醒 /

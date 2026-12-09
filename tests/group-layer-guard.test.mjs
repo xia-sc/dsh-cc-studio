@@ -52,6 +52,7 @@ const LAYER_ONLY = [
   'function worstCaseTrigger(', 'function scanSharedEntries(', 'function isAutoEntry(',
   'function looksLikeLegacyAuto(', 'function contentKeyOf(', 'function estimateTokens(',
   'function duplicateKeyGroups(', 'function worldDriftOf(', 'function assembleScope(',
+  'function stripDecorators(', 'function auditWorldEntryDrift(',
   'const REL_TYPES =', 'const REL_TYPE_LABELS =', 'const REL_BEGIN =', 'const REL_END =',
   'const AUTO_NAMES =', 'const WORLD_DIMS =', 'const GROUP_CHECKS =', 'function runGroupChecks(',
 ];

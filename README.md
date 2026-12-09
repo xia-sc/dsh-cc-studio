@@ -8,7 +8,7 @@ DSH（DeepSeek Harness）插件：输入框上方的胶囊 → 全屏融合工�
 
 | 项目 | 值 |
 | --- | --- |
-| 包名 / 版本 | `@xia-sc/dsh-cc-studio` `0.29.3` |
+| 包名 / 版本 | `@xia-sc/dsh-cc-studio` `0.29.5` |
 | 兼容 | DSH `^0.2.2-rc.1`（`engines.dsh`，含桌面版）、Node `>=22`、**零运行依赖**；逐版本实测见 [兼容与权限](#兼容与权限) |
 | 落盘 | `<DSH_HOME>/cc-library/`（角色卡）、`cc-drafts/`（会话草稿 + 创作锁 + 备份）、`cc-groups/`（关系分组）、`cc-books/`（组共享世界书）；`DSH_HOME` 默认 `~/.dsh` |
 | 文档 | 用户文档＝本文件；改代码前读 [AGENTS.md](./AGENTS.md)；历史 [CHANGELOG.md](./CHANGELOG.md) |
@@ -174,6 +174,7 @@ npm test    # 全部测试文件串行；全绿才算过
 
 完整见 [CHANGELOG.md](./CHANGELOG.md)（保留 0.12.0 起）。
 
+- `0.29.5` **两个发布包合并（上一版未单独发布）：五维与世界书条目同步的三个 issue + 全仓审计后的安全与一致性修复**：库条目 id 加了白名单（此前 `id:"../cc-drafts/…"` 能读到甚至删掉别的会话的草稿）；「删除库卡 / 删除分组」在拿不到确认框时改为**中止**（以前会直接删）；改名不再被后续保存静默回滚；库工具对不存在的 id 回 `{ok:false}` 而不是抛带本机路径的 `ENOENT`；模型侧载入也备份草稿；体检报告 key 补上 `rev`（改稿后旧结论会作废）；`validate` 结论不再错标到切过去的新卡；只读时「保存当前」被拦住；诊断日志不再写入本机绝对路径；CHARX 解压加了上限（挡 zip 炸弹）；草稿/库卡/分组/共享书改为原子写。另修：`npm test` 的手写清单漏了新增的测试，现由守卫测试钉住。
 - `0.29.3` **修「让模型修」的契约漂移**：`cc_promptSession` 调 `sessionController.prompt` 时没带 `mode`（现在它是必填项）。内部直调不过边界校验，缺省恰好落到 `else followup`，所以一直「能用但没人发现」—— 同一份请求走 `/api/session/prompt` 会被 `gateway/input-invalid` 拒。补 `mode: "queue"`（与输入框打字同语义），加回归断言钉住，并在当前桌面版上实测了两条通路。
 - `0.29.2` **补上 `engines.dsh`**：`package.json` 之前只有 `dsh.compatibility`（商城与文档用的元数据），而 dsh 运行时只读 `engines.dsh` —— 等于「声明了兼容，运行时却没声明」，任何版本都不会被拒。现在两处都写，下界同为 `0.2.2-rc.1`，并加回归守卫钉住「存在 / 非 workspace: / 两处下界一致」。
 - `0.29.1` **兼容矩阵补 dsh `0.2.3-alpha.3`**（桌面版当前版本）：隔离实测通过（三个挂载点 active、L2 组合与 rc.1 快照逐字节一致、L3 29 项 0 失败、`agentPresets/list` 返回 `cc` 无 broken）；运行时代码零改动。31 条破坏性条目只命中工具注册表改根与 React 19，均通过。

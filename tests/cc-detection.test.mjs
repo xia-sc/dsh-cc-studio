@@ -517,7 +517,10 @@ delete globalThis.window;
   check('轮询在 currentSessionId 未知时不拿 default 顶替', /if\(!sid\) return;\s*\/\/ 会话 id 未知：不拿 default 顶替/.test(src), '');
   check('节流按 key 而非全局时间戳', /if\(key === lastPullKey && now - lastPullAt < 500\) return;/.test(src), '');
   check('主机回传 key 不一致时不渲染该草稿', /if\(gotKey && gotKey !== key\)/.test(src) && /setSlotWarn\(\{ requested:key, got:gotKey/.test(src), '');
-  check('丢弃切会话后的过期响应', /if\(cur && cur !== key\) return;/.test(src), '');
+  // 0.29.5：`cur` 为 null（切到新会话页、会话域组件卸载）时也必须是过期 ——
+  // 旧写法 `if(cur && …)` 在 null 时放行，会把上一个会话的草稿画进新会话
+  check('丢弃切会话后的过期响应（含 cur 为 null 的分支）',
+    /if\(cur !== key\) return;/.test(src) && !/if\(cur && cur !== key\) return;/.test(src), '');
 
   // 预设名进词表（否则触发「UI 层无硬编码中文」守卫）
   check('preset.ccLabel 在 zh 词表', /"preset\.ccLabel":"CC 模式"/.test(src.slice(src.indexOf('var zh='), src.indexOf('var en='))), '');
