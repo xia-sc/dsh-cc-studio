@@ -41,6 +41,25 @@ export function readRepo(rel) {
 }
 
 /**
+ * 工具半的**全部源码**（0.34.0 起 `lib/agent.js` 拆成了多个模块）。
+ *
+ * 源码级守卫（「某个函数必须在这里」这类正则断言）要拼接完整 —— 只读 agent.js 会在拆分后
+ * 静默失效：断言照样通过，但它检查的已经不是真正在跑的那份代码。
+ * 新增工具半模块时把它加进下面的清单。
+ */
+export function readAgentSource() {
+  return [
+    'lib/agent.js',
+    'lib/agent-runtime.js',
+    'lib/agent-store.js',
+    'lib/agent-workflow.js',
+    'lib/world-consts.js',
+    'lib/tool-contract.js',
+    'lib/time-anchor.js',
+  ].map((f) => readRepo(f)).join('\n');
+}
+
+/**
  * 客户端 RPC 桩（0.27.0 起客户端 `rpc()` 走同源 `fetch("/api/cc-studio")`）。
  *
  * 用法：在 `loadClient()` / 自己装载 bundle 之后、`mod.apply(fakeCtx)` 之前调用。

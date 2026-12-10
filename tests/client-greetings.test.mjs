@@ -17,10 +17,10 @@
 
 const url = (p) => new URL(p, import.meta.url);
 const src = readFileSync(url('../lib/client.js'), 'utf8');
-const agentSrc = readFileSync(url('../lib/agent.js'), 'utf8');
+const agentSrc = readAgentSource();
 const indexSrc = readFileSync(url('../lib/index.js'), 'utf8');
 
-import { check, finish } from './harness.mjs';
+import { check, finish, readAgentSource } from './harness.mjs';
 
 // 从源码里摘出真实实现执行（client.js 是 window.__ModuleLoader__ 外壳，无法直接 import）
 function grabFunction(source, name) {

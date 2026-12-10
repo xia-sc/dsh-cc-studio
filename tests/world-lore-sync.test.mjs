@@ -23,7 +23,7 @@ process.env.USERPROFILE = tmpHome;
 const mod = await import('../lib/agent.js');
 const { worldOfData } = await import('../lib/group-layer.js');
 
-import { check, finish, readRepo } from './harness.mjs';
+import { check, finish, readRepo, readAgentSource } from './harness.mjs';
 
 const tools = new Map();
 mod.apply({
@@ -192,7 +192,7 @@ check('④d message 不再把存量说成「自动生成 N 条」，而是说「
     JSON.stringify({ layer: layerSrc.indexOf('function stripDecorators(') >= 0,
       core: coreSrc.indexOf('function stripDecorators(') >= 0,
       consistency: consSrc.indexOf('function stripDecorators(') >= 0 }));
-  const agentSrc = readRepo('lib/agent.js');
+  const agentSrc = readAgentSource();
   check('⑤b 漂移判定也只有一份：agent 侧调用 auditWorldEntryDrift，不自己比对',
     agentSrc.indexOf('auditWorldEntryDrift(') >= 0
       && layerSrc.indexOf('function auditWorldEntryDrift(') >= 0,

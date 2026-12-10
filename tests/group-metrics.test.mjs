@@ -28,7 +28,7 @@ const host = await import('../lib/index.js');
 const agent = await import('../lib/agent.js');
 const layer = await import('../lib/group-layer.js');
 
-import { check, finish } from './harness.mjs';
+import { check, finish, readAgentSource } from './harness.mjs';
 function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
 
 function e(content, keys, extra) {
@@ -189,7 +189,7 @@ check('⑦d 来源标签可细化到卡 id（组体检要分清「谁的条目�
 // ———————————————— ⑧ 单点：两半不再各有一份实现 ————————————————
 // 源码级断言（最本质）：这些函数/常量只能定义在 lib/group-layer.js 里，两半只许 import。
 const srcHost = readFileSync(new URL('../lib/index.js', import.meta.url), 'utf8');
-const srcAgent = readFileSync(new URL('../lib/agent.js', import.meta.url), 'utf8');
+const srcAgent = readAgentSource();
 const noDefs = ['function lorebookMetrics(', 'function auditLoreEntries(', 'function worstCaseTrigger(',
   'function estimateTokens(', 'function contentKeyOf(', 'const REL_TYPES =', 'function isAutoEntry('];
 const hitHost = noDefs.filter(d => srcHost.includes(d));

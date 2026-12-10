@@ -29,9 +29,9 @@ import { bookToStWorldInfo } from '../lib/compat/index.js';
 
 const src = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8');
 // 工具半也要看：共享书相关提示里必须点名「SillyTavern 要用哪一份」（下面是 URL 被替换前先读好）
-const agentSrc = readFileSync(new URL('../lib/agent.js', import.meta.url), 'utf8');
+const agentSrc = readAgentSource();
 
-import { check, finish, createFakeReact, installClientRpc } from './harness.mjs';
+import { check, finish, createFakeReact, installClientRpc, readAgentSource } from './harness.mjs';
 
 const zhSrc = src.slice(src.indexOf('var zh='), src.indexOf('var en='));
 const enSrc = src.slice(src.indexOf('var en='), src.indexOf('function h(type,props)'));

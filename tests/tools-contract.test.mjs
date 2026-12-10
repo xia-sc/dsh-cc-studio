@@ -32,7 +32,7 @@ process.env.USERPROFILE = tmpHome;
 
 const mod = await import('../lib/agent.js');
 
-import { check, finish } from './harness.mjs';
+import { check, finish, readAgentSource } from './harness.mjs';
 
 const tools = new Map();
 mod.apply({
@@ -96,7 +96,7 @@ for (const [n, a] of contractProbe) {
   }
 }
 check('①d 顶层不再有 next/hint/notice/warning 副本，且 workflow 为三态结构', contractBad.length === 0, contractBad.join(','));
-const src = readFileSync(new URL('../lib/agent.js', import.meta.url), 'utf8');
+const src = readAgentSource();
 check('①e 源码里不再出现旧的 Ok/Partial 双真相字段（注释里提到旧名不算）',
   !/const characterPartial|const greetingsPartial|wf\.loreOk|wf\.worldOk/.test(src), '');
 

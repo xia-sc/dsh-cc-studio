@@ -13,11 +13,11 @@
 import { readFileSync } from 'node:fs';
 
 const HOST = readFileSync(new URL('../lib/index.js', import.meta.url), 'utf8');
-const AGENT = readFileSync(new URL('../lib/agent.js', import.meta.url), 'utf8');
+const AGENT = readAgentSource();
 const LAYER = readFileSync(new URL('../lib/group-layer.js', import.meta.url), 'utf8');
 const CLIENT = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8');
 
-import { check, finish } from './harness.mjs';
+import { check, finish, readAgentSource } from './harness.mjs';
 function countIn(src, needle) { return src.split(needle).length - 1; }
 /** 去掉整行注释后的代码（注释里可以提到 code —— 那是说明，不是实现）。 */
 function codeOnly(src) {

@@ -23,7 +23,7 @@ process.env.USERPROFILE = tmpHome;
 const mod = await import('../lib/agent.js');
 const cons = await import('../lib/consistency.js');
 
-import { check, finish } from './harness.mjs';
+import { check, finish, readAgentSource } from './harness.mjs';
 
 const tools = new Map();
 mod.apply({ get(){ return null; }, tools: { register(def){ tools.set(def.name, def); } } });
@@ -343,7 +343,7 @@ const call = (n, a) => tools.get(n).execute(a || {}, exec);
 
 // ── ⑯ 反馈 8：revDrift 只在真的持有数字版本号时判定 ────────────────
 {
-  const src = readFileSync(new URL('../lib/agent.js', import.meta.url), 'utf8');
+  const src = readAgentSource();
   check('⑯ revDrift 用 typeof meta.rev === "number"（undefined 不再误报「外部修改」）',
     /typeof meta\.rev === "number"[\s\S]{0,80}beforeRev !== meta\.rev/.test(src), '');
 }
