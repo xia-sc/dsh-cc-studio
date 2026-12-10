@@ -26,7 +26,7 @@ process.env.DSH_HOME = sandboxDsh;
 const host = await import('../lib/index.js');
 const agent = await import('../lib/agent.js');
 
-import { check, finish, readAgentSource } from './harness.mjs';
+import { check, finish, readAgentSource , readHostSource} from './harness.mjs';
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 const primaryDrafts = join(sandboxDsh, 'cc-drafts');
@@ -175,7 +175,7 @@ function writeLibFile(dir, id, name) {
 
 // —— 5) 源码守卫：不许再出现写死的 homedir()/.dsh/cc-* ——
 {
-  const idx = readFileSync(new URL('../lib/index.js', import.meta.url), 'utf8');
+  const idx = readHostSource();
   const agt = readAgentSource();
   const hardcoded = /join\(\s*homedir\(\)\s*,\s*"\.dsh"\s*,\s*"cc-(drafts|library)"\s*\)/;
   check('lib/index.js 里没有写死的 homedir()/.dsh/cc-*', !hardcoded.test(idx), '');

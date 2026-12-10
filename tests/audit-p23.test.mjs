@@ -28,9 +28,9 @@ const agent = await import('../lib/agent.js');
 const core = await import('../lib/compat/core.js');
 const yubagu = await import('../lib/yubagu.js');
 
-import { check, finish, readRepo, readAgentSource } from './harness.mjs';
+import { check, finish, readRepo, readAgentSource, readHostSource} from './harness.mjs';
 
-const hostSrc = readRepo('lib/index.js');
+const hostSrc = readHostSource();
 const agentSrc = readAgentSource();
 const clientSrc = readRepo('lib/client.js');
 

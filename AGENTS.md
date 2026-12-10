@@ -12,7 +12,19 @@
 
 ```
 
-lib/index.js       宿主半：RPC 端点 / 草稿落盘 + LLM 创作锁 / 角色库 / 分组 + 共享书 / PNG·CHARX / 远程导入
+lib/index.js       宿主半入口：inject / apply / connection.fetch 注册 / RPC 埋点（234 行）
+lib/host/shared.js  共享底座：落盘根 / 原子写 / 内容指纹 / ok·fail 信封（与 agent-runtime.js 逐字同构）
+lib/host/log-io.js  日志 IO 与环形缓冲（判定仍在 lib/log.js）
+lib/host/validate.js 结构校验 + 内容体检（写盘门禁只看结构，不能合并）
+lib/host/drafts.js  草稿：落盘 / rev / origin / 锁 / 备份 / 槽（与 agent-runtime.js 逐字同构）
+lib/host/library.js 角色库文件读写与内容指纹
+lib/host/groups.js  分组文件读写 + 结构归一化 / 纯函数操作
+lib/host/books.js   组级共享世界书（落盘 + 提升/回填纯函数）
+lib/host/containers.js JSON / PNG / CHARX 的导入归一化与导出对象
+lib/host/st.js      远程导入：探测 / 先书后卡 / 回读核对（平台差异全在 compat）
+lib/host/store-ops.js 交叉业务：作用域 / 归属 / 删除与改名的连带维护（库+分组+草稿同时用）
+lib/host/mode.js    CC 模式探测（端点表与 apply 都要它，独立成文件避免循环）
+lib/host/dispatch.js RPC 端点表：44 个 handler + 信封解析 + 未知端点/异常收口（ENDPOINT_NAMES 可枚举）
 
 lib/agent.js       预设半入口：只做组装（makeTool + 6 个域注册），33 个工具在 lib/tools/ 下
 
@@ -34,7 +46,10 @@ lib/tools/*.js       33 个工具按域拆：character / world / library / group
 
 lib/client.js      浏览器半：手写 bundle（胶囊 + 工坊 + 插件详情页设置面板）；factory 只能 require("react")
 
-lib/group-layer.js 卡组层：作用域 / 统计 / 体检（纯函数，两半 import）
+lib/group-layer.js 卡组层：作用域 / 统计 / 体检（纯函数，两半 import；常量与图谱见 relations.js）
+lib/relations.js   关系图谱域：类型/标签/标记 + 判定/渲染/拼接（纯函数，两半 import）
+lib/hooks.js       未结案钩子检测（纯函数，两半 import）
+lib/text-util.js   通用文本工具：asText / squeeze / charsOf / cutChars（canon 与钩子共用）
 
 lib/draft-lock.js  草稿锁判定（纯函数，两半 import）
 
@@ -55,7 +70,7 @@ tests/*.test.mjs      回归测试，不随包发布
 
 scripts/              开发脚本：L2 组合快照 / L3 真机 smoke（不随包发布）
 
-tests/harness.mjs     测试共享骨架（check / finish / readRepo / loadClient）
+tests/harness.mjs     测试共享骨架（check / finish / readRepo / readAgentSource / readHostSource / loadClient）
 
 tests/fixtures/       L2 组合快照（由 npm run fixture:dump 生成）
 
@@ -121,7 +136,7 @@ tests/fixtures/       L2 组合快照（由 npm run fixture:dump 生成）
 
 
 
-**诊断日志只有一份实现**（0.28.0）：判定全在 `lib/log.js`（`normalizeLogLevel` / `shouldLog` / `sanitizeLogData` / `formatLogLine` / `shouldRotate` / `parseLogSettings`）；宿主 IO 在 `lib/index.js`（`<DSH_HOME>/cc-logs/`，超过 512KB 滚成 `.1`，内存另留最近 800 条）；客户端只做「等级过滤 + 队列 + 批量上报」（手写 bundle 不能 import，等级表靠 `tests/log.test.mjs` 逐字比对）。硬规则：**日志只记结构**（端点 / id 前 8 位 / 错误码 / 耗时），**卡名与卡内正文绝不进来** —— 用户会把日志直接贴给作者；新增埋点时 data 只放标量，别传 `draft` / `card`。任何 IO 失败静默（日志不能成为新故障源）；`cc_log` 自身不记（防自激）。
+**诊断日志只有一份实现**（0.28.0；0.36.0 把 IO 移到 `lib/host/log-io.js`）：判定全在 `lib/log.js`（`normalizeLogLevel` / `shouldLog` / `sanitizeLogData` / `formatLogLine` / `shouldRotate` / `parseLogSettings`）；宿主 IO 在 `lib/host/log-io.js`（`<DSH_HOME>/cc-logs/`，超过 512KB 滚成 `.1`，内存另留最近 800 条）；客户端只做「等级过滤 + 队列 + 批量上报」（手写 bundle 不能 import，等级表靠 `tests/log.test.mjs` 逐字比对）。硬规则：**日志只记结构**（端点 / id 前 8 位 / 错误码 / 耗时），**卡名与卡内正文绝不进来** —— 用户会把日志直接贴给作者；新增埋点时 data 只放标量，别传 `draft` / `card`。任何 IO 失败静默（日志不能成为新故障源）；`cc_log` 自身不记（防自激）。
 **兼容层只有一份。** 新增平台 = 加 `lib/compat/adapters/<id>.js` + 在 `registry.js` 注册（或 `registerTarget()`）；不许在 `index.js` / `client.js` / `agent.js` 写平台分支。adapter 是纯函数零 IO，路径/字段名/能力矩阵都写在它里面。浏览器半不 import compat —— 导出/转换一律走宿主 RPC。卡导出副本才写平台字段（绑定/投影），草稿与库里的卡一个字节不动。
 
 
@@ -148,7 +163,7 @@ tests/fixtures/       L2 组合快照（由 npm run fixture:dump 生成）
 
 
 
-**未结案钩子的判定只有一份。** `lib/consistency.js` 的 `auditOpeningHooks` 是唯一实现（宿主 `validateCard` 与预设 `cc_validate` 都 import 它）。它只扫 `first_mes` / `alternate_greetings` / `group_only_greetings` —— **不扫** `mes_example`（few-shot 示例不是当前场景状态）与 `scenario`（设定文档，静态物品多、误报高），这两处排除是刻意的，别顺手加回来。只认强特征词（还X着 / 没收好 / 没关 / 没吃完 / 到一半 / 在煮着 / 食物词+持续状态），结案窗口 = 该段 + 后 2 段；`level:"warning"`、`code:"unsettled-hook"`、**不参与 `valid` 判定**。文案只有一份（返回里的 `message`）。**不许宣称它能消除复读** —— 它只提示开场里的种子，运行期复读靠模型与 ST 侧 DRY / 重复惩罚；也别把运行期「叙事卫生规则」那套（4 处注入 + 独立开关）重新加回来，理由见 CHANGELOG 0.21.0 的「为什么砍掉」。
+**未结案钩子的判定只有一份。** `lib/hooks.js` 的 `auditOpeningHooks` 是唯一实现（0.36.0 从 `lib/consistency.js` 拆出，consistency 仍 re-export；共用文本工具在 `lib/text-util.js`。宿主 `validateCard` 与预设 `cc_validate` 都 import 它）。它只扫 `first_mes` / `alternate_greetings` / `group_only_greetings` —— **不扫** `mes_example`（few-shot 示例不是当前场景状态）与 `scenario`（设定文档，静态物品多、误报高），这两处排除是刻意的，别顺手加回来。只认强特征词（还X着 / 没收好 / 没关 / 没吃完 / 到一半 / 在煮着 / 食物词+持续状态），结案窗口 = 该段 + 后 2 段；`level:"warning"`、`code:"unsettled-hook"`、**不参与 `valid` 判定**。文案只有一份（返回里的 `message`）。**不许宣称它能消除复读** —— 它只提示开场里的种子，运行期复读靠模型与 ST 侧 DRY / 重复惩罚；也别把运行期「叙事卫生规则」那套（4 处注入 + 独立开关）重新加回来，理由见 CHANGELOG 0.21.0 的「为什么砍掉」。
 
 **审计后的四条硬约束（0.29.5，每条都有实测复现的原始 bug）。**
 
@@ -170,9 +185,9 @@ tests/fixtures/       L2 组合快照（由 npm run fixture:dump 生成）
 
 
 ### 3.1 宿主 `lib/index.js`
-
-
-
+- **端点表在 `lib/host/dispatch.js`**（0.36.0）：44 个 handler 是 `(ctx, args, signal) => result`，
+  信封解析 / `unknown-endpoint` / `internal-error` 收口都在那里的 `dispatch()`；入口只做 `connection.fetch` 注册与埋点。
+  新增端点 = 往 `ENDPOINTS` 加一项，**不要**再往入口写分支。
 - 端点：`validate` / `ping` / `cc_isCcMode` / 草稿 6 个 / 库 6 个 / 分组 7 个 / 共享书 4 个 / 容器导入导出 8 个 / `cc_exportJson` / `cc_exportBook` / `cc_listTargets` / `cc_stProbe` / `cc_stImport`。新增端点必须同时提供客户端入口。
 
 - 三条导入路径（JSON/PNG/CHARX）都走 `normalizeDraft` → `upgradeCardToV3`（V2/V1 自动升级，返回 `upgradedFrom`）；`cc_setDraft` 故意不升级（它是草稿镜像）。
@@ -219,6 +234,10 @@ tests/fixtures/       L2 组合快照（由 npm run fixture:dump 生成）
 
 
 
+- **文件很大，先看地图**（0.36.0）：`lib/client.js` 有 `[S1]`–`[S9]` 九个**语义键**分区标记与文件头地图，
+  定位用 `rg -n "S7" lib/client.js` —— 标记不写行号所以永不失效。齐全/递增/说明由 `tests/sections.test.mjs` 钉住。
+  **不再考虑拆 chunk**（结论见 MODULARIZATION M2）：能懒加载的只有工坊与设置面板，入口仍 3300+ 行，
+  而 `require.async` 会让胶囊闪空、chunk 的 rev 只从入口 mtime 派生（改 chunk 要 touch 入口）。
 - 三个挂载点：`conversation.input.dock`（胶囊）、`shell.overlay`（工坊）、`plugins.bundle.config`（设置面板，keyed by 包名，渲染在插件详情页）。**不要**再注册 `settings.section`：同一个面板会在设置导航与插件页面各出现一次（0.28.2 起只留详情页）。
 - **工坊布局（0.22.0）**：左侧 250px 角色库（选对象，可折叠成 56px 头像条：`»` + 一列头像，点头像即载入，折叠时不渲染文字，组间一条 20px 短横线分隔）+ 顶部横向锚点栏（选章节：总览/角色/五维/世界书/开场/关系/共享书）+ 锚点栏右侧常驻「校验 / 导出 / 保存 / 清空」。七个章节**常驻渲染在同一页**（`section[data-cur]`），滚动容器是 `#cc-scroller`；点击锚点走 `scrollToSection`（**用 rect 差算位置，不能用 `offsetTop`** —— `.sec` 的 offsetParent 不是滚动容器），滚动高亮由 `#cc-scroller` 的 scroll 监听反推（**按顶部 24px 判定，不能用中线** —— 会漏掉 ~300px 高的短章节；监听 effect 依赖 `[s.panelOpen]`，**不能依赖 `[s.cur]`** —— 面板关着时 Workshop 也挂在 overlay 上，首帧拿不到 `#cc-scroller`，打开面板时 `cur` 没变就不会重绑，监听器一次都装不上；点击锚点后的平滑滚动窗口内不反推，滚轮/触摸/按键立即解锁；滚到底直接认最后一节）。**别再退回「左侧导航列 + 分页渲染」**：用户明确说左列占掉了黄金横向空间。0.23.0：重命名 / ＋ 组在动作栏右侧，点击开 `inputDialog` 输入弹框；左侧「⋯」菜单只留「导入」；「另存为新」已删（保存只有 `cc_saveToLibrary` 一条路径）；`renderGroupedList` 已删，关系章节自带「选择分组」下拉；**左栏按分组分节**（组首一行 11px 小字 + 张数 + 可选 📖，组内卡片平铺；组首不可折叠、不可点）—— 0.22.0 曾把分组节标题整块删掉，分组关系当场看不出，别为了「简洁」再删一次。
 
@@ -318,7 +337,7 @@ npm test    # 全部测试文件串行；全绿才算过
 
 
 
-- **改测试**：统一用 `tests/harness.mjs`（`check` / `finish` / `readRepo` / `createFakeReact` / `loadClient`），新测试不要再抄汇总块或假 React；**测试里不许 spawn 子进程**（禁子进程的沙箱 / 受限 CI 会 `EPERM`，`release-notes` 曾因此跑不完），需要子进程的验证放 L3 的 `scripts/e2e-smoke.mjs`。
+- **改测试**：统一用 `tests/harness.mjs`（`check` / `finish` / `readRepo` / `readAgentSource` / `readHostSource` / `createFakeReact` / `loadClient`），新测试不要再抄汇总块或假 React；**测试里不许 spawn 子进程**（禁子进程的沙箱 / 受限 CI 会 `EPERM`，`release-notes` 曾因此跑不完），需要子进程的验证放 L3 的 `scripts/e2e-smoke.mjs`。
 
 - **L2 组合快照**：改 `presets/cc.patch.yml` 后跑 `npm run fixture:dump`（要本机 dsh；CI 用 `--if-installed` 跳过）重生成 `tests/fixtures/preset-composition.json`，否则 `tests/preset-composition.test.mjs` 会红 —— 它钉的是「这份 patch 在目标 dsh 上真能组合出来」。
 
@@ -337,3 +356,5 @@ npm test    # 全部测试文件串行；全绿才算过
 - **验证 RPC**：`/` 与 `/api/cc-studio` 都受会话 cookie 保护；用 `dsh web` 打印的 token 访问 `/?token=…` 换 cookie，再带信封 POST 到 `/api/cc-studio`（`method` 在信封里）。
 
 - **整套隔离实测**：三个环境变量指向临时目录，建 `profiles/<名字>/package.json` 声明 `dsh.profile.bundles`，把本仓库 symlink 进 `node_modules/@xia-sc/dsh-cc-studio`，用目标 dsh 版本启动 `web --no-open --port <空闲端口>`，再用 playwright/curl 验三个挂载点与关键流程。沙箱/asar 环境下的具体做法（复制代替 symlink、cmd 重定向日志、token 换 cookie、预置 workspace.json 等）见 [COMPAT-AUDIT.md](./COMPAT-AUDIT.md)。
+
+  **首选 `dsh_web_isolated_login({ install:["link:<本仓库绝对路径>"] })`**（独立临时 DSH_HOME，测完 `dsh_web_isolated_stop`），比手工建 profile 省事。⚠️ 但它**不是完全隔离**：`dataRoots(sub)` 的读会回退旧根 `~/.dsh`，所以隔离界面里能看到真实用户的组/卡名（写只写主根，安全）；而 `deleteGroupFile` / `deleteLibraryEntry` / `clearDraftLockSync` 是「删两个根里的同名副本」——**隔离实测里不要做删除操作**。详见 [COMPAT-AUDIT.md](./COMPAT-AUDIT.md) 的「0.2.3-alpha.4 复测」踩坑 ②。

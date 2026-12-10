@@ -6,6 +6,57 @@
 
 ---
 
+## 0.2.3-alpha.4 复测（2026-12-10，插件 0.36.0）
+
+### 结论
+
+**不是升级审计**：dsh 仍是 `0.2.3-alpha.4`，这次是插件自身的大重构后的**回归实测** —— 宿主半 `lib/index.js` 3015 → 234 行、44 个端点从 `switch` 改成 `ENDPOINTS` 映射表、拆出 12 个 `lib/host/*` 模块。真机表现与拆分前一致：三个挂载点 `active`、端点契约不变、预设 roster 无 `broken`、导出与 ST 探测正常。兼容矩阵不变。
+
+### 实测六层
+
+1. **RPC 端点表**（本次改动核心）：`ping` 回 `ok:true`；未知端点回 200 + `details.code="unknown-endpoint"`（**不是 404**，契约未变）；`cc_isCcMode` 回 `isCc:false`（无会话时兜底不抛错）。
+2. **各域端点**（逐条覆盖拆出来的 `host/*` 模块）：`cc_setDraft`（`rev=1`）→ `cc_getDraft` 读回；`cc_saveToLibrary`（`created`）→ `cc_listLibrary`；`cc_createGroup` → `cc_patchBook`（`rev=1`）→ `cc_getBook`（`exists`）；`cc_exportJson`（文件名用卡名）；`validate`（`valid=true` 且 `structural.valid=true`）。
+3. **三个客户端挂载点**：胶囊 `conversation.input.dock` 出现、文案里已含 store 状态；工坊 `shell.overlay` 七章节齐全 + 进度环（角色 3/4、世界观 0/5）+ 体检报告（`校验通过 · 0 个错误 1 个提示`）+「让模型修 / 自己改 →」；插件详情页 `plugins.bundle.config` 显示当前版本、两个组件「2 运行中」、特性图与设置面板。
+4. **预设 roster**：切换菜单里「CC 模式」带描述且可点 → 未 `broken`；`presets/cc.patch.yml` 的包名解析正常。
+5. **导出弹层与远程导入**：JSON / PNG / 写入PNG / CHARX 四入口齐全；ST 区块探测到本机 `SillyTavern 1.19.0`（`cc_stProbe` → `host/st.js` → `compat` 全链路通）。**没有点「开始导入」**——那会真的写进用户的 ST。
+6. **诊断日志**：隔离实例日志 6 行、无 `error` / `rpc.throw`，埋点格式 `ep/ok/ms/code` 正常（成功记 debug、失败记 warn）。
+
+### 踩坑
+
+**① 信封是 `payload.args`，不是 `payload` 本身。**
+
+- **现象**：手写 `fetch` 探针把 `{ sessionId, draft }` 直接当 `payload` → 所有端点收到空 `args`，表现为 `cc_setDraft` 回 `invalid-draft`、`cc_createGroup` 回 `invalid-name`、`cc_patchBook` 回 `invalid-group`。**看起来像端点被拆坏了**，实际是参数没进去。
+- **根因**：`dispatch()` 只读 `payload.args`；客户端 `rpc()` 包的是 `payload:{ args: args||{} }`。
+- **做法**：手写探针一律 `payload:{ args: {...} }`。真机复测时**先对一遍信封再怀疑代码** —— 这类「参数没进去」的失败会伪装成端点回归。
+
+**② 隔离实例会读到真实用户的数据（只读安全，删除不安全）。**
+
+- **现象**：隔离目录里只有探针建的 1 个组，但 `cc_listGroups` 返回 3 个 —— 多出来的是真实 `~/.dsh/cc-groups` 里的。
+- **根因**：`dataRoots(sub)` 返回 `[主根, 旧根]`，主根跟着 `DSH_HOME` 走临时目录，**旧根永远是 `homedir()/.dsh`**；读操作依次回退旧根（这是「升级后还能读到老数据」的设计）。
+- **边界**：**写只写 `[0]`** → 隔离实例不会改真实数据（用文件时间戳核对过）；但 `deleteGroupFile` / `deleteLibraryEntry` / `clearDraftLockSync` 都是「删两个根里的同名副本」（AGENTS §2 的要求），**在隔离实例里删组/删卡会删到真实数据**。
+- **做法**：隔离实测**不做删除类操作**；确实需要时，先给 `dataRoots` 加「隔离模式禁用旧根回退」的开关。
+
+### 复现命令骨架
+
+```text
+# 1) 起隔离实例（独立临时 DSH_HOME，装本地仓库）
+dsh_web_isolated_login({ install: ["link:<本仓库绝对路径>"] })
+
+# 2) 页面里打端点（注意 payload.args 这一层）
+#    fetch('/api/cc-studio', { method:'POST', headers:{'content-type':'application/json'},
+#      body: JSON.stringify({ type:'client-request', rpcId, method:'ping', payload:{ args:{} } }) })
+
+# 3) 确认落盘根真的隔离
+#    cc_getLogLevel → value.dir 应指向那个临时 DSH_HOME，而不是 ~/.dsh
+
+# 4) 收尾：关实例 + 清临时目录
+dsh_web_isolated_stop()
+```
+
+**别在隔离实例里删组 / 删卡**（见踩坑 ②）。
+
+---
+
 ## 0.2.3-alpha.4（2026-12-07，插件 0.29.3）
 
 ### 结论

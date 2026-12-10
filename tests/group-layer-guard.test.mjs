@@ -12,12 +12,13 @@
  */
 import { readFileSync } from 'node:fs';
 
-const HOST = readFileSync(new URL('../lib/index.js', import.meta.url), 'utf8');
+const HOST = readHostSource();
 const AGENT = readAgentSource();
 const LAYER = readFileSync(new URL('../lib/group-layer.js', import.meta.url), 'utf8');
+const RELS = readFileSync(new URL('../lib/relations.js', import.meta.url), 'utf8');
 const CLIENT = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8');
 
-import { check, finish, readAgentSource } from './harness.mjs';
+import { check, finish, readAgentSource , readHostSource} from './harness.mjs';
 function countIn(src, needle) { return src.split(needle).length - 1; }
 /** 去掉整行注释后的代码（注释里可以提到 code —— 那是说明，不是实现）。 */
 function codeOnly(src) {
@@ -53,7 +54,6 @@ const LAYER_ONLY = [
   'function looksLikeLegacyAuto(', 'function contentKeyOf(', 'function estimateTokens(',
   'function duplicateKeyGroups(', 'function worldDriftOf(', 'function assembleScope(',
   'function stripDecorators(', 'function auditWorldEntryDrift(',
-  'const REL_TYPES =', 'const REL_TYPE_LABELS =', 'const REL_BEGIN =', 'const REL_END =',
   'const AUTO_NAMES =', 'const WORLD_DIMS =', 'const GROUP_CHECKS =', 'function runGroupChecks(',
 ];
 const leaked = LAYER_ONLY.filter(d => HOST.indexOf(d) >= 0 || AGENT.indexOf(d) >= 0);
@@ -66,6 +66,19 @@ check('①c 检查项的 code 只写在卡组层（工具里出现 = 有人绕�
   ['cross-card-duplicate-keys', 'book-duplicate-in-card', 'card-auto-only', 'world-drift',
     'dangling-edge', 'unrendered', 'constant-budget'].every(c => HOST_CODE.indexOf(c) < 0 && AGENT_CODE.indexOf(c) < 0),
   '新检查项请加进 GROUP_CHECKS（lib/group-layer.js），别在工具里 issues.push');
+
+// ———————————————— ①d 关系图谱域（0.36.0 从 group-layer + agent-store 收口成 lib/relations.js） ————————————————
+const RELS_ONLY = [
+  'const REL_TYPES =', 'const REL_TYPE_LABELS =', 'const REL_BEGIN =', 'const REL_END =',
+  'function relTypeOf(', 'function relLabel(', 'function nameOfNode(', 'function dupNodeName(',
+  'function outgoingEdgesOf(', 'function renderRelationsSection(', 'function spliceRelations(',
+];
+check('①d 关系图谱的常量与函数只在 lib/relations.js 定义（两半里再抄一份 = 回到两份口径）',
+  RELS_ONLY.filter(d => HOST.indexOf(d) >= 0 || AGENT.indexOf(d) >= 0).length === 0,
+  JSON.stringify(RELS_ONLY.filter(d => HOST.indexOf(d) >= 0 || AGENT.indexOf(d) >= 0)));
+check('①e 反向自检：lib/relations.js 里确实有这些实现（避免「文件被搬走所以 0 次」的假绿）',
+  RELS_ONLY.every(d => RELS.indexOf(d) >= 0),
+  JSON.stringify(RELS_ONLY.filter(d => RELS.indexOf(d) < 0)));
 
 // ———————————————— ② checkGroup 只是薄包装 ————————————————
 check('② 两半各只有一个 checkGroup（薄包装），实现走 runGroupChecks',

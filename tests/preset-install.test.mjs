@@ -13,7 +13,7 @@ import { readFileSync, existsSync } from 'node:fs';
 
 const read = (rel) => readFileSync(new URL('../' + rel, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
-import { check, finish } from './harness.mjs';
+import { check, finish , readHostSource} from './harness.mjs';
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 const patchText = read('presets/cc.patch.yml');
@@ -192,7 +192,7 @@ const blockOf = (id) => {
 // 0.12.0 起不再兼容 dsh < 0.2.0，那段代码（以及目录模板）被整体删除；这里做两道守卫：
 // 源码里任何一处重新出现旧标识符 / 旧落盘路径都直接红，避免有人「顺手兼容一下」又把它带回来。
 {
-  const hostSrc = read('lib/index.js');
+  const hostSrc = readHostSource();
   const agentSrc = read('lib/agent.js');
   const LEGACY = ['installCcPreset', 'planPresetInstall', 'supportsDeclaredPresets', 'presetTargetRoot',
     'presetSourceRoot', 'DSH_CC_STUDIO_PRESET_INSTALL', '.agent-presets'];

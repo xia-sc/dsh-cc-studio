@@ -4,6 +4,36 @@
 
 格式：最新版本按「新增 / 修复」写；更早的小节按现象 → 根因 → 修法 → 生效方式。
 
+## 0.36.0
+
+**结构重构：拆分三个热点文件，行为零变化**（MODULARIZATION 的 M5 / M3 / M1 第 1 批）
+
+### 变更
+
+- **为什么**：`lib/client.js` 5278 行、`lib/index.js` 3015 行，改一个端点要在 3000 行里定位；更要紧的是**同一个语义存在两份实现**：关系图谱的常量在 `lib/group-layer.js`、函数在 `lib/agent-store.js`、宿主半（`lib/index.js`）再抄一份 —— 改一个标签要记得改两处，漏一处就是「预览说 N 条、导出的卡里一条都没有」这类线上事故的温床。
+- **关系图谱收口到 `lib/relations.js`**：类型枚举 / 中文标签 / 写进 description 的标记 + `relTypeOf` / `relLabel` / `nameOfNode` / `dupNodeName` / `outgoingEdgesOf` / `renderRelationsSection` / `spliceRelations`。以前宿主半与工具半各留一份逐字相同的副本（宿主半那份随本次一并删除、改为 import）。`lib/group-layer.js` 与 `lib/agent-store.js` 都 re-export，6 个 tools 的 import 一行没改。
+- **未结案钩子拆到 `lib/hooks.js`**，共用文本工具抽到 `lib/text-util.js`：`auditOpeningHooks` 与 canon 是两套判定（前者管「开场留了未完成的种子」、后者管「设定不能自相矛盾」），只是历史上住在同一个文件。`lib/consistency.js` 588 → 498 行，仍 re-export `auditOpeningHooks` 保持调用面不变。
+- **宿主半拆到 `lib/host/`（第 1–3 批）**：`shared.js`（落盘根 / 原子写 / 内容指纹 / `ok`·`fail` 信封 —— 与 `lib/agent-runtime.js` 逐字同构，`tests/data-root` 与 `io-safety` 继续比对）、`log-io.js`（日志 IO 与环形缓冲；判定仍只在 `lib/log.js`）、`validate.js`（结构校验与内容体检分开）、`drafts.js`（草稿 + rev + origin + 锁 + 备份 + 槽）、`library.js`（库文件读写与指纹）、`groups.js`（分组读写与纯函数）、`books.js`（组级共享书）、`containers.js`（三条导入路径的归一化与导出对象）、`st.js`（探测 / 先书后卡 / 回读核对）、`store-ops.js`（库-分组-草稿的交叉业务）、`mode.js`（CC 模式探测）、`dispatch.js`（**RPC 端点表**）。`lib/index.js` 3015 → **234 行**。
+  - 搬完之后 `lib/index.js` 只剩：`inject` / `apply` / `connection.fetch` 注册与 RPC 埋点（端点在 `host/dispatch.js`，交叉业务在 `host/store-ops.js`）。
+  - **第 3 批把 `switch` 换成了端点表**：44 个分支变成 `ENDPOINTS` 映射（`lib/host/dispatch.js`），信封解析 / 未知端点 / 异常收口都在 `dispatch()` 里，入口只负责注册与埋点。端点清单现在**可枚举**（`ENDPOINT_NAMES`），所以 `tests/log.test.mjs` 与 `tests/yubagu.test.mjs` 里那 5 条「匹配 `case "x":{` 写法」的断言改成了断言清单里有这个端点 —— 那种写法断言在改结构时必然失效，是这个仓库第三次踩同一个坑。
+  - 第 3 批踩到的：`BOOK_MAX_ENTRIES` / `IMPORT_MAX_*` / `DEFAULT_TARGET_ID` / `YUBAGU_SCRIPTS` 这类**常量引用**不会被「函数调用」扫描捕获，第一次跑测试时表现为若干端点回 `internal-error`；`PROMPT_MAX_CHARS` 只有一个端点用，跟着搬进 `dispatch.js`。
+  - 两处搬迁踩到的真问题，已写进代码注释：`__CC_ORIGIN_FP_CACHE__` 跟着 `libraryContentFingerprint` 搬走后，端点还在直接 `.delete()` 那个 Map —— import 之后变成 `ReferenceError`，表现为「`cc_saveToLibrary` 整个端点回 internal-error」；现在外部只能用 `invalidateLibraryFingerprint(id)`。第二处是 `ok`/`fail` 被 `st.js` 需要，提到 `shared.js`（信封契约本来就是跨域共用的）。
+- **客户端不拆 chunk，改用分区标记**（`lib/client.js`）：把加载器能力查清之后**决定不拆**——能懒加载的只有 Workshop(1789) + SettingsView(123)，入口仍有 3300+ 行（`store` 与 `i18n` 首帧必需）；`require.async` 是异步的，胶囊会在就绪前闪空；chunk 的 rev 只从入口 mtime 派生，改 chunk 必须 touch 入口否则浏览器吃旧缓存。真正要解决的是「改一个面板要跨 3000 行找」——那是定位问题。所以加了 `[S1]`–`[S9]` 九个**语义键**分区标记 + 文件头地图（用 `rg -n "S7" lib/client.js` 定位，不写行号因此永不失效），并由 `tests/sections.test.mjs` 钉住「齐全 / 递增 / 有说明 / 地图存在」。
+- **工具半存储层同样不拆文件，改分区标记**（`lib/agent-store.js`，1038 行 / 63 个函数）：三块在文件里高度连续（分组 / 库 / 书），实测跨块调用只有**一处真环** —— `groupScope` 读共享书 × `applySharedBook` 读组作用域；解它要把 `groupScope` / `sharedBookScopeFor` / `applySharedBook` 上提到交叉层。但宿主半**没有** `applySharedBook` / `promoteSharedBook` / `draftBookDupes` 等 8 个业务函数，所以「与宿主半对齐」这个理由不成立，收益只剩「最大文件 1019 → 350」。改用 `[G1]` / `[L1]` / `[B1]` 分区标记 + 文件头地图；分区守卫从 `client-sections` 提升为通用的 `tests/sections.test.mjs`（同时检查两处）。
+- **工具收尾模板评估后不做**（原 M4）：`await workflowFor(...)` 实测 13 次（不是原先估的 19），但 9 种 `message` 文案**全都依赖收尾函数内部才算出的 `wf`** —— 抽象要么让调用方传 `(wf) => "..."` 回调（拼字符串照旧，可读性反降），要么只能收 res 骨架（净省约 40 行，占工具层 2122 行的 2%）。而 0.29.x 三次线上事故都出在统一收口，风险收益不成比例；「改回执字段只改一处」的诉求已由 `lib/tool-envelope.js`（统一的返回信封）覆盖。
+- **新增尺寸基线棘轮 `tests/size-budget.test.mjs`**：按文件记基线、**只降不升**（文件缩小 50 行以上却没下调基线 = 红，否则棘轮会被悄悄拉松）、未登记的新文件 400 行天花板、`lib/` 总 gzip 385 KB（拆分期上限，含 import/export 与文件头的固定开销）。**刻意不写「一律 1200 行」**：那样 `client.js` 5278 行第一天就红，豁免一抬棘轮等于没有。
+- **新增 `readHostSource()`（`tests/harness.mjs`）**：宿主半源码守卫现在覆盖 `lib/index.js` + `lib/host/**`。只读 `lib/index.js` 的断言在函数搬走后会「照样通过，但检查的已经不是真正在跑的那段代码」—— 0.34.0 踩过一次，这次在搬之前先把守卫修好。8 个受影响的测试已改用它。
+
+### 验证
+
+`npm test` 61 个测试文件全绿（1853 条断言）。新增/加固的守卫：关系图谱常量与函数只允许定义在 `lib/relations.js`（`tests/group-layer-guard.test.mjs` ①d/①e）、`lib/host/` 下的模块自动纳入宿主半取源（14 个直接读 `lib/index.js` 源码的测试已全部改用它）、尺寸基线棘轮、客户端分区标记。
+
+搬迁期间没有任何行为改动：`rpc-channel`（含锁矩阵）、`data-root`、`io-safety`、`library-id`、`group-*`、`shared-book*`、`st-*`、`compat-*`、`tools-contract` 全部原样通过。
+
+### 生效方式
+
+**重启 dsh**（宿主半与预设半都动了）。浏览器半未改动，不需要刷新页面。
+
 ## 0.35.0
 
 **导入后回读核对，并修掉「删除库卡后重启复活」**（0.35.1 未单独发布，两者合并为一个版本）

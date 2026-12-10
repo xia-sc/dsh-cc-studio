@@ -13,7 +13,7 @@
  *
  * 运行方式不变：`node tests/<file>.test.mjs`，结尾调 `finish()`。
  */
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 
 const results = [];
 
@@ -59,6 +59,24 @@ export function readAgentSource() {
     'lib/time-anchor.js',
     ...['character', 'world', 'library', 'group', 'book', 'analysis'].map((f) => `lib/tools/${f}.js`),
   ].map((f) => readRepo(f)).join('\n');
+}
+
+/**
+ * 宿主半的**全部源码**（0.36.0 起 `lib/index.js` 按域拆到 `lib/host/`，MODULARIZATION M1）。
+ *
+ * 与 `readAgentSource()` 同一个理由：只读 `lib/index.js` 的源码断言，在函数搬走之后会
+ * **照样通过但检查的不是真正在跑的代码**（0.34.0 踩过一次）。所以宿主半的守卫一律走这里。
+ *
+ * `lib/host/` 下的文件按目录自动纳入 —— 新增模块不用回来改本文件。
+ */
+export function readHostSource() {
+  const files = ['lib/index.js'];
+  let names = [];
+  try {
+    names = readdirSync(new URL('../lib/host/', import.meta.url)).filter((n) => n.endsWith('.js')).sort();
+  } catch { /* 还没有 lib/host/：退回单文件 */ }
+  for (const n of names) files.push('lib/host/' + n);
+  return files.map((f) => readRepo(f)).join('\n');
 }
 
 /**

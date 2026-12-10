@@ -15,7 +15,7 @@
  *
  * 运行：node tests/unsaved-guard.test.mjs   （全绿退出码 0）
  */
-import { check, finish, loadClient, installClientRpc } from './harness.mjs';
+import { check, finish, loadClient, installClientRpc, readHostSource} from './harness.mjs';
 import { readRepo } from './harness.mjs';
 
 const src = readRepo('lib/client.js');
@@ -34,7 +34,7 @@ function grabFunction(name, text = src) {
 
 // 宿主侧的「库卡内容指纹」（lib/index.js 的 stableJson + draftContentFingerprint）——
 // ⑦ 用它模拟宿主回传的 originFingerprint，等于把「两半指纹必须一致」也串进真实链路里。
-const hostSrc = readRepo('lib/index.js');
+const hostSrc = readHostSource();
 const hostFingerprint = new Function(
   `${grabFunction('stableJson', hostSrc)}; ${grabFunction('draftContentFingerprint', hostSrc)}; return draftContentFingerprint;`,
 )();

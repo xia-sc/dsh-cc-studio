@@ -22,7 +22,7 @@ process.env.USERPROFILE = tmpHome;
 const mod = await import('../lib/agent.js');
 const cons = await import('../lib/consistency.js');
 
-import { check, finish } from './harness.mjs';
+import { check, finish , readHostSource} from './harness.mjs';
 const H = (data) => cons.auditOpeningHooks({ spec: 'chara_card_v3', spec_version: '3.0', data });
 
 // ── ① 核心判定：未结案 vs 已结案 vs 无关 ────────────────────────
@@ -134,7 +134,7 @@ const call = (n, a) => tools.get(n).execute(a || {}, exec);
 
 // ── ⑧ 宿主 validateCard 同样接入（源码守卫：不启动 dsh） ────────
 {
-  const src = readFileSync(new URL('../lib/index.js', import.meta.url), 'utf8');
+  const src = readHostSource();
   check('⑧a 宿主 validateCard 调用 auditOpeningHooks（工坊「校验」能看到）',
     /auditOpeningHooks\(card\)/.test(src), '');
   check('⑧b 宿主返回里带 unsettled-hook 这条 issue',

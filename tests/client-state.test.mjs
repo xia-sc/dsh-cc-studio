@@ -11,10 +11,10 @@
  *
  * 运行：node tests/client-state.test.mjs   （全绿退出码 0）
  */
-import { check, finish, loadClient, readRepo, installClientRpc } from './harness.mjs';
+import { check, finish, loadClient, readRepo, installClientRpc, readHostSource} from './harness.mjs';
 
 const src = readRepo('lib/client.js');
-const host = readRepo('lib/index.js');
+const host = readHostSource();
 
 // —— ① 宿主 draftStatus 带 rev；客户端 reportKey 真的会跟着 rev 变 ——
 check('①a 宿主 draftStatusFor 返回 rev（`draftRevOnDisk(key)`）',

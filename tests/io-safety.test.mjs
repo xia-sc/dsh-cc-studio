@@ -22,9 +22,9 @@ process.env.USERPROFILE = tmpHome;
 const core = await import('../lib/compat/core.js');
 const mod = await import('../lib/agent.js');
 
-import { check, finish, readRepo, readAgentSource } from './harness.mjs';
+import { check, finish, readRepo, readAgentSource, readHostSource} from './harness.mjs';
 
-const host = readRepo('lib/index.js');
+const host = readHostSource();
 // 0.34.0：工具半的落盘运行时搬到了 lib/agent-runtime.js（agent.js 只留工具定义）——
 // 拼接两份再断言，正则与断言意图都不变。
 const agent = readAgentSource() + '\n' + readRepo('lib/agent-runtime.js');

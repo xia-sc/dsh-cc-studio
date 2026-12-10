@@ -22,7 +22,7 @@ process.env.USERPROFILE = tmpHome;
 
 const mod = await import('../lib/agent.js');
 
-import { check, finish, loadClient, readRepo, installClientRpc, readAgentSource } from './harness.mjs';
+import { check, finish, loadClient, readRepo, installClientRpc, readAgentSource, readHostSource} from './harness.mjs';
 
 const tools = new Map();
 mod.apply({ get(){ return null; }, tools: { register(d){ tools.set(d.name, d); } } });
@@ -88,7 +88,7 @@ const VICTIM = '../cc-drafts/session-victim-12345678';
 
 // ③ 两半同构：白名单正则与函数名必须一致（宿主半复制一份是硬约束，靠这条守住）
 {
-  const host = readRepo('lib/index.js');
+  const host = readHostSource();
   // 0.34.0：工具半的角色库落盘层搬到了 lib/agent-store.js（agent.js 只留工具定义）——
   // 拼接两份再断言，正则与断言意图都不变。
   const agent = readAgentSource() + '\n' + readRepo('lib/agent-store.js');

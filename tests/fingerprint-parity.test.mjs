@@ -14,10 +14,10 @@
  *
  * 运行：node tests/fingerprint-parity.test.mjs   （全绿退出码 0）
  */
-import { check, finish, readRepo } from './harness.mjs';
+import { check, finish, readRepo, readHostSource} from './harness.mjs';
 
 const clientSrc = readRepo('lib/client.js');
-const hostSrc = readRepo('lib/index.js');
+const hostSrc = readHostSource();
 
 function grabFunction(name, text) {
   const start = text.indexOf(`function ${name}(`);

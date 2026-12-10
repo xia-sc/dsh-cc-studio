@@ -12,7 +12,10 @@
  *
  * 运行：node tests/log.test.mjs   （全绿退出码 0）
  */
-import { check, finish, readRepo } from './harness.mjs';
+import { check, finish, readRepo, readHostSource} from './harness.mjs';
+// 端点清单（0.36.0 第 3 批起）：断言端点「还在」用清单，不去匹配 switch 的写法 ——
+// 后者在 dispatch 改成映射表时就失效了（那正是这次搬迁撞到的事）。
+import { ENDPOINT_NAMES } from '../lib/host/dispatch.js';
 import {
   LOG_LEVELS, LOG_MAX_BYTES, LOG_VALUE_MAX,
   normalizeLogLevel, levelRank, shouldLog, sanitizeLogData, formatLogLine, shouldRotate,
@@ -107,11 +110,11 @@ check('④c 序列化 → 解析往返稳定',
 
 // —— ⑥ 接线守卫 ——
 {
-  const hostSrc = readRepo('lib/index.js');
+  const hostSrc = readHostSource();
   const clientSrc = readRepo('lib/client.js');
   check('⑥ 宿主有 4 个日志端点（上报 / 设等级 / 读状态 / 导出）',
-    /case "cc_log":\{/.test(hostSrc) && /case "cc_setLogLevel":\{/.test(hostSrc)
-    && /case "cc_getLogLevel":\{/.test(hostSrc) && /case "cc_logDump":\{/.test(hostSrc), '');
+    ['cc_log', 'cc_setLogLevel', 'cc_getLogLevel', 'cc_logDump'].every((ep) => ENDPOINT_NAMES.includes(ep)),
+    JSON.stringify(ENDPOINT_NAMES.filter((e) => e.indexOf('Log') >= 0 || e === 'cc_log')));
   check('⑥b 宿主 RPC 埋点：成功 debug / 失败 warn，且 cc_log 自身不记（防自激）',
     /message\.method !== "cc_log"/.test(hostSrc)
     && /appendLog\(failed \? "warn" : "debug", "host", "rpc"/.test(hostSrc), '');

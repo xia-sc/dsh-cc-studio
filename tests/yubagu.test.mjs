@@ -6,7 +6,9 @@
  *
  * 运行：node tests/yubagu.test.mjs
  */
-import { check, finish, readRepo } from './harness.mjs';
+import { check, finish, readRepo, readHostSource} from './harness.mjs';
+// 端点清单（0.36.0 第 3 批）：dispatch 改成端点表之后，`case "x":{` 的写法断言必然失效。
+import { ENDPOINT_NAMES } from '../lib/host/dispatch.js';
 import { buildYubaguScripts, yubaguJson, yubaguFileName, auditYubaguCard, YUBAGU_SCRIPTS, ST_AI_OUTPUT } from '../lib/yubagu.js';
 
 // —— 1) 脚本结构：ST 的 Import 只认这个形状 ——
@@ -126,9 +128,9 @@ import { buildYubaguScripts, yubaguJson, yubaguFileName, auditYubaguCard, YUBAGU
 
 // —— 4) 源码守卫：一份真源、开关默认关、双语键齐全 ——
 {
-  const host = readRepo('lib/index.js');
-  check('④a 宿主注册了 cc_yubaguScripts 端点', /case "cc_yubaguScripts":\{/.test(host), '');
-  check('④b 宿主从 lib/yubagu.js 取规则（不手抄）', /from "\.\/yubagu\.js"/.test(host) && /yubaguJson\(\)/.test(host), '');
+  const host = readHostSource();
+  check('④a 宿主注册了 cc_yubaguScripts 端点', ENDPOINT_NAMES.includes('cc_yubaguScripts'), '');
+  check('④b 宿主从 lib/yubagu.js 取规则（不手抄）', /from "[^"]*yubagu\.js"/.test(host) && /yubaguJson\(\)/.test(host), '');
 
   const client = readRepo('lib/client.js');
   check('④c 客户端走宿主端点导出', /rpc\("cc_yubaguScripts"/.test(client), '');
@@ -186,9 +188,9 @@ import { buildYubaguScripts, yubaguJson, yubaguFileName, auditYubaguCard, YUBAGU
   check('⑤g 2 字短语不做包含匹配（我认错人 / 不催促 不误报）', auditYubaguCard(shortWords).count === 0, '');
 
   // 宿主接线：默认不跑，只有客户端显式传 true 才动态加载。
-  const host = readRepo('lib/index.js');
+  const host = readHostSource();
   check('⑤h 宿主按开关动态加载（关着时不 import）',
-    /if\(args\.deepseekTuning === true\)\{/.test(host) && /await import\("\.\/yubagu\.js"\)/.test(host), '');
+    /if\(args\.deepseekTuning === true\)\{/.test(host) && /await import\("[^"]*yubagu\.js"\)/.test(host), '');
   check('⑤i validateCard 接受可选体检函数并在没有时跳过',
     /function validateCard\(card, extras\)/.test(host) && /extras\.auditYubagu/.test(host), '');
   check('⑤j 客户端校验时把开关一起发上去',
