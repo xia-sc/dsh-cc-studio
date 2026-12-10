@@ -226,6 +226,39 @@ check('⑤b 返回里报了 worldReturned，用户/模型知道正文没丢',
 }
 
 // ————————————————————————————————————————————————————————————
+// ⑨ cc_patch_world 只写「没有承载条目」的维（0.32.2：字面意义上的停写）
+// ————————————————————————————————————————————————————————————
+// 以前是「先写全量 cc_world、再由 setDraft 的 pruneWorldMirror 摘掉」——最终结果一样，
+// 但落盘前有一瞬间是两份，读代码也看不出「一条正文只存一处」。
+{
+  // 全部维度都有条目 → 卡里不该再留 cc_world（连空对象都不该有）
+  await call('cc_new_card', { confirm: true });
+  await call('cc_patch_world', { timeline: '全部有条目时的年表正文。', geo: '全部有条目时的地理正文。' });
+  const dAll = await draftOf();
+  check('⑨a 全部维度都有承载条目 → 卡里不再有 extensions.cc_world',
+    dAll.data.extensions.cc_world === undefined,
+    JSON.stringify(dAll.data.extensions.cc_world === undefined) + ' keys=' + Object.keys(dAll.data.extensions).join(','));
+
+  // skip 场景（无条目）→ 正文必须留在 cc_world
+  await call('cc_new_card', { confirm: true });
+  await call('cc_patch_world', { timeline: '只有五维、没有条目的正文。', autoLorebook: false });
+  const dSkip = await draftOf();
+  check('⑨b 没有承载条目的维度照常写进 cc_world（skip 场景是唯一存储）',
+    (dSkip.data.extensions.cc_world || {}).timeline === '只有五维、没有条目的正文。',
+    JSON.stringify(dSkip.data.extensions.cc_world));
+
+  // 混合：一维有条目、一维 skip —— 只有 skip 那一维留在 cc_world
+  await call('cc_new_card', { confirm: true });
+  await call('cc_patch_world', { geo: '有条目的地理正文。', autoLorebook: true });
+  await call('cc_patch_world', { factions: '只写五维的势力正文。', autoLorebook: false });
+  const dMix = await draftOf();
+  const wMix = dMix.data.extensions.cc_world || {};
+  check('⑨c 混合场景：只有 skip 那一维留在 cc_world（geo 在条目里、factions 在五维里）',
+    wMix.geo === undefined && wMix.factions === '只写五维的势力正文。',
+    JSON.stringify(wMix));
+}
+
+// ————————————————————————————————————————————————————————————
 // ⑧ 载入 / 导入路径也必须自愈（0.32.1：自愈挪进 setDraftFor 这个写盘单点）
 // ————————————————————————————————————————————————————————————
 // 0.31.0 只把 pruneWorldMirror 挂在 cc_setDraft / cc_saveToLibrary / cc_patchDraft 三个端点上，

@@ -247,8 +247,12 @@ r = await call('cc_preview_export');
 check('⑥h cc_preview_export 回体积/token/字段清单；合并生效后五维与条目不再重复（worldDuplicatedChars = 0）',
   r.ok === true && r.bytes > 0 && r.exportedFields.indexOf('character_book') >= 0 && r.worldDuplicatedChars === 0,
   'bytes=' + r.bytes + ' dup=' + r.worldDuplicatedChars);
-check('⑥i preview 顺带回答了「五维会不会导出」：extensions 里列出 cc_world',
-  Array.isArray(r.extensionsExported) && r.extensionsExported.indexOf('cc_world') >= 0, JSON.stringify(r.extensionsExported));
+// 0.32.2：这一条以前断言「extensions 里列出 cc_world」。双源合并之后，全部维度都有承载条目时
+// cc_world 会被清空 —— 它不该再出现在导出清单里，取而代之的是逐维的 worldStorage。
+check('⑥i preview 逐维回答了「五维会不会导出」（worldStorage），全部有承载条目时不再留 cc_world 第二份',
+  Array.isArray(r.worldStorage) && r.worldStorage.length === 5
+    && !(r.extensionsExported || []).includes('cc_world'),
+  JSON.stringify({ exts: r.extensionsExported, dims: (r.worldStorage || []).length }));
 
 // ——————————————————————————————————————————————————————————————
 // ⑦ 存库回环与来源 id（P0-4）与 meta 修正

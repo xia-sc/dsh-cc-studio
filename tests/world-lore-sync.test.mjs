@@ -61,9 +61,12 @@ check('①a 前置：autoLorebook 生成的条目带 cc_world_ref=daily，五维
 let up = await call('cc_update_lorebook_entry', {
   id: dailyEntry.id, content: '@@depth 5\n夜里喂黄雀、剥松子，不再抄经。',
 });
-check('①b 改 auto 条目正文 → changed 里出现 extensions.cc_world.daily（回写发生）',
-  up.ok === true && up.changed.indexOf('extensions.cc_world.daily') >= 0 && up.worldRef === 'daily',
-  JSON.stringify(up.changed));
+// 0.32.2：新卡上这里不再「写进去再被摘掉」—— 条目就是五维，什么都不写、也不再谎报 changed
+check('①b 改 auto 条目正文 → 回执标出这是五维条目（worldRef=daily），且不再谎报改了 extensions.cc_world',
+  up.ok === true && up.worldRef === 'daily' && up.changed.indexOf('extensions.cc_world.daily') < 0,
+  JSON.stringify({ changed: up.changed, worldRef: up.worldRef, aligned: up.worldAligned }));
+check('①b2 message 明说「工坊五维面板读的就是这条正文」（取代已不成立的「回写 cc_world」）',
+  /五维面板读的就是这条正文/.test(String(up.message || '')), String(up.message || '').slice(0, 60));
 
 d = await draftOf();
 // 0.31.0：五维的「值」走派生读（有承载条目就以条目为准），不再要求它还存在 cc_world 里
@@ -83,8 +86,8 @@ up = await call('cc_update_lorebook_entry', { id: manualEntry.id, content: '@@de
 d = await draftOf();
 check('①d 手工条目（无 cc_world_ref）改正文不回写五维、也不会凭空造出 geo 维度',
   up.changed.indexOf('extensions.cc_world.geo') < 0 && up.worldRef === null
-    && !d.data.extensions.cc_world.geo,
-  JSON.stringify({ changed: up.changed, worldRef: up.worldRef, geo: d.data.extensions.cc_world.geo }));
+    && !(d.data.extensions.cc_world || {}).geo,
+  JSON.stringify({ changed: up.changed, worldRef: up.worldRef, geo: (d.data.extensions.cc_world || {}).geo }));
 
 // ①e 兜底探针：**存量卡**（两份都在且不一致）→ lint / validate 报 world-entry-drift（不再静默）
 // 0.31.0 之后，新卡里条目是唯一真值、不存在第二份可漂移的东西，所以这里手工把第二份放回去 ——
@@ -113,8 +116,8 @@ const LONG = '年表'.repeat(2500);              // 5000 字
 let r = await call('cc_patch_world', { timeline: LONG, autoLorebook: false });
 d = await draftOf();
 check('②a 5000 字的年表写入后保留 4000 字（旧版是 1000，且没有任何提示）',
-  d.data.extensions.cc_world.timeline.length === 4000,
-  String(d.data.extensions.cc_world.timeline.length));
+  (d.data.extensions.cc_world || {}).timeline.length === 4000,
+  String((d.data.extensions.cc_world || {}).timeline.length));
 check('②b 截断必须报警：返回 warning 说清原长与上限，并给结构化 worldTruncated',
   r.worldTruncated && r.worldTruncated.timeline
     && r.worldTruncated.timeline.from === 5000 && r.worldTruncated.timeline.to === 4000
@@ -206,7 +209,8 @@ check('④d message 不再把存量说成「自动生成 N 条」，而是说「
   // 模拟用户为省 token 手工把「力量体系」改成命中才触发（它默认常驻，每轮都花钱）
   patchDraftOnDisk(x => {
     const e = x.data.character_book.entries.find(y => y.name === '力量体系');
-    if (e) { e.constant = false; e.priority = 3; e.content = '@@depth 5\n' + x.data.extensions.cc_world.power; }
+    // 0.32.2：五维的正文取派生值（条目优先）—— cc_world 里这时已经没有这一维了
+    if (e) { e.constant = false; e.priority = 3; e.content = '@@depth 5\n' + worldOfData(x.data).power; }
     // 再造一条常驻（地理）当基线 —— 否则「常驻总数不变」在 0→0 时没有区分度，
     // 而 issue 里出事的正是「3 条变 4 条」（power 被改回常驻）。
     const g = x.data.character_book.entries.find(y => y.name === '地理');

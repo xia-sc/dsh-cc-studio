@@ -4,6 +4,23 @@
 
 格式：最新版本按「新增 / 修复」写；更早的小节按现象 → 根因 → 修法 → 生效方式。
 
+## 0.32.2
+
+**双源合并的四处收尾（契约、引用路径、字面停写、过期文档）。**
+
+### 修复
+
+- **`cc_update_lorebook_entry` 的契约漂移**：0.31.0 之后新卡里已经没有 `extensions.cc_world` 那一维，但工具仍宣称「会回写 `extensions.cc_world`」，并且 `changed` 里会**谎报** `extensions.cc_world.<dim>`（写进去随即被 `pruneWorldMirror` 摘掉，最终并不存在）。现在：只有在**旧卡确实还留着第二份**时才把它对齐（随后由自愈清掉，回执给 `worldAligned`）；新卡什么都不写、也不报。`message` 改成「这是五维 X 的承载条目 —— 工坊五维面板读的就是这条正文」，工具 description 同步。
+- **五维面板的「选中即引用」指向过期路径**：`data-cc-ref` 曾是 `extensions.cc_world.<dim>`，而正文实际在卡内条目里 —— 模型按这个路径去改会走 `cc_patch_world` 整维重建（换 id、重写全部条目）。现在有承载条目时给 `character_book.entries[i] · <条目名> · world.<dim>`，没有条目（skip 场景）才回退到五维字段并标注 `(no card entry)`。
+- **`cc_patch_world` 改成字面意义的「停写」**：以前是「先写全量 `cc_world`、再由 `setDraft` 的 prune 摘掉」，最终结果对，但落盘前有一瞬间是两份。现在 push 完条目后**只写没有承载条目的维度**，全部有承载条目时连 `extensions.cc_world` 这个键都不再出现（`pruneWorldMirror` 仍作最终保证）。
+- **只读时打字会被弹回**：`setWorldPatch` 以前先 `set({world})` 再让 `updateDraft` 静默返回，锁定/预览期间输入框会「先变、下一次轮询又被拉回旧值」。现在入口直接返回。
+- **ROADMAP 4.1 的挂载点记录过期**：还写着 `settings.section`，而 0.28.2 已把设置面板搬到插件详情页（`plugins.bundle.config`）。
+- **验证**：`tests/world-single-source-step2.test.mjs` ⑨a–⑨c（全部有条目时 `cc_world` 消失、skip 维照常写、混合场景只留 skip 维）、`tests/world-single-source.test.mjs` ⑥d/⑥e（引用路径与只读守卫）；`tests/world-lore-sync.test.mjs` ①b/①b2 改钉新契约，`tests/tools-contract.test.mjs` ⑥i 改成断言逐维 `worldStorage`。
+
+### 生效方式
+
+宿主、预设与客户端都涉及：**重启 dsh + 刷新页面**。
+
 ## 0.32.1
 
 **保存自愈挪进写盘单点（补 0.31.0 的覆盖缺口）。**

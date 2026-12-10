@@ -228,6 +228,14 @@ const flush = async () => { for (let i = 0; i < 12; i += 1) await Promise.resolv
     /function setWorldDim\(d, dim, text\)\{/.test(clientSrc), '');
   check('⑥c 客户端仍导出 setWorldPatch（界面写入口不变）',
     /setWorldPatch:setWorldPatch/.test(clientSrc), '');
+  // 0.32.2：五维的正文可能就存在卡内条目里，"选中即引用" 给模型的定位不能再说 extensions.cc_world.<dim>
+  // —— 模型按那个路径去改会走 cc_patch_world 整维重建（换 id、重建全部条目）。
+  check('⑥d 五维面板的引用路径指向承载条目（character_book.entries[i]），不再写 extensions.cc_world.<dim>',
+    /"data-cc-ref":ref/.test(clientSrc)
+    && /character_book\.entries\["\+ei\+"\]/.test(clientSrc)
+    && !/"data-cc-ref":"extensions\.cc_world\."\+key/.test(clientSrc), '');
+  check('⑥e 只读时 setWorldPatch 直接返回（不再「先改 state.world 再被下一次轮询弹回」）',
+    /function setWorldPatch\(k,v\)\{ if\(isReadOnly\(\)\) return;/.test(clientSrc), '');
   delete globalThis.window;
 }
 
