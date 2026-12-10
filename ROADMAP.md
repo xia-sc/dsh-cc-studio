@@ -9,7 +9,7 @@
 | --- | --- | --- | --- | --- | --- |
 | 1 | 运行期闭环：导入 ST 后回读核对 | 功能 | 高 | 中 | 待拍板 |
 | 2 | 更新已存在的卡（而不是每次新增一张） | 功能 | 中高 | 中 | 待拍板 |
-| 4 | 工程债：测试护栏 / persona 预算 / 客户端体积（观察） | 工程 | 中 | 高 | 4.2 第一步已做，4.1 待做 |
+| 4 | 工程债：测试护栏 / persona 预算 / 客户端体积（观察） | 工程 | 中 | 高 | 4.2 已收口（0.33.0）、4.4 已定规范；4.1 待拍板、4.3/4.5 观察 |
 
 ---
 
@@ -99,14 +99,23 @@ adapter +10 行、宿主 +50 行、客户端 +40 行（二次确认）、测试 
 - **DOM 验证（2026-11 实测，未脚本化）**：用 Playwright MCP（会话内工具，不是仓库依赖）打开实例 token URL → 选工作区 → 选「CC 模式」→ 胶囊 `🎭 角色卡工坊 · 0 lore · 草稿` 出现 → 点开工坊 overlay（7 个锚点 + 动作栏）→ 设置 → 「角色卡工坊」分区完整渲染。三个挂载点 **当时**是 `conversation.input.dock` / `shell.overlay` / `settings.section`；0.28.2 已把设置面板从设置导航搬到**插件详情页**（`plugins.bundle.config`，keyed by 包名），所以现在第三个是 `plugins.bundle.config`。预设菜单里「CC 模式」带正确描述（roster 没 broken）。
 - **待拍板：DOM 断言要不要进脚本**：`npm run e2e` 目前只到 boot 清单 + RPC。加 playwright 会成为仓库第一个开发依赖（CI 还要下浏览器），不加就保持「MCP / 人工验证 + 上面这条步骤记录」。倾向不加 —— 真要自动化就单独一个 workflow，别塞进 `npm test`。
 
-### 4.2 persona 预算（每轮成本，不是首轮）
+### 4.2 persona 预算（已收口，0.33.0）
 
-`presets/cc.patch.yml` 的 `prefix`：改前 2634 字符（CJK 954 / ASCII 1476），**每轮**都在 system prompt 里。重复点：时间锚定语义 3 处、`cc_release_draft` 2 处、`cc_validate` 5 处、整段工具名清单。
+`presets/cc.patch.yml` 的 `prefix` 是**每一轮**都在 system prompt 里的成本（不是首轮一次）。两次优化：
 
-- **第一步（已随 0.24.2 发版）**：2634 → 2115 字符（-19.7%），时间锚定 1 处、`cc_validate` 3 处、删掉工具名清单；语义一条没删。`tests/persona-budget.test.mjs` 钉住：字符上限 2200、规则出现次数上限、必留锚点（JSON 卫生 / release 收口 / canon + canonDigest / 时间锚定三件套 / 六步顺序）。
-- **第二步（待做）**：把 6 步的细节继续往工具 description 搬，persona 只留顺序 + 门槛；每搬一条跑一次人工对照。
-- **行为验证**：不假装有自动评测。固定 3 场景人工看工具调用序列 —— 新卡（六步走全）、改卡（不重写整张）、交付（`cc_release_draft` 被调）。
-- 量级参考：工具 schema 侧约 11k 字符（≈ persona 5 倍），真要省 token 该在那边做；persona 优化的收益是**规则不被稀释**。
+| 版本 | 字符数 | 做了什么 |
+| --- | --- | --- |
+| 0.24.1 | 2634 | 基线（时间锚定 3 处、`cc_validate` 5 处、`cc_release_draft` 2 处、整段工具名清单） |
+| 0.24.2 | 2115 | 第一步：合并重复语义、删掉工具名清单 |
+| 0.33.0 | **1462** | 第二步：把「只在调工具时才需要」的信息搬进工具说明 |
+
+第二步搬走的是四类：6 步的**字段清单**（→ 各自工具 description 的参数表）、**装饰器与 CBS 写法**（→ `cc_add_lorebook_entries` 的 `content` 参数说明）、**canon 长度上限**（→ `cc_validate` 的 `canon` 参数说明）、**ST 的 Main/Jailbreak 映射**（→ `cc_patch_character`）。persona 只留顺序、门槛与三处行为锚点。
+
+`tests/persona-budget.test.mjs` 钉住：字符上限 **1550**（棘轮，别再涨回去）、规则出现次数上限、9 个必留锚点、六步顺序。
+
+**仍需人工验证**（不假装能自动评测）：固定 3 场景看工具调用序列 —— 新卡（六步走全）、改卡（不重写整张）、交付（`cc_release_draft` 被调）。改 persona 后跑一次。
+
+量级参考：工具 schema 侧约 11k 字符（≈ persona 7 倍），真要省 token 该在那边做；persona 优化的收益是**规则不被稀释**。
 
 ### 4.3 客户端体积（观察项，不是债）
 

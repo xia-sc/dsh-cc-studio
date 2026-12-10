@@ -81,7 +81,7 @@ tests/fixtures/       L2 组合快照（由 npm run fixture:dump 生成）
 
 
 
-**预设只有一层声明。** 唯一载体是 `presets/cc.patch.yml`（`dsh.bundle.patch` 第 2 层），插件**不往用户目录写任何预设文件**；`apply()` 零写盘。`tests/preset-install.test.mjs` 钉住行集快照、与目标 dsh 内置 `standard` 的对齐（有意差异只剩 persona 文本 / `tool-plugin-manager` 固定 disabled / 末尾 `cc-agent` 三处，且要写进文件注释）、prompt 变量白名单（只有 `provider` / `model`）、写类工具的严格 JSON 规则；persona 的长度与必留锚点由 `tests/persona-budget.test.mjs` 钉住（上限 2200 字符 —— 它是**每轮**成本，别再抄一遍工具清单）。写错一个包名 = 整份预设 `broken`（roster 里看得到「CC 模式」但带诊断、组不出会话）。`0.1.x` 时代的目录安装已整体删除，不要带回来（有源码级守卫）。
+**预设只有一层声明。** 唯一载体是 `presets/cc.patch.yml`（`dsh.bundle.patch` 第 2 层），插件**不往用户目录写任何预设文件**；`apply()` 零写盘。`tests/preset-install.test.mjs` 钉住行集快照、与目标 dsh 内置 `standard` 的对齐（有意差异只剩 persona 文本 / `tool-plugin-manager` 固定 disabled / 末尾 `cc-agent` 三处，且要写进文件注释）、prompt 变量白名单（只有 `provider` / `model`）、写类工具的严格 JSON 规则；persona 的长度与必留锚点由 `tests/persona-budget.test.mjs` 钉住（上限 **1550** 字符 —— 它是**每轮**成本，别再抄一遍工具清单；0.33.0 已把「只在调工具时才需要」的内容搬进工具 description，见 CHANGELOG）。写错一个包名 = 整份预设 `broken`（roster 里看得到「CC 模式」但带诊断、组不出会话）。`0.1.x` 时代的目录安装已整体删除，不要带回来（有源码级守卫）。
 
 
 

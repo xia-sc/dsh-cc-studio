@@ -55,7 +55,11 @@ const count = (needle) => persona.split(needle).length - 1;
 // —— ① 预算棘轮 ——
 // 上限取整不取精确值：它是防止再涨的闸门，不是「这就是最优长度」。
 // 改 persona 先跑本测试；确实需要涨，就同步抬上限并在 CHANGELOG 写清为什么。
-const PERSONA_MAX_CHARS = 2200;
+// 0.33.0（ROADMAP 4.2 第二步）：2115 → 1462 字符（-31%）。dict：6 步的字段清单 / 装饰器与 CBS
+// 写法 / canon 长度上限 / ST 的 Main-Jailbreak 映射都搬进了各自的工具 description ——
+// 那些只在调用时才进上下文，而 persona 是每一轮都付。上限跟着收紧到 1550（+6% 余量），
+// 别再涨回去；真要涨，先在 CHANGELOG 写清为什么。
+const PERSONA_MAX_CHARS = 1550;
 check(`persona 字符数 ≤ ${PERSONA_MAX_CHARS}（当前 ${persona.length}）`,
   persona.length > 0 && persona.length <= PERSONA_MAX_CHARS, `${persona.length} 字符`);
 

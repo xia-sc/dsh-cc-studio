@@ -8,7 +8,7 @@ A DSH (DeepSeek Harness) plugin: a capsule above the composer opens a fullscreen
 
 | Item | Value |
 | --- | --- |
-| Package / version | `@xia-sc/dsh-cc-studio` `0.32.2` |
+| Package / version | `@xia-sc/dsh-cc-studio` `0.33.0` |
 | Compatibility | DSH `^0.2.2-rc.1` (`engines.dsh`, incl. Desktop), Node `>=22`, **zero runtime dependencies**; see [Compatibility & permissions](#compatibility--permissions) |
 | Storage | `<DSH_HOME>/cc-library/` (cards), `cc-drafts/` (session drafts + creation lock + backups), `cc-groups/` (relationship groups), `cc-books/` (group shared lorebook); `DSH_HOME` defaults to `~/.dsh` |
 | Docs | This file; read [AGENTS.md](./AGENTS.md) before changing code; history in [CHANGELOG.md](./CHANGELOG.md) |
@@ -173,6 +173,7 @@ npm test    # all test files, serial; must be green
 
 Full history: [CHANGELOG.md](./CHANGELOG.md) (0.12.0 onwards).
 
+- `0.33.0` **Persona budget, step two (2115 → 1462 chars, -31%)**: information that only matters while calling a tool moved into that tool's description — per-step field lists, decorator and CBS syntax, the canon length cap, and the ST Main/Jailbreak mapping. The persona now keeps only the order, the gates and three behavioural anchors, so the rules are no longer diluted; the ratchet in `tests/persona-budget.test.mjs` tightened to 1550.
 - `0.32.2` **Four loose ends of the merge**: `cc_update_lorebook_entry` no longer claims to write back `extensions.cc_world` (that step no longer exists on new cards); the studio's "quote selection" now points at the real carrier entry; `cc_patch_world` now literally stops writing (with every dimension backed by an entry, the `extensions.cc_world` key is gone entirely); and typing in the world panel while read-only is no longer reverted by the next poll.
 - `0.32.1` **Save-time healing now covers load and import too**: 0.31.0 only hooked three draft-writing endpoints, while slot migration, loading from the library and PNG/JSON/CHARX import all write through `setDraftFor` directly — so importing an old card never migrated it. The healing now lives in that single host-side write point (symmetric with `setDraft` in the preset half), and the load response no longer hands the client an un-healed copy.
 - `0.32.0` **The export preview now says, per dimension, where the text lives**: after the merge, dimensions with a card entry are stored once; dimensions **without** an entry (`autoLorebook:false` or covered by a shared book) exist only in the five-dimension field and never become lorebook entries. The preview returns `worldStorage` for each dimension and warns that those need a shared book (or explicit entry generation) to take effect — the exported copy **deliberately keeps** them, because dropping them would delete content.
