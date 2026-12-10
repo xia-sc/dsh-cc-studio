@@ -131,6 +131,10 @@ const stState = {
   cards: [],                  // 0.27.1：/api/characters/all 返回的角色摘要
   worldImportStatus: 200,
   cardImportStatus: 200,
+  // 回读（0.35.0）：/api/characters/get 与 /api/worldinfo/get 的返回。
+  // 默认 null = 假服务「没有这张卡」（ST 会回 404），测试里按需塞卡进去。
+  cardGet: null,
+  worldGet: null,
   token: 'tok-1',
   cookieName: 'session-test',
   cookieValue: 'abc123',
@@ -224,6 +228,27 @@ const stServer = createServer(async function(req, res){
     sendJson(200, { file_name: '工坊测试卡' });
     return;
   }
+  // —— 回读（0.35.0）：照 ST 1.19 的真实行为 ——
+  // /api/characters/get：avatar_url 是纯文件名；文件不存在回 404（这里用 cardGet === null 模拟）。
+  if(req.url === '/api/characters/get' && req.method === 'POST'){
+    let av = '';
+    try{ av = String(JSON.parse(body.toString('utf8')).avatar_url || ''); }catch{}
+    stState.cardGets = stState.cardGets || [];
+    stState.cardGets.push(av);
+    if(av.indexOf('/') >= 0 || av.indexOf('\\') >= 0){ sendText(400, 'bad avatar'); return; }
+    if(!stState.cardGet){ sendText(404, 'not found'); return; }
+    sendJson(200, stState.cardGet);
+    return;
+  }
+  // /api/worldinfo/get：**找不到书不报错**，回 { entries: {} } + 200（ST 的真实行为）
+  if(req.url === '/api/worldinfo/get' && req.method === 'POST'){
+    let nm = '';
+    try{ nm = String(JSON.parse(body.toString('utf8')).name || ''); }catch{}
+    stState.worldGets = stState.worldGets || [];
+    stState.worldGets.push(nm);
+    sendJson(200, stState.worldGet || { entries: {} });
+    return;
+  }
   sendText(404, 'no route');
 });
 
@@ -289,6 +314,10 @@ function resetStState(){
   stState.cards = [];
   stState.worldImportStatus = 200;
   stState.cardImportStatus = 200;
+  stState.cardGet = null;
+  stState.worldGet = null;
+  stState.cardGets = [];
+  stState.worldGets = [];
   stState.requests.length = 0;
   stState.worldImports.length = 0;
   stState.cardImports.length = 0;
@@ -355,8 +384,10 @@ function resetStState(){
   const v = r.json && r.json.result && r.json.result.value;
   check('④a cc_stImport 成功：返回卡文件名 + 世界书动作', !!v && v.card && v.card.fileName === '工坊测试卡.png' && v.world && v.world.action === 'imported',
     JSON.stringify(v));
-  check('④b 先 GET /csrf-token，再 list → world import → 查角色 → card import（顺序固定）',
-    stState.requests.map(function(x){ return x.url; }).join(',') === '/csrf-token,/api/worldinfo/list,/api/worldinfo/import,/api/characters/all,/api/characters/import',
+  // 0.35.0：导入成功后多两步**回读**（card/get 读卡、world/get 读书）—— 顺序仍是
+  // 探测 → 书列表 → 导书 → 查重 → 导卡 → 回读，回读永远在最后（它读的是刚写进去的东西）。
+  check('④b 请求顺序：csrf → 书列表 → 导书 → 查角色 → 导卡 → 回读卡 → 回读书',
+    stState.requests.map(function(x){ return x.url; }).join(',') === '/csrf-token,/api/worldinfo/list,/api/worldinfo/import,/api/characters/all,/api/characters/import,/api/characters/get,/api/worldinfo/get',
     stState.requests.map(function(x){ return x.url; }).join(','));
   const wi = stState.worldImports[0];
   check('④c 世界书 multipart：字段名 avatar、文件名 = 书名.json、内容顶层只有 entries',
@@ -537,6 +568,139 @@ function resetStState(){
   check('⑥c 非 PNG 封面 → fail(bad-cover)，不再误报成「未检测到 ST」',
     failCode(r.json) === 'bad-cover' && stState.cardImports.length === 0,
     failCode(r.json) + ' cards=' + stState.cardImports.length);
+}
+
+// ============================================================
+// ⑦ 回读核对（0.35.0）—— 纯函数 + 真实端点两条腿
+// ============================================================
+{
+  // ⑦a 纯函数：三处注入齐全 + 卡内书条数 + 绑定名 → 全过
+  const expected = {
+    name: '工坊测试卡',
+    system_prompt: '时间规则正文',
+    post_history_instructions: '自检正文',
+    depthPrompt: '铁律正文',
+    first_mes: '[时间：2026-01-01 08:00]（天启三年）开场',
+    loreCount: 1,
+  };
+  const ok = compat.verifyStImport({
+    card: {
+      data: {
+        name: '工坊测试卡',
+        system_prompt: '时间规则正文',
+        post_history_instructions: '自检正文',
+        first_mes: '[时间：2026-01-01 08:00]（天启三年）开场',
+        extensions: { depth_prompt: { prompt: '铁律正文' }, world: '共享书一' },
+        character_book: { entries: [{ content: '卡内正文' }] },
+      },
+    },
+    worldFile: { entries: { 0: { content: '共享正文' } } },
+    worldName: '共享书一',
+    expected: expected,
+  });
+  check('⑦a 全部对上 → ok=true，且 checked 覆盖三处注入 + 书 + 绑定 + 卡名',
+    ok.ok === true && ok.missing.length === 0 && ok.checked >= 6 && ok.passed === ok.checked,
+    JSON.stringify({ ok: ok.ok, checked: ok.checked, missing: ok.missing }));
+
+  // ⑦b 坑③：ST 读坏卡也回 200，但没 data —— 必须报 readback 错，而不是「所有字段都丢了」
+  const broken = compat.verifyStImport({
+    card: { date_added: 0, date_last_chat: 0, chat_size: 0 },
+    expected: expected,
+  });
+  check('⑦b 读回的空壳卡（ST 的 200 + 无 data）→ 只报 readback，不刷一屏「字段全丢」',
+    broken.ok === false && broken.missing.length === 1 && broken.missing[0] === 'readback',
+    JSON.stringify(broken.missing));
+
+  // ⑦c 坑①：卡名被 ST sanitize → 只 warning，不算错
+  const renamed = compat.verifyStImport({
+    card: { data: Object.assign({}, ok && {}, {
+      name: '工坊测试卡_问号',
+      system_prompt: expected.system_prompt,
+      post_history_instructions: expected.post_history_instructions,
+      first_mes: expected.first_mes,
+      extensions: { depth_prompt: { prompt: expected.depthPrompt }, world: '共享书一' },
+      character_book: { entries: [{}] },
+    }) },
+    worldFile: { entries: { 0: {} } },
+    worldName: '共享书一',
+    expected: expected,
+  });
+  const nameCheck = renamed.checks.filter(function(c){ return c.field === 'card_name'; })[0];
+  check('⑦c 卡名被 sanitize → 仍 ok=true（只 warning + 一条 notes 说明这是 ST 的正常行为）',
+    renamed.ok === true && !!nameCheck && nameCheck.pass === false && nameCheck.level === 'warning'
+      && renamed.notes.length === 1,
+    JSON.stringify({ ok: renamed.ok, name: nameCheck, notes: renamed.notes }));
+
+  // ⑦d 坑②：/worldinfo/get 找不到书也回 200 + {entries:{}} → world_file 必须判不通过
+  const noWorld = compat.verifyStImport({
+    card: { data: {
+      name: expected.name, system_prompt: expected.system_prompt,
+      post_history_instructions: expected.post_history_instructions, first_mes: expected.first_mes,
+      extensions: { depth_prompt: { prompt: expected.depthPrompt }, world: '共享书一' },
+      character_book: { entries: [{}] },
+    } },
+    worldFile: { entries: {} },
+    worldName: '共享书一',
+    expected: expected,
+  });
+  const wf = noWorld.checks.filter(function(c){ return c.field === 'world_file'; })[0];
+  check('⑦d ST 里那本书是空的（dummy entries:{}) → 指出「找不到这本书」，但不算 error（书可能已存在同名）',
+    !!wf && wf.pass === false && noWorld.missing.indexOf('world_file') < 0,
+    JSON.stringify({ wf: wf, missing: noWorld.missing }));
+
+  // ⑦e json_data 优先：data 被改过、json_data 是原始写入物 → 以 json_data 为准
+  const preferJson = compat.verifyStImport({
+    card: {
+      json_data: JSON.stringify({ data: {
+        name: expected.name, system_prompt: expected.system_prompt,
+        post_history_instructions: expected.post_history_instructions, first_mes: expected.first_mes,
+        extensions: { depth_prompt: { prompt: expected.depthPrompt }, world: '共享书一' },
+        character_book: { entries: [{}] },
+      } }),
+      data: { name: expected.name, system_prompt: '被 ST 前端改过' },
+    },
+    worldFile: { entries: { 0: {} } },
+    worldName: '共享书一',
+    expected: expected,
+  });
+  check('⑦e 核对优先用 json_data（PNG 原始 JSON），不被 ST 前端的二次加工干扰',
+    preferJson.ok === true, JSON.stringify(preferJson.missing));
+}
+{
+  // ⑦f 真实端点：假服务返回一张「字段齐全」的卡 → verify.ok=true，且回读用的 avatar_url 正确
+  resetStState();
+  stState.cardGet = {
+    data: {
+      name: '工坊测试卡',
+      system_prompt: 'x',
+      post_history_instructions: 'y',
+      first_mes: '开场',
+      extensions: { depth_prompt: { prompt: '' }, world: '共享书一' },
+      character_book: { entries: [{ content: '卡内正文' }] },
+    },
+  };
+  stState.worldGet = { entries: { 0: { content: '共享正文' } } };
+  const r = await rpc('cc_stImport', { sessionId: 's-st', baseUrl: stBase, groupId: 'g1', stWorld: '共享书一' });
+  const v = r.json && r.json.result && r.json.result.value;
+  check('⑦f 端点回执里带 verify（且卡仍算导入成功）',
+    !!v && !!v.verify && v.card.fileName === '工坊测试卡.png',
+    JSON.stringify(v && { verify: v.verify && v.verify.ok, card: v.card && v.card.fileName }));
+  check('⑦g 回读请求用的是 ST 返回的 file_name + .png（不是自己 sanitize 卡名）',
+    (stState.cardGets || []).indexOf('工坊测试卡.png') >= 0,
+    JSON.stringify(stState.cardGets));
+}
+{
+  // ⑦h 回读 404（卡读不到）时：导入仍然成功，warnings 里给一条可读的「核对没对上」
+  resetStState();
+  stState.cardGet = null;   // 假服务回 404
+  const r = await rpc('cc_stImport', { sessionId: 's-st', baseUrl: stBase });
+  const v = r.json && r.json.result && r.json.result.value;
+  const codes = (v && Array.isArray(v.warnings) ? v.warnings : []).map(function(w){ return w && w.code; });
+  check('⑦h 回读读不到卡 → 仍是导入成功，但 warnings 里有 st-verify-mismatch',
+    !!v && !!v.card && codes.indexOf('st-verify-mismatch') >= 0,
+    JSON.stringify(codes));
+  check('⑦i 这种不一致**不会**触发自动重导（卡只导了一次）',
+    stState.cardImports.length === 1, String(stState.cardImports.length));
 }
 
 // ============================================================

@@ -4,6 +4,27 @@
 
 格式：最新版本按「新增 / 修复」写；更早的小节按现象 → 根因 → 修法 → 生效方式。
 
+## 0.35.0
+
+**导入 SillyTavern 后回读核对**：把「导入成功」变成「ST 里确实有」。
+
+### 变更
+
+- **为什么**：`cc_stImport` 以前只能回答「导入成功」—— 而 0.16–0.19 的全部工作都押在三处注入上（`system_prompt` 时间规则 / `post_history_instructions` 自检 / `extensions.depth_prompt` 铁律）与世界书绑定（`extensions.world`）。用户遇到「导了但 ST 里没生效」时，插件没有任何证据可看。
+- **怎么做的**：adapter 的 `remote` 补 `card.get`（`/api/characters/get`，参数 `avatar_url` = 纯文件名）与 `world.get`（`/api/worldinfo/get`，参数 `name`）；新增纯函数 `lib/compat/verify.js`；宿主导卡成功后按 ST **实际返回的** `file_name` 读回，逐项核对，结果放进 `cc_stImport` 回执的 `verify` 字段（旧客户端忽略它也能跑）。
+- **核对范围**（与 ROADMAP §1 的拍板一致）：三处注入逐字比对、卡内世界书条数、`extensions.world` 与 ST 实际书名逐字比对、ST 里那本书的条数、卡名。**不逐条比世界书正文** —— 书可能很大，而且正文进 ST 时本来就会经过 `convertCharacterInfo` 重排。
+- **不一致只报告、绝不自动重导**：ST 里那张卡可能已经被用户改过，重导会覆盖他的修改。回执里给 `st-verify-mismatch` warning，客户端逐项列出哪几项没对上。
+- **三个从 ST 1.19 源码里读出来的坑（实现依据，别按直觉改）**：
+  1. **卡名会被 sanitize**：`importFromPng` 里 `jsonData.data.name = sanitize(...)`，落盘文件名也来自 sanitize 后的名字 —— 含 `: * ?` 之类的卡名读回来就不同。这是 ST 的正常行为，**只给 warning**，并在 UI 上说明。
+  2. **`/api/worldinfo/get` 找不到书不报错**：回 `{ entries: {} }` + HTTP 200 —— 判「有没有这本书」只能看条目数，不能看状态码。
+  3. **`processCharacter` 读坏卡也回 200**：给的是 `{ date_added:0, date_last_chat:0, chat_size:0 }`、没有 `data`。核对前必须先确认拿到 `data`，否则会把「读失败」误判成「字段全丢」。
+- **核对优先用 `json_data`**：`/api/characters/get` 会带一份 PNG 里的原始 JSON 文本，比 `readFromV2` 加工后的 `data` 更接近我们写进去的东西。
+- **验证**：`tests/st-import.test.mjs` 70 项（新增 9 项：全过 / 空壳卡 / 卡名 sanitize / 空书 / json_data 优先 / 端点回执带 verify / 回读用 file_name / 404 时仍是导入成功 / 不自动重导）。
+
+### 生效方式
+
+宿主半与客户端都改了：**重启 dsh + 刷新页面**。
+
 ## 0.34.0
 
 **拆分 lib/agent.js**：3953 行 → 95 行，33 个工具按域拆到 `lib/tools/*.js`。

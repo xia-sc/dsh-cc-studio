@@ -128,6 +128,8 @@ tests/fixtures/       L2 组合快照（由 npm run fixture:dump 生成）
 
 **远程导入（推给本机 SillyTavern）。** 平台差异只在 adapter 的 `remote` 描述里（探测/CSRF/世界书列表/世界书导入/角色卡列表/卡导入的路径与字段名、默认地址、认证方式）；纯计算在 `lib/compat/remote.js`；宿主只做 IO（`cc_stProbe` / `cc_stImport`）；客户端只按 `cc_listTargets` 里带 `remote` 的目标渲染区块。**先导世界书、后导卡**，卡副本的 `extensions.world` 必须用平台**返回的实际书名**。ST 默认 CORS 拒绝浏览器跨域、CSRF token 与 session cookie 绑定，所以请求必须由宿主代发。**同名卡**（0.27.1）：导入前用 `card.list`（`/api/characters/all`）查重；默认不传 `preserved_name`（ST 按文件存在性加后缀、不覆盖用户已有的卡），只有显式 `overwriteCard:true` 才把 ST 实际 `avatar` 当 `preserved_name` 覆盖那一张。别改回「无脑另存」——ST 删角色后可能用 fallback 重建同名 PNG，那会变成两张同名卡。
 
+**导入后必须回读**（0.35.0）：`cc_stImport` 在导卡成功后按 ST **实际返回的 `file_name`** 调 `card.get` 读回，用 `lib/compat/verify.js` 逐项核对三处注入 + 卡内世界书条数 + `extensions.world` 绑定 + 书名条目数，结果放进回执的 `verify`。三条硬规则：① **不一致只报告、绝不自动重导**（ST 里那张卡可能已被用户改过）；② 判「书在不在」只能看 `/api/worldinfo/get` 的 `entries` 条数 —— 找不到书它也回 200 + 空对象；③ `/api/characters/get` 读坏卡也回 200 但**没有 `data`**，核对前先确认拿到 `data`（否则会把「读失败」报成「字段全丢」）。核对优先用 `json_data`（PNG 原始 JSON），卡名被 sanitize 只给 warning。
+
 
 
 **时间锚定模板只有一份。** `lib/time-anchor.js`（0.34.0 从 agent.js 拆出）的 `TIME_SYSTEM_PROMPT` / `TIME_POST_HISTORY` / `TIME_ANCHOR_RE` 是唯一来源：`cc_patch_character` 在模型漏写时自动写入（显式传了以调用方为准），`cc_validate` 强制检查（缺 system_prompt 锚点 / post_history 自检 / first_mes 时间戳 = error）。ST 侧 `system_prompt` 替换 `main` 段、`post_history_instructions` 替换 `jailbreak` 段，两个 `prefer_character_*` 开关默认开；模板里保留 ST 默认基础句。客户端与文档不要复制模板。
