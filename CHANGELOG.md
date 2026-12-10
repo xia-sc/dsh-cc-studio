@@ -4,30 +4,11 @@
 
 格式：最新版本按「新增 / 修复」写；更早的小节按现象 → 根因 → 修法 → 生效方式。
 
-## 0.35.1
-
-**删除库卡后重启又复活：清空草稿那一次写入被写盘门禁拒了。**
-
-### 修复
-
-- **现象**：删除角色库里最后一张卡 → 工坊清空 → **重启 dsh 再进工坊，这张卡又回到草稿里**。
-- **根因**：清空草稿走的是 `clearDraft` → `pushDraftToHost(true)` → `cc_setDraft`，而 `cc_setDraft` 的写盘门禁用 `validateStructure`，其中 **`data.name` 必须非空**；清空用的空卡名字是空串 → 必然 `invalid-card`。客户端只对 `draft-locked` 给提示，**其它 `ok:false` 一律静默吞掉** —— 于是「内存清了、界面空了，盘上还是旧卡」，重启后 `cc_getDraft` 读盘把它画回来。
-  用户日志里的证据链：`draft.clear force=true` → `library.delete … wasCurrent=true` → `rpc ep=cc_setDraft ok=false code=invalid-card`。
-- **修法（三层）**：
-  1. **宿主**：`validateStructure(card, { allowEmptyName })` —— `cc_setDraft` 传 `allowEmptyName:true`。**「name 必填」是导出要求，不是写盘要求**：清空草稿、以及「新卡先写 description 还没填名字」都会是空名，以前这两种状态都写不进盘。`validate` 端点与保存到库仍走完整校验（`data.name 必填` 仍报错）。
-  2. **客户端**：`pushDraftToHost` 对**任何** `ok:false` 都要说出来（新词条 `store.writeFailed`，含错误码与原因），不再只认 `draft-locked`。
-  3. **测试**：新增 `tests/empty-draft-write.test.mjs` —— 用**真宿主 + 真客户端**跑完整链路（不是 mock 一个恒 `ok:true` 的 RPC），断言「删除后**盘上**的草稿真的变成空卡」「重新读回也是空卡」「畸形卡仍被拒」「写盘失败会显示」。
-- **旧测试为什么没挡住**：`tests/delete-current-card.test.mjs` 只断言「客户端发了 `cc_setDraft`（且带 force:true）」，mock 恒回 ok —— **用调用代替结果**。新测试改成读宿主盘上的真值。
-
-### 生效方式
-
-宿主半与客户端都改了：**重启 dsh + 刷新页面**。
-
 ## 0.35.0
 
-**导入 SillyTavern 后回读核对**：把「导入成功」变成「ST 里确实有」。
+**导入后回读核对，并修掉「删除库卡后重启复活」**（两者合并发布：0.35.1 未单独发布）
 
-### 变更
+### 新增：导入 SillyTavern 后回读核对
 
 - **为什么**：`cc_stImport` 以前只能回答「导入成功」—— 而 0.16–0.19 的全部工作都押在三处注入上（`system_prompt` 时间规则 / `post_history_instructions` 自检 / `extensions.depth_prompt` 铁律）与世界书绑定（`extensions.world`）。用户遇到「导了但 ST 里没生效」时，插件没有任何证据可看。
 - **怎么做的**：adapter 的 `remote` 补 `card.get`（`/api/characters/get`，参数 `avatar_url` = 纯文件名）与 `world.get`（`/api/worldinfo/get`，参数 `name`）；新增纯函数 `lib/compat/verify.js`；宿主导卡成功后按 ST **实际返回的** `file_name` 读回，逐项核对，结果放进 `cc_stImport` 回执的 `verify` 字段（旧客户端忽略它也能跑）。
@@ -39,6 +20,17 @@
   3. **`processCharacter` 读坏卡也回 200**：给的是 `{ date_added:0, date_last_chat:0, chat_size:0 }`、没有 `data`。核对前必须先确认拿到 `data`，否则会把「读失败」误判成「字段全丢」。
 - **核对优先用 `json_data`**：`/api/characters/get` 会带一份 PNG 里的原始 JSON 文本，比 `readFromV2` 加工后的 `data` 更接近我们写进去的东西。
 - **验证**：`tests/st-import.test.mjs` 70 项（新增 9 项：全过 / 空壳卡 / 卡名 sanitize / 空书 / json_data 优先 / 端点回执带 verify / 回读用 file_name / 404 时仍是导入成功 / 不自动重导）。
+
+### 修复：删除库卡后重启又复活
+
+- **现象**：删除角色库里最后一张卡 → 工坊清空 → **重启 dsh 再进工坊，这张卡又回到草稿里**。
+- **根因**：清空草稿走的是 `clearDraft` → `pushDraftToHost(true)` → `cc_setDraft`，而 `cc_setDraft` 的写盘门禁用 `validateStructure`，其中 **`data.name` 必须非空**；清空用的空卡名字是空串 → 必然 `invalid-card`。客户端只对 `draft-locked` 给提示，**其它 `ok:false` 一律静默吞掉** —— 于是「内存清了、界面空了，盘上还是旧卡」，重启后 `cc_getDraft` 读盘把它画回来。
+  用户日志里的证据链：`draft.clear force=true` → `library.delete … wasCurrent=true` → `rpc ep=cc_setDraft ok=false code=invalid-card`。
+- **修法（三层）**：
+  1. **宿主**：`validateStructure(card, { allowEmptyName })` —— `cc_setDraft` 传 `allowEmptyName:true`。**「name 必填」是导出要求，不是写盘要求**：清空草稿、以及「新卡先写 description 还没填名字」都会是空名，以前这两种状态都写不进盘。`validate` 端点与保存到库仍走完整校验（`data.name 必填` 仍报错）。
+  2. **客户端**：`pushDraftToHost` 对**任何** `ok:false` 都要说出来（新词条 `store.writeFailed`，含错误码与原因），不再只认 `draft-locked`。
+  3. **测试**：新增 `tests/empty-draft-write.test.mjs` —— 用**真宿主 + 真客户端**跑完整链路（不是 mock 一个恒 `ok:true` 的 RPC），断言「删除后**盘上**的草稿真的变成空卡」「重新读回也是空卡」「畸形卡仍被拒」「写盘失败会显示」。
+- **旧测试为什么没挡住**：`tests/delete-current-card.test.mjs` 只断言「客户端发了 `cc_setDraft`（且带 force:true）」，mock 恒回 ok —— **用调用代替结果**。新测试改成读宿主盘上的真值。
 
 ### 生效方式
 
