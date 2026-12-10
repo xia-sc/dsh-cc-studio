@@ -225,4 +225,39 @@ check('⑤b 返回里报了 worldReturned，用户/模型知道正文没丢',
     JSON.stringify(p2.worldOnlyDims));
 }
 
+// ————————————————————————————————————————————————————————————
+// ⑧ 载入 / 导入路径也必须自愈（0.32.1：自愈挪进 setDraftFor 这个写盘单点）
+// ————————————————————————————————————————————————————————————
+// 0.31.0 只把 pruneWorldMirror 挂在 cc_setDraft / cc_saveToLibrary / cc_patchDraft 三个端点上，
+// 而槽迁移、载入库卡、三种导入都直接调 setDraftFor —— 「导入一张旧卡」根本不会迁移。
+// 现在自愈在 setDraftFor 里，这条测试钉住「载入」这条最容易漏的路径。
+{
+  const legacy = {
+    spec: 'chara_card_v3', spec_version: '3.0',
+    data: {
+      name: '旧卡', nickname: '', description: '', personality: '', scenario: '',
+      first_mes: '', mes_example: '', system_prompt: '', post_history_instructions: '',
+      creator: '', character_version: '', tags: [], alternate_greetings: [], group_only_greetings: [],
+      extensions: { cc_world: { timeline: '旧卡的年表正文' } },
+      character_book: { entries: [{
+        id: 1, name: '年表', keys: [], constant: false, enabled: true,
+        content: '@@depth 4\n旧卡的年表正文',
+        extensions: { cc_auto: true, cc_world_ref: 'timeline' },
+      }] },
+    },
+  };
+  const lib = await host.saveLibraryEntry(legacy, {});
+  const r = await hostCall('cc_loadFromLibrary', { ...HSID, id: lib.id });
+  check('⑧a 载入一张两份都在的旧卡：回包里已经清掉 cc_world 那一维',
+    r.ok === true && ((r.value.draft.data.extensions.cc_world || {}).timeline === undefined),
+    JSON.stringify(r.ok ? r.value.draft.data.extensions : r.error));
+  const onDisk = host.loadPersistedDraftSync(HSID.sessionId);
+  check('⑧b 回包与落盘是同一份（不会出现「盘上自愈了、内存还拿着旧对象」）',
+    JSON.stringify(r.value.draft.data.extensions) === JSON.stringify(onDisk.data.extensions),
+    JSON.stringify(onDisk.data.extensions));
+  check('⑧c 派生读值没有丢（清理的是冗余副本，不是正文）',
+    gl.worldOfData(onDisk.data).timeline === '旧卡的年表正文',
+    JSON.stringify(gl.worldOfData(onDisk.data).timeline));
+}
+
 finish();
