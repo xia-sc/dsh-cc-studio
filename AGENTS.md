@@ -49,6 +49,8 @@ docs/                 插件详情页文档：DETAIL.md / DETAIL.zh.md（各一�
 
 ROADMAP.md            待办与决策记录（不是承诺清单；每条做完就删）
 
+MODULARIZATION.md     代码结构债：文件行数 / 拆分方案 / 风险与验收（与 ROADMAP 分工：那边记功能）
+
 tests/*.test.mjs      回归测试，不随包发布
 
 scripts/              开发脚本：L2 组合快照 / L3 真机 smoke（不随包发布）
