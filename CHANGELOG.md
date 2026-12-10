@@ -4,6 +4,24 @@
 
 格式：最新版本按「新增 / 修复」写；更早的小节按现象 → 根因 → 修法 → 生效方式。
 
+## 0.34.0
+
+**拆分 lib/agent.js**：3953 行 → 95 行，33 个工具按域拆到 `lib/tools/*.js`。
+
+### 变更
+
+- **为什么**：`lib/agent.js` 是本仓库最大的文件（3953 行 / 288KB）。改一个工具的文案要在 4000 行里定位；想看「谁在写盘」得翻过 2500 行工具定义；而它同时混着三件不相干的事 —— 落盘运行时（与宿主半同构）、卡库/分组/共享书的存储层、33 个工具定义。拆分只做物理搬迁，**行为零变化**。
+- **怎么拆（两步）**：
+  1. 运行时/存储/工作流/常量各成模块：`agent-runtime.js`（草稿落盘、rev、备份、origin、锁、状态、卡片形状）、`agent-store.js`（卡库 + 分组 + 共享书，三块互相调用所以同一文件）、`agent-workflow.js`（六步完成度）、`world-consts.js`（五维展示名与默认形态）、`tool-contract.js`（`out()`）、`time-anchor.js`（时间模板）。
+  2. 33 个工具按域拆成 6 个文件（`character` / `world` / `library` / `group` / `book` / `analysis`），统一走 `lib/tool-envelope.js` 的 `makeTool(ctx, build)` —— 返回契约（expectedRev 拒绝、revDrift、cardName/draftStatus、sanitizeJson）仍然只有一处实现。
+- **不变的**：`lib/agent.js` 的导出面（72 个导出，`./agent` 入口不变）、33 个工具的 name/description/参数、落盘路径与两半同构约束、所有返回契约。客户端与宿主半一个字节没动。
+- **测试也跟着改**：源码级守卫（`readRepo('lib/agent.js')` 的正则断言）改用 `tests/harness.mjs` 的 **`readAgentSource()`**（拼接全部工具半模块）。**这一步是必须的**：只读 `agent.js` 的话，拆分后断言会「照样通过但检查的已经不是真正在跑的那份代码」—— 那是比失败更糟的静默失效。
+- **验证**：`npm test` 全绿（59 个文件）、L3 真机 0 失败。
+
+### 生效方式
+
+只改工具半：**重启 dsh 后生效**。
+
 ## 0.33.0
 
 **persona 预算第二步**：2115 → 1462 字符（-31%），把只该在调工具时出现的信息搬进工具说明。

@@ -50,12 +50,14 @@ export function readRepo(rel) {
 export function readAgentSource() {
   return [
     'lib/agent.js',
+    'lib/tool-envelope.js',
     'lib/agent-runtime.js',
     'lib/agent-store.js',
     'lib/agent-workflow.js',
     'lib/world-consts.js',
     'lib/tool-contract.js',
     'lib/time-anchor.js',
+    ...['character', 'world', 'library', 'group', 'book', 'analysis'].map((f) => `lib/tools/${f}.js`),
   ].map((f) => readRepo(f)).join('\n');
 }
 

@@ -14,7 +14,23 @@
 
 lib/index.js       宿主半：RPC 端点 / 草稿落盘 + LLM 创作锁 / 角色库 / 分组 + 共享书 / PNG·CHARX / 远程导入
 
-lib/agent.js       预设半：CC 模式的 33 个 Tool（只随 CC 预设挂载）
+lib/agent.js       预设半入口：只做组装（makeTool + 6 个域注册），33 个工具在 lib/tools/ 下
+
+lib/tool-envelope.js 工具返回信封：expectedRev / revDrift / cardName / sanitizeJson 的统一收口
+
+lib/agent-runtime.js 工具半的草稿运行时：落盘根 / rev / 备份 / origin / 锁 / 状态 / 形状（与宿主半同构）
+
+lib/agent-store.js   工具半的卡库 + 分组 + 共享书落盘层（三块互相调用，所以同一文件）
+
+lib/agent-workflow.js 六步完成度判定（state / step / next / hint）
+
+lib/world-consts.js  五维在工具侧的常量：中文维度名 / 英文 key / 单维上限 / autoLorebook 默认形态
+
+lib/tool-contract.js out() 返回信封（33 个工具共用）
+
+lib/time-anchor.js   时间锚定模板（system_prompt / post_history / depth_prompt / 世界书条目）
+
+lib/tools/*.js       33 个工具按域拆：character / world / library / group / book / analysis
 
 lib/client.js      浏览器半：手写 bundle（胶囊 + 工坊 + 插件详情页设置面板）；factory 只能 require("react")
 
@@ -112,7 +128,7 @@ tests/fixtures/       L2 组合快照（由 npm run fixture:dump 生成）
 
 
 
-**时间锚定模板只有一份。** `lib/agent.js` 的 `TIME_SYSTEM_PROMPT` / `TIME_POST_HISTORY` / `TIME_ANCHOR_RE` 是唯一来源：`cc_patch_character` 在模型漏写时自动写入（显式传了以调用方为准），`cc_validate` 强制检查（缺 system_prompt 锚点 / post_history 自检 / first_mes 时间戳 = error）。ST 侧 `system_prompt` 替换 `main` 段、`post_history_instructions` 替换 `jailbreak` 段，两个 `prefer_character_*` 开关默认开；模板里保留 ST 默认基础句。客户端与文档不要复制模板。
+**时间锚定模板只有一份。** `lib/time-anchor.js`（0.34.0 从 agent.js 拆出）的 `TIME_SYSTEM_PROMPT` / `TIME_POST_HISTORY` / `TIME_ANCHOR_RE` 是唯一来源：`cc_patch_character` 在模型漏写时自动写入（显式传了以调用方为准），`cc_validate` 强制检查（缺 system_prompt 锚点 / post_history 自检 / first_mes 时间戳 = error）。ST 侧 `system_prompt` 替换 `main` 段、`post_history_instructions` 替换 `jailbreak` 段，两个 `prefer_character_*` 开关默认开；模板里保留 ST 默认基础句。客户端与文档不要复制模板。
 
 
 
