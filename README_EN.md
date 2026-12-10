@@ -8,7 +8,7 @@ A DSH (DeepSeek Harness) plugin: a capsule above the composer opens a fullscreen
 
 | Item | Value |
 | --- | --- |
-| Package / version | `@xia-sc/dsh-cc-studio` `0.35.0` |
+| Package / version | `@xia-sc/dsh-cc-studio` `0.35.1` |
 | Compatibility | DSH `^0.2.2-rc.1` (`engines.dsh`, incl. Desktop), Node `>=22`, **zero runtime dependencies**; see [Compatibility & permissions](#compatibility--permissions) |
 | Storage | `<DSH_HOME>/cc-library/` (cards), `cc-drafts/` (session drafts + creation lock + backups), `cc-groups/` (relationship groups), `cc-books/` (group shared lorebook); `DSH_HOME` defaults to `~/.dsh` |
 | Docs | This file; read [AGENTS.md](./AGENTS.md) before changing code; history in [CHANGELOG.md](./CHANGELOG.md) |
@@ -173,6 +173,7 @@ npm test    # all test files, serial; must be green
 
 Full history: [CHANGELOG.md](./CHANGELOG.md) (0.12.0 onwards).
 
+- `0.35.1` **Fix "deleted card comes back after a restart"**: the empty card used to clear the draft has no name, so the host's write gate (`data.name required`) rejected it while the client only reported lock rejections — the UI was cleared but the old draft stayed on disk. The write gate no longer requires a name (export and save-to-library still do), and any write failure is now surfaced in the UI.
 - `0.35.0` **Read-back verification after importing into SillyTavern**: once the push succeeds, the plugin reads the card back by the file name ST actually wrote and checks the three injections (time rules / pre-generation self-check / canon), the in-card lorebook count, and whether the world binding and lorebook really landed; the import result area reports "all N items match" or lists the ones that did not. It **reports only and never re-imports** (so your edits in SillyTavern are never overwritten); ST sanitising the card name is reported as informational, not as an error.
 - `0.34.0` **Split `lib/agent.js` (3953 → 95 lines)**: the 33 tools moved into `lib/tools/*.js` by domain, with the draft runtime, the card/group/shared-book store, workflow state, five-dimension constants and the time templates each in their own module, and the tool return contract centralised in `lib/tool-envelope.js`. Pure code movement — exported surface, tool descriptions, storage paths and response fields are unchanged.
 - `0.33.0` **Persona budget, step two (2115 → 1462 chars, -31%)**: information that only matters while calling a tool moved into that tool's description — per-step field lists, decorator and CBS syntax, the canon length cap, and the ST Main/Jailbreak mapping. The persona now keeps only the order, the gates and three behavioural anchors, so the rules are no longer diluted; the ratchet in `tests/persona-budget.test.mjs` tightened to 1550.

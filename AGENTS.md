@@ -183,7 +183,11 @@ tests/fixtures/       L2 组合快照（由 npm run fixture:dump 生成）
 
 - 版本号唯一真源是 `package.json`；客户端不硬编码。**不要再加插件更新检查**：0.20.0 起该功能已下架，交给 dsh 0.2.2-rc.1 内置的更新检查，避免重复入口与多余出站请求。
 - `cc_promptSession`（0.24.0）：「让模型修」的宿主半。把客户端拼好的一段文本当**用户消息**发进会话 —— 走 `ctx.get("sessionController").prompt({sessionId, content:[{type:"text", text}], requestId}, signal)`，与用户在输入框打字等价（写 durable `user/message`，agent 随即开始跑），**不新增权限**（RPC 围栏照旧）。宿主半不许 import dsh 包，所以服务用 `ctx.get` 取，缺失时回 `no-session-controller`。发送前必须挡住：空文本（`empty-prompt`）、无 sessionId（`no-session`）、超过 `PROMPT_MAX_CHARS`（`prompt-too-long`）；下游 RemoteError 一律包成 `prompt-failed` + `details.remoteCode`，别把原始 code 当端点 code。
-- `validate` 返回 `{valid, errors, warnings, structural:{valid,errors}, consistency, canon}`：**`valid` = 能不能导出**（结构 + 内容体检），**`structural.valid` = 能不能写草稿**。`cc_setDraft` 的写盘门禁只认后者 —— 2026-11 把时间锚定检查加进 `validateCard` 时，写盘门禁连带变严、工坊自动保存整条链路失败，必须分离开。
+- `validate` 返回 `{valid, errors, warnings, structural:{valid,errors}, consistency, canon}`：**`valid` = 能不能导出**（结构 + 内容体检），**`structural.valid` = 能不能写草稿**。
+- **`name` 必填属于「导出级」，不属于「写盘级」**（0.35.1）：`cc_setDraft` 调 `validateStructure(draft, { allowEmptyName:true })` —— 清空草稿、以及「新卡先写别的字段还没填名字」都会是空名，以前一律 `invalid-card`，表现是「界面清空了、盘上还是旧卡，重启后旧卡复活」。别把 `allowEmptyName` 删掉；要加新的写盘约束前先问一句「这是不是导出要求」。
+- **客户端写盘失败必须可见**（0.35.1）：`pushDraftToHost` 不能只认 `draft-locked` —— 其它 `ok:false`（如 `invalid-card`）也要用 `store.writeFailed` 说出来，否则用户只会看到「改动自己消失了」。
+
+  `cc_setDraft` 的写盘门禁**只看结构**（`structural`），不看内容体检与时间锚定 —— 2026-11 把锚点检查加进 `validateCard` 时，写盘门禁连带变严、工坊自动保存整条链路失败，所以必须分离开。加任何新检查前先问一句：这是「能不能导出」还是「能不能写草稿」。
 
 
 ### 3.2 预设半 `lib/agent.js`
