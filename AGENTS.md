@@ -315,7 +315,7 @@ tests/fixtures/       L2 组合快照（由 npm run fixture:dump 生成）
 - manifest 契约（STORE 门禁）由 `tests/preset-install.test.mjs` 钉住：canonical `repository`、`engines.node`、完整 SemVer 的 dshReleases、零依赖、无 install 脚本、`files` 非空、宿主/预设半只 import `node:` 与相对路径。不要为商城扫描改运行时代码。
 
 - **发布日志与文档里不出现任何真实卡名 / 玩家名 / 本机路径 / 具体会话 id**（用户明确要求，之前几次发版都踩过）：CHANGELOG、README 与由它们抽取的 Release 正文一律写成「那张卡」「<角色名>1.png」「<本机路径>」「session-<id>」这类占位；**已经发出去的 Release 正文也要一并改**（`gh release edit <tag> --notes-file <file>`）—— 只改仓库不够，Release 是公开的。`tests/privacy-scrub.test.mjs` 在 `npm test` 里会挡，它只认可泛化的形态、**不硬编码任何卡名**（仓库是公开的，名单本身也是泄露）。
-- 发布走 CI：打 `v*` tag → `npm test` → `npm publish --provenance` → Release（正文由 `.github/scripts/release-notes.mjs` 从 CHANGELOG 该版本小节抽取，所以顶部小节要写好）。发版前三处版本号 + commit + tag。发布后有传播延迟（约 1-3 分钟），别重发；`--dry-run` 不验证 OIDC。
+- 发布走 CI：打 `v*` tag → `npm test` → `npm publish --provenance` → Release（正文由 `.github/scripts/release-notes.mjs` 从 CHANGELOG 该版本小节抽取，所以顶部小节要写好）。发版前三处版本号 + commit + tag。发布后有传播延迟（实测 **5-8 分钟**：CI 显示 `+ pkg@version` 后 registry 仍可能查不到，以 `registry.npmjs.org` 的 `time` 字段为准），别重发；`--dry-run` 不验证 OIDC。
 
 - 不过 `dist/*.zip`（历史归档）；保留中文注释（它们解释「为什么」和踩过的坑）。
 
