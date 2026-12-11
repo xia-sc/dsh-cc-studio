@@ -25,6 +25,8 @@ process.env.DSH_HOME = sandboxDsh;
 
 const host = await import('../lib/index.js');
 const agent = await import('../lib/agent.js');
+// 工具半的落盘根（0.37.0）：直接 import 而不是读源码，才能验证 CC_NO_LEGACY_ROOTS 的行为
+const agentRuntime = await import('../lib/agent-runtime.js');
 
 import { check, finish, readAgentSource , readHostSource} from './harness.mjs';
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -193,6 +195,31 @@ function writeLibFile(dir, id, name) {
   const hardcodedLock = /homedir\(\)[^;\n]{0,160}lock\.json/;
   check('两半都没有写死的 homedir()/.dsh 锁路径',
     !hardcodedLock.test(idx) && !hardcodedLock.test(agt), '');
+}
+
+// —— 6) 严格隔离开关：CC_NO_LEGACY_ROOTS（0.37.0，ROADMAP 4.6）——
+// 真机隔离实测时，旧根回退会让隔离实例读到**真实用户**的组/卡，
+// 而删除类操作（deleteGroupFile / deleteLibraryEntry / clearDraftLockSync）会删两个根。
+{
+  check('⑥a 默认（不设开关）：两半都返回 [主根, 旧根]，老数据仍可读到',
+    host.draftDirs().length === 2 && agentRuntime.draftDirs().length === 2,
+    JSON.stringify({ host: host.draftDirs(), agent: agentRuntime.draftDirs() }));
+
+  process.env.CC_NO_LEGACY_ROOTS = '1';
+  const h = host.draftDirs();
+  const a = agentRuntime.draftDirs();
+  check('⑥b 开关命中：两半都只返回主根（隔离实例不再读真实用户数据）',
+    h.length === 1 && a.length === 1 && h[0] === primaryDrafts && a[0] === primaryDrafts,
+    JSON.stringify({ host: h, agent: a, expected: primaryDrafts }));
+
+  // 删除类操作都是 groupDirs() / libDirs() 的投影，单根 → 只删隔离目录（不用逐个改删除逻辑）
+  check('⑥c 开关命中：库/分组目录同样收成单根（删除不会波及真实数据）',
+    host.libDirs().length === 1 && host.groupDirs().length === 1,
+    JSON.stringify({ lib: host.libDirs(), groups: host.groupDirs() }));
+
+  delete process.env.CC_NO_LEGACY_ROOTS;
+  check('⑥d 关掉开关后恢复回退（默认行为不受影响）',
+    host.draftDirs().length === 2, JSON.stringify(host.draftDirs()));
 }
 
 // —— 清理 ——

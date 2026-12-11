@@ -118,7 +118,7 @@ tests/fixtures/       L2 组合快照（由 npm run fixture:dump 生成）
 
 
 
-**落盘根只有一套。** `dataRoots(sub)` → `[主根, 旧根]`（主根 = `DSH_HOME` 或 `~/.dsh`）：写只写主根，读依次回退。草稿 `cc-drafts/`、角色库 `cc-library/`、分组 `cc-groups/`、共享书 `cc-books/` 全走它。宿主半与预设半各有一份同构实现（`dataRoots` / `safeDraftFile` 必须算出同一路径）。
+**落盘根只有一套。** `dataRoots(sub)` → `[主根, 旧根]`（主根 = `DSH_HOME` 或 `~/.dsh`）：写只写主根，读依次回退。草稿 `cc-drafts/`、角色库 `cc-library/`、分组 `cc-groups/`、共享书 `cc-books/` 全走它。宿主半与预设半各有一份同构实现（`dataRoots` / `safeDraftFile` 必须算出同一路径）。**`CC_NO_LEGACY_ROOTS=1` 时只返回主根**（0.37.0，给「只改 `DSH_HOME`」的隔离实测用，见 §6）—— 所有 `*Dirs()` 都是它的投影，删除侧「遍历两个根」会自动退化成单根。
 
 
 
@@ -357,4 +357,4 @@ npm test    # 全部测试文件串行；全绿才算过
 
 - **整套隔离实测**：三个环境变量指向临时目录，建 `profiles/<名字>/package.json` 声明 `dsh.profile.bundles`，把本仓库 symlink 进 `node_modules/@xia-sc/dsh-cc-studio`，用目标 dsh 版本启动 `web --no-open --port <空闲端口>`，再用 playwright/curl 验三个挂载点与关键流程。沙箱/asar 环境下的具体做法（复制代替 symlink、cmd 重定向日志、token 换 cookie、预置 workspace.json 等）见 [COMPAT-AUDIT.md](./COMPAT-AUDIT.md)。
 
-  **首选 `dsh_web_isolated_login({ install:["link:<本仓库绝对路径>"] })`**（独立临时 DSH_HOME，测完 `dsh_web_isolated_stop`），比手工建 profile 省事。⚠️ 但它**不是完全隔离**：`dataRoots(sub)` 的读会回退旧根 `~/.dsh`，所以隔离界面里能看到真实用户的组/卡名（写只写主根，安全）；而 `deleteGroupFile` / `deleteLibraryEntry` / `clearDraftLockSync` 是「删两个根里的同名副本」——**隔离实测里不要做删除操作**。详见 [COMPAT-AUDIT.md](./COMPAT-AUDIT.md) 的「0.2.3-alpha.4 复测」踩坑 ②。
+  **首选 `dsh_web_isolated_login({ install:["link:<本仓库绝对路径>"] })`**（独立临时 DSH_HOME，测完 `dsh_web_isolated_stop`），比手工建 profile 省事。⚠️ 它**只改 `DSH_HOME`**，`homedir()` 仍指向真实用户目录 —— 启动前**务必设 `CC_NO_LEGACY_ROOTS=1`**（0.37.0：`dataRoots` 只返回主根），否则读会看到真实用户的组/卡名，而 `deleteGroupFile` / `deleteLibraryEntry` / `clearDraftLockSync` 是「删两个根里的同名副本」，**会删到真实数据**。详见 [COMPAT-AUDIT.md](./COMPAT-AUDIT.md) 的「0.2.3-alpha.4 复测」踩坑 ②。

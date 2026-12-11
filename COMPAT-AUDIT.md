@@ -34,7 +34,7 @@
 - **现象**：隔离目录里只有探针建的 1 个组，但 `cc_listGroups` 返回 3 个 —— 多出来的是真实 `~/.dsh/cc-groups` 里的。
 - **根因**：`dataRoots(sub)` 返回 `[主根, 旧根]`，主根跟着 `DSH_HOME` 走临时目录，**旧根永远是 `homedir()/.dsh`**；读操作依次回退旧根（这是「升级后还能读到老数据」的设计）。
 - **边界**：**写只写 `[0]`** → 隔离实例不会改真实数据（用文件时间戳核对过）；但 `deleteGroupFile` / `deleteLibraryEntry` / `clearDraftLockSync` 都是「删两个根里的同名副本」（AGENTS §2 的要求），**在隔离实例里删组/删卡会删到真实数据**。
-- **做法**：隔离实测**不做删除类操作**；确实需要时，先给 `dataRoots` 加「隔离模式禁用旧根回退」的开关 —— **已记入 [ROADMAP.md](./ROADMAP.md) 4.6**（含开关名 `CC_NO_LEGACY_ROOTS`、以及「只改 `dataRoots` 一处就够」的理由）。
+- **处理（0.37.0 已修）**：两半的 `dataRoots` 加了 `CC_NO_LEGACY_ROOTS=1` —— 命中时只返回主根，读不再回退、删除也退化成单根。**用 `dsh_web_isolated_login` 这类只改 `DSH_HOME` 的隔离时，启动前务必设上它**；`scripts/lib/dsh.mjs` 的实例（L2/L3）已默认开启。细节见 [ROADMAP.md](./ROADMAP.md) 4.6。
 
 ### 复现命令骨架
 

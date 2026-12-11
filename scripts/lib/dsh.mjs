@@ -80,7 +80,11 @@ export function prepareInstance({ name = 'l2', root = ROOT, instanceRoot = null 
     dependencies: {},
     dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@xia-sc/dsh-cc-studio'] } },
   }, null, 2) + '\n');
-  const env = { ...process.env, DSH_HOME: home, HOME: home, USERPROFILE: home, ELECTRON_RUN_AS_NODE: '1' };
+      // CC_NO_LEGACY_ROOTS（0.37.0 / ROADMAP 4.6）：只返回主根，不回退旧根。
+      // 这里 HOME 已经一起改到临时目录，所以旧根本来就是 `home/.dsh`（读不到真实用户数据）；
+      // 开上之后额外把「删两个根里的同名副本」退化成单根 —— 测试实例更干净，也顺带覆盖这个开关。
+      const env = { ...process.env, DSH_HOME: home, HOME: home, USERPROFILE: home,
+        ELECTRON_RUN_AS_NODE: '1', CC_NO_LEGACY_ROOTS: '1' };
   return {
     work,
     home,

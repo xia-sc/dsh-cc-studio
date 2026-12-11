@@ -4,6 +4,26 @@
 
 格式：最新版本按「新增 / 修复」写；更早的小节按现象 → 根因 → 修法 → 生效方式。
 
+## 0.37.0
+
+**隔离实测不再读真实用户数据**（ROADMAP 4.6）
+
+### 新增
+
+- **环境变量 `CC_NO_LEGACY_ROOTS=1`**：命中时 `dataRoots(sub)` **只返回主根**，不再回退 `~/.dsh`。
+  - **为什么需要**：`dsh_web_isolated_login` 这类隔离实例**只改 `DSH_HOME`**，`homedir()` 仍指向真实用户目录 —— 读操作回退旧根，隔离界面里能看到**真实用户**的组名 / 卡名；而 `deleteGroupFile` / `deleteLibraryEntry` / `clearDraftLockSync` 是「删两个根里的同名副本」（AGENTS §2 的要求），在隔离实例里删组 / 删卡**会删到真实数据**。
+  - **只改 `dataRoots` 一处**：`draftDirs()` / `groupDirs()` / `libDirs()` / `bookDirs()` 都是它的投影，删除侧的「遍历两个根」自动退化成单根 —— 没有逐个改删除逻辑。
+  - 两半**逐字同构**（`lib/host/shared.js` / `lib/agent-runtime.js`）；`scripts/lib/dsh.mjs` 的 L2 / L3 实例默认开启（它本来就把 `HOME` / `USERPROFILE` 一起改到临时目录，开了更干净，也顺带覆盖这个开关）。
+  - 刻意**不**用「设了 `DSH_HOME` 就禁用回退」：那会破坏「升级后还能读到旧卡」的既有行为（用户把 `DSH_HOME` 指到新位置时，老数据仍在 `~/.dsh`）。
+
+### 验证
+
+`tests/data-root.test.mjs` 新增 ⑥a–⑥d：默认两半都返回 `[主根, 旧根]` / 开关命中两半都只返回主根 / 库与分组目录同样收成单根 / 关掉后恢复回退。
+
+### 生效方式
+
+重启 dsh。**开关默认关，不设就是原来的行为** —— 只有真机隔离实测需要它。
+
 ## 0.36.0
 
 **结构重构：拆分三个热点文件，行为零变化**
