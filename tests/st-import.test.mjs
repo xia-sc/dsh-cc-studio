@@ -511,6 +511,57 @@ function resetStState(){
     JSON.stringify({ preserved: preserved && preserved.data.toString('utf8'), card: v && v.card }));
 }
 
+// 0.38.0：多张同名卡时**不自动选** —— /api/characters/all 的返回顺序没有保证，
+// 取 sameCards[0] 等于撞运气（用户以为在更新 A，实际覆盖 B）。要覆盖必须显式指名。
+{
+  resetStState();
+  stState.cards = [
+    { name: '工坊测试卡', avatar: '工坊测试卡.png' },
+    { name: '工坊测试卡', avatar: '工坊测试卡1.png' },
+    { name: '工坊测试卡', avatar: '工坊测试卡2.png' },
+  ];
+  const r = await rpc('cc_stImport', { sessionId: 's-st', baseUrl: stBase, groupId: 'g1', stWorld: '共享书一', overwriteCard: true });
+  const err = r.json && r.json.result && r.json.result.error;
+  const code = err && err.details && err.details.code;
+  const cands = (err && err.details && err.details.candidates) || [];
+  check('④t 多张同名 + overwriteCard 但没指名 → st-card-ambiguous（带回候选列表，不猜）',
+    !!err && code === 'st-card-ambiguous' && cands.length === 3 && !stState.cardImports.length,
+    JSON.stringify({ code, candidates: cands.length, imports: stState.cardImports.length }));
+}
+{
+  resetStState();
+  stState.cards = [
+    { name: '工坊测试卡', avatar: '工坊测试卡.png' },
+    { name: '工坊测试卡', avatar: '工坊测试卡2.png' },
+  ];
+  const r = await rpc('cc_stImport', { sessionId: 's-st', baseUrl: stBase, groupId: 'g1', stWorld: '共享书一',
+    overwriteCard: true, overwriteAvatar: '工坊测试卡2.png' });
+  const v = r.json && r.json.result && r.json.result.value;
+  const ci = stState.cardImports[0];
+  const preserved = ci && ci.parts.filter(function(p){ return p.name === 'preserved_name'; })[0];
+  check('④u 多张同名 + 显式 overwriteAvatar → 只覆盖指名的那一张',
+    !!v && v.card.overwritten === true
+    && !!preserved && preserved.data.toString('utf8') === '工坊测试卡2.png',
+    JSON.stringify({ preserved: preserved && preserved.data.toString('utf8'), card: v && v.card }));
+}
+{
+  // 覆盖前快照：字段是全量替换（ST 的 importFromPng 重建整卡），回执要把「即将丢掉的东西」说清。
+  resetStState();
+  stState.cards = [{ name: '工坊测试卡', avatar: '工坊测试卡.png' }];
+  stState.cardGet = {
+    name: '工坊测试卡',
+    create_date: '2025-01-01T00:00:00.000Z',
+    data: { name: '工坊测试卡', description: 'x'.repeat(120), character_book: { entries: [{}, {}, {}] } },
+  };
+  const r = await rpc('cc_stImport', { sessionId: 's-st', baseUrl: stBase, groupId: 'g1', stWorld: '共享书一', overwriteCard: true });
+  const v = r.json && r.json.result && r.json.result.value;
+  const rep = v && v.card && v.card.replaced;
+  check('④v 覆盖时回执带被替换卡的快照（描述字数 / 条目数 / 创建时间）',
+    !!rep && rep.avatar === '工坊测试卡.png' && rep.descriptionChars === 120 && rep.loreEntries === 3
+    && rep.createDate === '2025-01-01T00:00:00.000Z',
+    JSON.stringify(rep));
+}
+
 // ============================================================
 // ⑤ 库卡模式 + 空卡（无书）
 // ============================================================

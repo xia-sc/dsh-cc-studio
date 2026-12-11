@@ -141,7 +141,12 @@ tests/fixtures/       L2 组合快照（由 npm run fixture:dump 生成）
 
 
 
-**远程导入（推给本机 SillyTavern）。** 平台差异只在 adapter 的 `remote` 描述里（探测/CSRF/世界书列表/世界书导入/角色卡列表/卡导入的路径与字段名、默认地址、认证方式）；纯计算在 `lib/compat/remote.js`；宿主只做 IO（`cc_stProbe` / `cc_stImport`）；客户端只按 `cc_listTargets` 里带 `remote` 的目标渲染区块。**先导世界书、后导卡**，卡副本的 `extensions.world` 必须用平台**返回的实际书名**。ST 默认 CORS 拒绝浏览器跨域、CSRF token 与 session cookie 绑定，所以请求必须由宿主代发。**同名卡**（0.27.1）：导入前用 `card.list`（`/api/characters/all`）查重；默认不传 `preserved_name`（ST 按文件存在性加后缀、不覆盖用户已有的卡），只有显式 `overwriteCard:true` 才把 ST 实际 `avatar` 当 `preserved_name` 覆盖那一张。别改回「无脑另存」——ST 删角色后可能用 fallback 重建同名 PNG，那会变成两张同名卡。
+**远程导入（推给本机 SillyTavern）。** 平台差异只在 adapter 的 `remote` 描述里（探测/CSRF/世界书列表/世界书导入/角色卡列表/卡导入的路径与字段名、默认地址、认证方式）；纯计算在 `lib/compat/remote.js`；宿主只做 IO（`cc_stProbe` / `cc_stImport`）；客户端只按 `cc_listTargets` 里带 `remote` 的目标渲染区块。**先导世界书、后导卡**，卡副本的 `extensions.world` 必须用平台**返回的实际书名**。ST 默认 CORS 拒绝浏览器跨域、CSRF token 与 session cookie 绑定，所以请求必须由宿主代发。**同名卡 / 更新卡**（0.27.1 起，0.38.0 收口）：导入前用 `card.list`（`/api/characters/all`）查重；默认不传 `preserved_name`（ST 按文件存在性加后缀、不覆盖用户已有的卡）。别改回「无脑另存」——ST 删角色后可能用 fallback 重建同名 PNG，那会变成两张同名卡。
+
+要**更新**已有卡时：`overwriteCard:true` + `overwriteAvatar`（显式指名那张的 `avatar`）。
+- **多张同名必须指名，不许自动选**：`/api/characters/all` 的返回顺序没有保证，取 `sameCards[0]` 等于撞运气（用户以为在更新 A，实际覆盖 B）。没指名且命中多张 → 回 `st-card-ambiguous` + `candidates`，客户端渲染成可点的一列。
+- **为什么只能用 `/import` + `preserved_name`**：`/api/characters/edit` 只走 `charaFormatData(request.body)`（表单字段拼卡），**不吃 `character_book`** —— 拿它更新会把卡内世界书整段丢掉。ST 侧 `getPreservedName()` 把 `preserved_name` 取 `path.parse().name` 后直接当输出文件名（不查重、不加后缀），`writeCharacterData` 原子覆写 `characters/<stem>.png`。
+- **覆盖的真实语义**：字段**全量替换**（`importFromPng` 走 `readFromV2()` 重建整卡），但 `chats/<stem>/` 是独立目录、`writeCharacterData` 不碰它 —— **聊天记录保留**。所以覆盖前先 `card.get` 快照旧卡（`card.replaced`：描述字数 / 条目数 / 创建时间）放进回执，别让用户事后才知道丢了什么。
 
 **导入后必须回读**（0.35.0）：`cc_stImport` 在导卡成功后按 ST **实际返回的 `file_name`** 调 `card.get` 读回，用 `lib/compat/verify.js` 逐项核对三处注入 + 卡内世界书条数 + `extensions.world` 绑定 + 书名条目数，结果放进回执的 `verify`。三条硬规则：① **不一致只报告、绝不自动重导**（ST 里那张卡可能已被用户改过）；② 判「书在不在」只能看 `/api/worldinfo/get` 的 `entries` 条数 —— 找不到书它也回 200 + 空对象；③ `/api/characters/get` 读坏卡也回 200 但**没有 `data`**，核对前先确认拿到 `data`（否则会把「读失败」报成「字段全丢」）。核对优先用 `json_data`（PNG 原始 JSON），卡名被 sanitize 只给 warning。
 

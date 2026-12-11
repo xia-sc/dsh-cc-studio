@@ -4,6 +4,30 @@
 
 格式：最新版本按「新增 / 修复」写；更早的小节按现象 → 根因 → 修法 → 生效方式。
 
+## 0.38.0
+
+**更新已存在的卡：多张同名不再猜，覆盖前给出旧卡快照**（ROADMAP #2）
+
+### 新增
+
+- **`overwriteAvatar` 显式指名**：`/api/characters/all` 的返回顺序没有保证，以前多张同名时取 `sameCards[0]` 等于**撞运气**（用户以为在更新 A，实际覆盖的是 B）。现在多张同名且未指名 → 回 `st-card-ambiguous` + `candidates`，客户端渲染成可点的一列，选中后作为 `overwriteAvatar` 传回；单张时行为不变（自动选那一张）。
+- **覆盖前快照**：覆盖前先 `card.get` 读回旧卡，把「描述字数 / 世界书条数 / 创建时间」放进回执的 `card.replaced`，导入结果文案里一并说出来 —— 字段是**全量替换**（ST 的 `importFromPng` 重建整卡），用户需要知道丢了什么。快照读不到不影响覆盖（退化为 `null`）。
+- **文案说准**：「覆盖 ST 里的同名角色卡（只保留一张）」→「更新 ST 里的同名角色卡（字段全量替换，聊天记录保留）」。
+
+### 为什么这样改（按 ST 1.19 源码核实，不是猜的）
+
+- **覆盖 = 原地替换** `characters/<stem>.png`：`getPreservedName()` 取 `path.parse(preserved_name).name`，`importFromPng` 里 `preservedFileName || getPngName(...)` 直接用它 —— 不查重、不加后缀。
+- **聊天记录保留**：`writeCharacterData` 只写 `<characters>/<stem>.png`，完全不碰 `chats/<stem>/`。
+- **不能用 `/api/characters/edit`**：它只走 `charaFormatData(request.body)`（表单字段拼卡），**不吃 `character_book`** —— 拿它更新会把卡内世界书整段丢掉。
+
+### 验证
+
+`tests/st-import.test.mjs` 新增 ④t（多张同名未指名 → `st-card-ambiguous` + 3 个候选且不发起导入）/ ④u（显式指名只覆盖那一张）/ ④v（回执带旧卡快照）；新增 `tests/i18n-parity.test.mjs`（`zh` / `en` 键集必须完全相等 —— AGENTS §3.3 早有这条规则，但此前没有自动检查）。
+
+### 生效方式
+
+重启 dsh + 刷新页面。
+
 ## 0.37.0
 
 **隔离实测不再读真实用户数据**（ROADMAP 4.6）
