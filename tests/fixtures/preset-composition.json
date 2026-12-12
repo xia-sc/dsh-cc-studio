@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-10",
-  "dshVersion": "0.2.3-alpha.4",
+  "generatedAt": "2026-12-12",
+  "dshVersion": "0.3.0-rc.1",
   "source": "dsh <profile> --dump-config（隔离 DSH_HOME，bundles = dsh-base + dsh-web-app + @xia-sc/dsh-cc-studio）",
   "topRows": [
     {

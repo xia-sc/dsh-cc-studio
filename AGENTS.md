@@ -114,7 +114,7 @@ tests/fixtures/       L2 组合快照（由 npm run fixture:dump 生成）
 
 
 
-**预设只有一层声明。** 唯一载体是 `presets/cc.patch.yml`（`dsh.bundle.patch` 第 2 层），插件**不往用户目录写任何预设文件**；`apply()` 零写盘。`tests/preset-install.test.mjs` 钉住行集快照、与目标 dsh 内置 `standard` 的对齐（有意差异只剩 persona 文本 / `tool-plugin-manager` 固定 disabled / 末尾 `cc-agent` 三处，且要写进文件注释）、prompt 变量白名单（只有 `provider` / `model`）、写类工具的严格 JSON 规则；persona 的长度与必留锚点由 `tests/persona-budget.test.mjs` 钉住（上限 **1550** 字符 —— 它是**每轮**成本，别再抄一遍工具清单；0.33.0 已把「只在调工具时才需要」的内容搬进工具 description，见 CHANGELOG）。写错一个包名 = 整份预设 `broken`（roster 里看得到「CC 模式」但带诊断、组不出会话）。`0.1.x` 时代的目录安装已整体删除，不要带回来（有源码级守卫）。
+**预设只有一层声明。** 唯一载体是 `presets/cc.patch.yml`（`dsh.bundle.patch` 第 2 层），插件**不往用户目录写任何预设文件**；`apply()` 零写盘。`tests/preset-install.test.mjs` 钉住行集快照、与目标 dsh 内置 `standard` 的对齐（0.38.1 起有意差异**五处**：persona 文本 / `tool-plugin-manager` 固定 disabled / 末尾 `cc-agent` / 缺 `tool-cordis` / 缺 `tool-document`，全部写进文件注释）、prompt 变量白名单（只有 `provider` / `model`）、写类工具的严格 JSON 规则；persona 的长度与必留锚点由 `tests/persona-budget.test.mjs` 钉住（上限 **1550** 字符 —— 它是**每轮**成本，别再抄一遍工具清单；0.33.0 已把「只在调工具时才需要」的内容搬进工具 description，见 CHANGELOG）。写错一个包名 = 整份预设 `broken`（roster 里看得到「CC 模式」但带诊断、组不出会话）。`0.1.x` 时代的目录安装已整体删除，不要带回来（有源码级守卫）。
 
 
 
@@ -279,21 +279,25 @@ tests/fixtures/       L2 组合快照（由 npm run fixture:dump 生成）
 
 | --- | --- | --- |
 
-| `0.2.2-rc.1` | 当前下限 | 声明行世代；`tool-subagent` 只有 `modelSelection` + `modelDiscovery`（旧键 `modelSelectionSettings` 已删）；预设与 rc.1 的 `standard` 逐行对齐（补回 `tool-schedule` / `tool-plugin-market`） |
+| `0.3.0-rc.1` | 当前下限 | 0.38.1 抬到这里（桌面版当前版本）。`engines.dsh` **必须**随之写 `^0.3.0-rc.1` —— 旧声明 `^0.2.2-rc.1` 的上限是 `<0.3.0`，0.3.0-rc.1 落在范围外时插件被**整块跳过**（启动日志 `dsh: skipping profile bundle "@xia-sc/dsh-cc-studio": ... incompatible with dsh 0.3.0-rc.1`），胶囊 / 工坊 / 预设一起消失，而插件管理器里仍显示已安装 `enabled: true`。实测：`npm test` 全绿；L2 dump 顶层 23 行 + 组内 9 行与 0.2.3-alpha.4 快照逐行一致（仅 `dshVersion` / `generatedAt` 不同）；L3 e2e 41 项 0 失败；DOM 实测胶囊 + 工坊渲染、`plugins.bundle.config` 槽 occupant `active`、`pluginInventory/list` 里 `include:dsh-cc-studio` 为 `fiberPhase: active`、`agentPresets/list` 返回 `cc` 无 `broken`。23 条破坏性条目逐条求交集 **0 命中**（`ctx.agents.currentInitiator()` / `agents.get()` / `agentPresets.composedPreset()` / `sessionController.prompt()` 签名均未变）。`standard` 新增 `tool-cordis` / `tool-document` 属能力差异，**有意不补**（CC 模式用不到，工具 schema 是每轮成本） |
 
-| `0.2.2-rc.2` | compatible | 审计通过（隔离实测：宿主 active / RPC 线协议 / 三个挂载点 / 预设 roster 无 broken / `npm test` 全绿）。rc.2 的 `standard` 新增 `tool-office`、`tool-subagent-control` 显式 `interrupt:false`，属能力差异，不 broken；契约包与 rc.1 逐字节可用 |
+| `0.2.2-rc.1` | 已弃用 | 0.26.0 ~ 0.38.0 的下限：声明行世代；`tool-subagent` 只有 `modelSelection` + `modelDiscovery`（旧键 `modelSelectionSettings` 已删）；预设与 rc.1 的 `standard` 逐行对齐（补回 `tool-schedule` / `tool-plugin-market`）。0.38.1 起不再支持 |
 
-| `0.2.2-rc.3` | compatible | 隔离实测通过（L2 dump 顶层 23 行 + 组内 9 行、L3 全链路、预设用到的 28 个包名含 `/tools` 子入口在 asar 里全部可解析）。rc.3 的 `standard` 另有 `skill-filesystem.customSkillDirs`（依赖 rc.3 才有的 `baseUrl`），与 `tool-office` / `interrupt:false` 一样属能力差异，**不补**（加了会让下限 rc.1 整份预设 broken） |
+| `0.2.2-rc.2` | 已弃用 | 审计通过（隔离实测：宿主 active / RPC 线协议 / 三个挂载点 / 预设 roster 无 broken / `npm test` 全绿）。rc.2 的 `standard` 新增 `tool-office`、`tool-subagent-control` 显式 `interrupt:false`，属能力差异，不 broken；契约包与 rc.1 逐字节可用 |
 
-| `0.2.3-alpha.2` | compatible | 插件 0.28.1 时的桌面版版本，隔离实测通过：运行时三个客户端挂载点 `active`、L2 dump 与 rc.1 快照逐字节一致、L3 全链路 0 失败。alpha.1 的 Node 下限（24.22.3 / 26.13.1）由桌面版内置 Node 恰好满足；alpha.2 自身没有独立破坏性条目 |
+| `0.2.2-rc.3` | 已弃用 | 隔离实测通过（L2 dump 顶层 23 行 + 组内 9 行、L3 全链路、预设用到的 28 个包名含 `/tools` 子入口在 asar 里全部可解析）。rc.3 的 `standard` 另有 `skill-filesystem.customSkillDirs`（依赖 rc.3 才有的 `baseUrl`），与 `tool-office` / `interrupt:false` 一样属能力差异，**不补**（加了会让下限 rc.1 整份预设 broken） |
 
-| `0.2.3-alpha.3` | compatible | 桌面版当前版本，插件 0.29.1 隔离实测通过：三个挂载点 `active`、L2 与 rc.1 快照逐字节一致、L3 29 项 0 失败、`agentPresets/list` 返回 `cc` 无 `broken`。31 条破坏性条目只命中工具注册表改根与 React 19（均通过）；`tool-document` / `tool-cordis` 等 standard 新增行属能力差异，不补 |
+| `0.2.3-alpha.2` | 已弃用 | 插件 0.28.1 时的桌面版版本，隔离实测通过：运行时三个客户端挂载点 `active`、L2 dump 与 rc.1 快照逐字节一致、L3 全链路 0 失败。alpha.1 的 Node 下限（24.22.3 / 26.13.1）由桌面版内置 Node 恰好满足；alpha.2 自身没有独立破坏性条目 |
 
-| `0.2.3-alpha.4` | compatible | 桌面版当前版本，插件 0.29.3 隔离实测通过：三个挂载点 `active`、L2 与 rc.1 快照逐字节一致（仅 `dshVersion` / `generatedAt` 不同）、L3 29 项 0 失败、`agentPresets/list` 返回 `cc` 无 `broken`。24 条破坏性条目逐条求交集 **0 命中**。另实测确认 `SessionPromptRequest.mode` 已是必填（`cc_promptSession` 于 0.29.3 补上）|
+| `0.2.3-alpha.3` | 已弃用 | 桌面版当前版本，插件 0.29.1 隔离实测通过：三个挂载点 `active`、L2 与 rc.1 快照逐字节一致、L3 29 项 0 失败、`agentPresets/list` 返回 `cc` 无 `broken`。31 条破坏性条目只命中工具注册表改根与 React 19（均通过）；`tool-document` / `tool-cordis` 等 standard 新增行属能力差异，不补 |
+
+| `0.2.3-alpha.4` | 已弃用 | 桌面版当前版本，插件 0.29.3 隔离实测通过：三个挂载点 `active`、L2 与 rc.1 快照逐字节一致（仅 `dshVersion` / `generatedAt` 不同）、L3 29 项 0 失败、`agentPresets/list` 返回 `cc` 无 `broken`。24 条破坏性条目逐条求交集 **0 命中**。另实测确认 `SessionPromptRequest.mode` 已是必填（`cc_promptSession` 于 0.29.3 补上）|
 
 | `0.2.0-rc.2` / `0.2.1-rc.2` / `0.2.1-rc.3` / `0.2.1-rc.5` | 已弃用 | 0.26.0 起不再声明，也不再为它们双写旧键或省行；README 的「未实测 / 已弃用」白名单保留这些 token，便于回溯 |
 
 
+
+0.2.x 那几行标「已弃用」= 曾经实测通过、但 0.38.1 抬下限后不再声明也不再支持（想继续用那些版本请留在插件 0.38.0）；记录保留是为了回溯当时的审计结论。
 
 没测过的版本只进 README 的「未实测」白名单，不进矩阵。升级时：`dsh --profile <名字> --dump-config` 看组合（不 mount）；diff 契约包与预设块；对目标版本的 `standard.patch.yml` 逐行对；最后按 §6 做隔离实测。每次审计的踩坑与可复现命令骨架记在 [COMPAT-AUDIT.md](./COMPAT-AUDIT.md)。
 

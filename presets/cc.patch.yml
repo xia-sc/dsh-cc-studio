@@ -1,4 +1,4 @@
-# @xia-sc/dsh-cc-studio — 「CC 模式」预设声明层（dsh >= 0.2.2-rc.1）
+# @xia-sc/dsh-cc-studio — 「CC 模式」预设声明层（dsh >= 0.3.0-rc.1）
 #
 # 本文件是**唯一**的预设载体：dsh 0.1.7-alpha.1 起，预设不再是「<DSH_HOME>/.agent-presets/<id>/ 目录」，
 # 而是组合里的一个声明行（内置的 standard/ptc/minimal/cordis 就是这么发的）。旧目录形态从 0.1.7 起
@@ -317,14 +317,18 @@
             name: '@deepseek-ai/dsh-plugin-market/tools'
             disabled: true
 
-          # ── 与 dsh 0.2.2-rc.1 内置 standard 的行差（下次升级 diff 别当成漏抄）──
-          # 0.26.0 把兼容下限抬到 0.2.2-rc.1 后，原本为 0.2.0-rc.2 省掉的 tool-schedule /
-          # tool-plugin-market 两行已补回；现在只剩三处**有意差异**：
+          # ── 与 dsh 0.3.0-rc.1 内置 standard 的行差（下次升级 diff 别当成漏抄）──
+          # 0.38.1 把兼容下限抬到 0.3.0-rc.1 后，行集与它内置 standard 逐行对过一遍，只剩五处
+          # **有意差异**：
           # · persona：本预设的定制文本（CCv3 工作流），standard 是通用编码代理；
           # · tool-plugin-manager：本预设固定 disabled:true，standard 按 profileContext 求值；
-          # · 末尾多一行 cc-agent（本插件的 cc_* Tool）。
-          # tool-office 与 tool-subagent-control 的显式 interrupt:false 是 0.2.2-rc.2 才有的；
-          # 目标下限是 rc.1，不要提前加（包/配置不存在 = 整份预设 broken）。
+          # · 末尾多一行 cc-agent（本插件的 cc_* Tool）；
+          # · 缺 tool-cordis：0.3.0 的 standard 新增行，给模型查 Cordis 运行时 API（服务/配置/
+          #   slot 目录）—— CC 模式做的是角色卡创作，用不到，且它的工具 schema 是**每轮**成本；
+          # · 缺 tool-document：同上新增行，Office 文档工具（Word/Excel/PPT 读写与渲染），
+          #   与角色卡工坊无关。两条都是「能力差异」**不是** broken：包都存在、缺它们只少能力。
+          # 想把它们加回来是可以的（下限已是 0.3.0-rc.1，不会再破坏组合），但要连着更新
+          # tests/preset-install.test.mjs 第 3 节的行集快照与这段注释。
 
           # ── CC 角色卡工坊（CC 模式专用） ───────────────────────────────────
           - id: cc-agent

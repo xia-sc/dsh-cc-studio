@@ -8,8 +8,8 @@ A DSH (DeepSeek Harness) plugin: a capsule above the composer opens a fullscreen
 
 | Item | Value |
 | --- | --- |
-| Package / version | `@xia-sc/dsh-cc-studio` `0.38.0` |
-| Compatibility | DSH `^0.2.2-rc.1` (`engines.dsh`, incl. Desktop), Node `>=22`, **zero runtime dependencies**; see [Compatibility & permissions](#compatibility--permissions) |
+| Package / version | `@xia-sc/dsh-cc-studio` `0.38.1` |
+| Compatibility | DSH `^0.3.0-rc.1` (`engines.dsh`, incl. Desktop), Node `>=22`, **zero runtime dependencies**; see [Compatibility & permissions](#compatibility--permissions) |
 | Storage | `<DSH_HOME>/cc-library/` (cards), `cc-drafts/` (session drafts + creation lock + backups), `cc-groups/` (relationship groups), `cc-books/` (group shared lorebook); `DSH_HOME` defaults to `~/.dsh` |
 | Docs | This file; read [AGENTS.md](./AGENTS.md) before changing code; history in [CHANGELOG.md](./CHANGELOG.md) |
 
@@ -154,8 +154,8 @@ Targets DeepSeek's "fish eight-legged" cadence (short lines like `我记下了` 
 
 ## Compatibility & permissions
 
-- **Supported**: dsh `^0.2.2-rc.1` (`engines.dsh` in `package.json` — the only field the runtime reads; the 0.1.x line is unsupported since 0.12.0, the 0.2.0 / 0.2.1 lines since 0.26.0), Node `>=22`, zero runtime dependencies, no install lifecycle scripts.
-- **Verified builds** (`dsh.compatibility.dshReleases`): `0.2.2-rc.1` (floor), `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.3-alpha.2`, `0.2.3-alpha.3` and `0.2.3-alpha.4` (the current desktop build) — all compatible. **Unverified / dropped** (not in the matrix): `0.2.0-rc.1`, `0.2.0-rc.2`, `0.2.1-alpha.1`, `0.2.1-rc.2`, `0.2.1-rc.3`, `0.2.1-rc.4`, `0.2.1-rc.5`.
+- **Supported**: dsh `^0.3.0-rc.1` (`engines.dsh` in `package.json` — the only field the runtime reads; the 0.1.x line is unsupported since 0.12.0, the 0.2.0 / 0.2.1 lines since 0.26.0, and **the whole 0.2.x line since 0.38.1**), Node `>=22`, zero runtime dependencies, no install lifecycle scripts.
+- **Verified builds** (`dsh.compatibility.dshReleases`): `0.3.0-rc.1` (floor, the current desktop build) — compatible. **Dropped** (not in the matrix): `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.3-alpha.2`, `0.2.3-alpha.3` and `0.2.3-alpha.4` (the floor and verified builds of 0.26.0 ~ 0.38.0 — stay on plugin 0.38.0 if you are on those dsh builds), plus the older `0.2.0-rc.1`, `0.2.0-rc.2`, `0.2.1-alpha.1`, `0.2.1-rc.2`, `0.2.1-rc.3`, `0.2.1-rc.4`, `0.2.1-rc.5`.
 - **Storage permission**: four directories under `<DSH_HOME>` (`cc-drafts/` / `cc-library/` / `cc-groups/` / `cc-books/`); only one environment variable (`DSH_HOME`).
 - **Network**: one outbound path only — the export dialog's import into the local ST address you enter (default `127.0.0.1:8000`). It runs in the host; the browser never connects directly. Update checks are delegated to dsh's built-in feature since 0.20.0.
 - **DSH STORE**: writing drafts/cards and reading `DSH_HOME` are core features and trip the file/credential signals, so the plugin is listed as `user-reviewed` (per-run confirmation). The runtime code is not changed to appease scanners.
@@ -173,6 +173,7 @@ npm test    # all test files, serial; must be green
 
 Full history: [CHANGELOG.md](./CHANGELOG.md) (0.12.0 onwards).
 
+- `0.38.1` **Adapted to dsh `0.3.0-rc.1`**: `engines.dsh` was still `^0.2.2-rc.1` (upper bound `<0.3.0`), so the runtime refused the plugin and skipped the whole bundle at composition time (startup log: `dsh: skipping profile bundle "@xia-sc/dsh-cc-studio"`), taking the capsule, the studio and the `CC Mode` preset with it. The floor is now `^0.3.0-rc.1`. All 23 breaking items between `0.2.3-alpha.4` and `0.3.0-rc.1` were checked against the plugin's surfaces — **zero hits** — and the preset row set was diffed against the `standard` preset of 0.3.0-rc.1 (its new `tool-cordis` / `tool-document` rows are intentionally not added). The 0.2.x line is no longer supported: stay on plugin 0.38.0 if you are on those dsh builds.
 - `0.38.0` **Updating existing cards**: with several same-named cards the plugin no longer guesses (`/api/characters/all` has no order guarantee, so picking the first one is a coin flip) — it returns the candidates and only overwrites the one you pick, via an explicit `overwriteAvatar`. Before overwriting it reads the old card back and reports the snapshot (description length / lorebook entries / create date). Verified against the ST 1.19 source: overwrite replaces the PNG in place, **chat history is kept**, and fields are fully replaced; `/api/characters/edit` cannot be used (it drops the in-card lorebook).
 - `0.37.0` **Isolated testing no longer reads real user data**: new env var `CC_NO_LEGACY_ROOTS=1` — when set, `dataRoots` returns only the primary root and never falls back to `~/.dsh`. Needed for isolated instances that only override `DSH_HOME`: `homedir()` still points at the real profile, so reads would surface the real groups/cards, and the delete paths (which remove same-named copies from *both* roots) would delete real data. Only `dataRoots` changes — every `*Dirs()` helper and the delete paths degrade to a single root. Off by default; unset means the previous behaviour.
 - `0.36.0` **Structural refactor: three hot files split, zero behaviour change**: the relations graph now lives in `lib/relations.js` (types/labels/markers plus resolve/render/splice, so the host half and the tool half no longer each keep an identical copy), unresolved-hook detection moved to `lib/hooks.js` with shared string helpers in `lib/text-util.js`, and the first batch of the host half moved into `lib/host/` (`shared.js` for data roots / atomic writes / content fingerprints, `log-io.js` for log IO). Also adds the size-baseline ratchet `tests/size-budget.test.mjs` (per-file baseline, down only) and the `readHostSource()` source guard. Export surface, on-disk paths, response fields and UI behaviour are unchanged.

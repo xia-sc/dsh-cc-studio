@@ -98,10 +98,13 @@ const blockOf = (id) => {
 
 // —— 3) 行集快照：漏一行 / 多一行都直接红 ——
 //
-// 行集对齐 dsh 0.2.2-rc.1 的内置 standard；0.26.0 抬下限后，原本为 0.2.0-rc.2 省掉的
-// tool-schedule / tool-plugin-market 两行已补回。快照是刻意的：它把 AGENTS.md §4 的
-// 「与目标版本内置 standard 逐行对一遍」变成机械可检的，而不是等用户发现少了功能。
-// 升级 dsh 后若 standard 增删了行，先确认它是不是 CC 模式该有的能力，再来改这份快照。
+// 行集对齐 dsh 0.3.0-rc.1 的内置 standard（`--dump-config` 里 preset-standard 的 plugins）。
+// 0.26.0 抬下限时补回了 tool-schedule / tool-plugin-market；0.38.1 抬到 0.3.0-rc.1 后发现
+// standard 新增 `tool-cordis` / `tool-document`，**有意不补**（CC 模式用不到，且工具 schema 是
+// 每轮成本 —— 理由写在 presets/cc.patch.yml 的「行差」注释里）。
+// 快照是刻意的：它把 AGENTS.md §4 的「与目标版本内置 standard 逐行对一遍」变成机械可检的，
+// 而不是等用户发现少了功能。升级 dsh 后若 standard 增删了行，先确认它是不是 CC 模式该有的能力，
+// 再来改这份快照。
 {
   const EXPECTED_ROWS = [
     'persona', 'agent-instructions', 'time-context', 'tool-bash', 'tool-pwsh', 'tool-fs', 'tool-fs-search', 'tool-jobs',
@@ -132,8 +135,9 @@ const blockOf = (id) => {
       && /name:\s*'@deepseek-ai\/dsh-plugin-market\/tools'/.test(market)
       && /disabled:\s*true/.test(market),
     (market.split('\n')[1] || 'missing').trim());
-  check('差异原因写在预设文件注释里（行差只剩 persona / plugin-manager / cc-agent）',
-    patchText.includes('0.2.2-rc.1') && patchText.includes('tool-schedule') && patchText.includes('有意差异'), '');
+  check('差异原因写在预设文件注释里（行差只剩 persona / plugin-manager / cc-agent / cordis / document）',
+    patchText.includes('0.3.0-rc.1') && patchText.includes('tool-cordis')
+      && patchText.includes('tool-document') && patchText.includes('有意差异'), '');
 }
 
 // —— 4) prompt 变量白名单：dsh 0.2.2-rc.1 只注册 provider / model ——
@@ -226,7 +230,11 @@ const blockOf = (id) => {
   // 「没实测过 / 已弃用、但 README 需要如实点名」的版本：只进白名单，不进 dshReleases。
   // 0.26.0 把下限抬到 0.2.2-rc.1 后，0.2.0 / 0.2.1 整条线从矩阵移除；README 仍要写明
   // 「不再支持」，所以这些 token 必须留在白名单里，否则会被下面版本守卫判成写坏的 0.4.x 那类。
-  const unverified = ['0.2.0', '0.2.1', '0.2.0-rc.1', '0.2.0-rc.2', '0.2.1-alpha.1', '0.2.1-rc.2', '0.2.1-rc.3', '0.2.1-rc.4', '0.2.1-rc.5'];
+  // 0.38.1 又把下限抬到 0.3.0-rc.1：0.2.2 / 0.2.3 整条线也不再支持，但 README 仍要如实点名
+  // 「已弃用」，所以这些 token 同样留在白名单里。
+  const unverified = ['0.2.0', '0.2.1',
+    '0.2.0-rc.1', '0.2.0-rc.2', '0.2.1-alpha.1', '0.2.1-rc.2', '0.2.1-rc.3', '0.2.1-rc.4', '0.2.1-rc.5',
+    '0.2.2-rc.1', '0.2.2-rc.2', '0.2.2-rc.3', '0.2.3-alpha.2', '0.2.3-alpha.3', '0.2.3-alpha.4'];
   const allowedVersions = new Set([...declaredDsh, ...rangeDsh, ...majorPrefixes, ...unverified, ...pluginVersions]);
 
   const VERSION = /\b\d+\.\d+\.\d+(?:-[A-Za-z]+\.\d+)?\b/g;
@@ -292,8 +300,8 @@ const blockOf = (id) => {
     Object.values(releases).includes('compatible'), JSON.stringify(releases));
   check('声明 DSH 兼容范围（范围只显示「待验证」，不替代逐版本证据）',
     typeof compat.dsh === 'string' && compat.dsh.trim() !== '', String(compat.dsh));
-  check('兼容下限已是 0.2.2-rc.1（0.26.0 起不再支持 0.2.0 / 0.2.1 整条线）',
-    String(compat.dsh) === '>=0.2.2-rc.1' && !releaseKeys.some((k) => /^0\.2\.[01](?:-|\.|$)/.test(k)), String(compat.dsh));
+  check('兼容下限已是 0.3.0-rc.1（0.38.1 起不再支持 0.2.x 整条线）',
+    String(compat.dsh) === '>=0.3.0-rc.1' && !releaseKeys.some((k) => /^0\.2\./.test(k)), String(compat.dsh));
   const runtimeDeps = Object.keys({ ...(pkg.dependencies || {}), ...(pkg.optionalDependencies || {}) });
   check('没有运行/可选依赖（STORE allowRuntimeDependencies=false）', runtimeDeps.length === 0, runtimeDeps.join(', '));
   check('没有 preinstall/install/postinstall/prepare 生命周期脚本（STORE allowLifecycleScripts=false）',

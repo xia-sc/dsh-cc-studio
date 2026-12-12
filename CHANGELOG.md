@@ -4,6 +4,38 @@
 
 格式：最新版本按「新增 / 修复」写；更早的小节按现象 → 根因 → 修法 → 生效方式。
 
+## 0.38.1
+
+**适配 dsh `0.3.0-rc.1`：兼容下限抬到 `0.3.0-rc.1`**
+
+### 修复
+
+- **插件在 dsh 0.3.0-rc.1 上被整块拒载**。现象：启动日志一行 `dsh: skipping profile bundle "@xia-sc/dsh-cc-studio": ... is incompatible with dsh 0.3.0-rc.1: requirements {"engines.dsh":"^0.2.2-rc.1"}`，然后插件「消失」——胶囊、工坊、`CC 模式`预设一起不见，但插件管理器里仍显示已安装、`enabled: true`（那是保存的选择，不是兼容结论）。
+  根因：`^0.2.2-rc.1` 的 semver 上限是 `<0.3.0`，0.3.0-rc.1 落在范围外；`engines.dsh` 是运行时唯一生效的兼容字段（`evaluatePluginCompatibility()` 只读它），所以它在组合阶段就被跳过，一轮代码都没执行。
+  修法：`engines.dsh` → `^0.3.0-rc.1`，`dsh.compatibility.dsh` → `>=0.3.0-rc.1`（两处下界必须锚定同一个版本），`dsh.compatibility.dshReleases` 只留实测过的 `0.3.0-rc.1`；0.2.x 整条线不再支持，README 里如实写成「已弃用」。
+
+### 为什么是「抬下限」而不是把范围放宽成 `>=0.2.2-rc.1 <0.4.0`
+
+按 `dsh docs/upgrade-guide/` 从上次实测的 `0.2.3-alpha.4` 读到 `0.3.0-rc.1`（含未发布的 `v0.3.0-alpha.1` 段），23 条破坏性条目逐条与插件表面（包名与子入口、`ctx.get` 的三个服务、`connection.fetch` 注册、三个客户端挂载点、预设行集）求交集，**0 命中**。也就是说插件在 0.3.0 上本来就能跑，卡住的只是声明 —— 但「本来能跑」是审计结论，不是可以继续声称支持 0.2.x 的理由：0.2.3-alpha.4 之后的 `ctx.agents` 注册表语义、`sessionData` 状态迁移、投影缓存门面都已经变过，继续把下界留在 0.2.2 等于对未审计的版本发兼容声明。所以下界跟着实测版本一起抬，矩阵只留真正跑过的版本。
+
+顺带核到的两处（不是破坏性条目，属于「要确认还在」）：`ctx.agents.currentInitiator()` / `agents.get(sessionId)` 与 `agentPresets.composedPreset(ctx)` 在 0.3.0-rc.1 里都还在（`agent-creation-registry` 只把 `createAgent` / `resume` / `createFromData` 挪去 `ctx.agents`，本插件不创建 Agent）；`sessionController.prompt(request, signal)` 签名未变，`cc_promptSession` 不用改。
+
+还有一处**必须**核、而且核的方式只能看源码：`systemPrompt` 的 prompt 变量注册表。预设里出现未注册的变量会让 `dsh-system-prompt` 在第一次模型请求前严格插值抛错（`unknown prompt variable`），症状是「预设挂载正常、每轮都失败」—— `--dump-config` 与 broken 诊断都看不出来。0.3.0-rc.1 的 `@deepseek-ai/dsh-agent-loop` 仍只注册 `provider` / `model` 两个，与 `tests/preset-install.test.mjs` 第 4 节的白名单一致。
+
+### 预设：与 0.3.0-rc.1 的内置 `standard` 逐行对过
+
+`--dump-config` 抽出的 `preset-standard` 行集与 `presets/cc.patch.yml` 对比：0.3.0 的 `standard` 新增 `tool-cordis`（Cordis 运行时 API 检查）与 `tool-document`（Office 文档工具），**有意不补** —— CC 模式做角色卡创作，两者都用不到，而工具 schema 是**每轮**上下文成本。它们是能力差异、**不是** broken（包都在安装树里，缺了只少能力），理由已写进 `presets/cc.patch.yml` 的「行差」注释。有意差异因此从三处变五处。
+
+### 验证
+
+- `npm test` 全绿（含 `tests/preset-install.test.mjs` 的行集快照、两处下界锚定、README 版本守卫）。
+- L2：`npm run fixture:dump` 在 0.3.0-rc.1 上组合成功，顶层 23 行 + 组内 9 行**与 `0.2.3-alpha.4` 的旧快照逐行一致**（只有 `dshVersion` / `generatedAt` 变）—— 预设没有因为版本变化少组合任何一行。
+- L3：`npm run e2e` 真机 smoke 41 项 **0 失败**（宿主 active、`/api/cc-studio` 线协议、客户端 bundle 外壳与批次 rev、草稿/库/导入导出/日志/ST 正则全链路）。
+
+### 生效方式
+
+重启 dsh（插件在组合阶段加载，改 `package.json` 后必须重启，刷新页面不生效）。
+
 ## 0.38.0
 
 **更新已存在的卡：多张同名不再猜，覆盖前给出旧卡快照**（ROADMAP #2）
