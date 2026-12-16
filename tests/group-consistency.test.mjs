@@ -14,7 +14,7 @@
  * 本文件钉住：正例各一条、反例各一条（不该报的绝不报）、无 scope 时整类跳过、端到端 byCheck。
  *
  * 运行：node tests/group-consistency.test.mjs   （全绿退出码 0）
- * 隔离：DSH_HOME / HOME / USERPROFILE 全部指向临时目录，跑完删除（见 AGENTS.md §2.6）
+ * 隔离：DSH_HOME / HOME / USERPROFILE 全部指向临时目录，跑完删除（见 AGENTS.md §2）
  */
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';

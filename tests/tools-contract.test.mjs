@@ -18,7 +18,7 @@
  *   （否则用户载入别的卡会覆盖 LLM 还没保存的内容；TTL 兜底防崩溃后永久锁死）。
  *
  * 运行：node tests/tools-contract.test.mjs   （全绿退出码 0）
- * 隔离：DSH_HOME / HOME / USERPROFILE 全部指向临时目录，跑完删除（见 AGENTS.md §2.6）
+ * 隔离：DSH_HOME / HOME / USERPROFILE 全部指向临时目录，跑完删除（见 AGENTS.md §2）
  */
 import { mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';

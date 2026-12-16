@@ -4,6 +4,8 @@
  * 现象（用户截图）：左栏「⋯」菜单里的「另存为新 / 重命名 / ＋ 组」三项已经没用；
  *   重命名与新建分组应该放到顶部动作栏（校验 / 导出 / 保存 / 分组 / 删除 / 清空那一行），
  *   点击弹输入框完成；「另存为新」整条删除。
+ * 0.39.1：分组新建统一走左栏「分组管理」弹层（见 tests/group-admin.test.mjs），
+ *   动作栏的「＋ 组」与其输入弹框已删除；本文件改钉「动作栏不再有它」与源码守卫。
  *
  * 本文件把 lib/client.js 装进假 React harness，直接断言渲染出来的按钮、弹框与 RPC 调用。
  *
@@ -98,9 +100,9 @@ check('① 左栏「⋯」菜单只剩「导入」一项（另存为新 / 重命
   menuButtons.length === 1 && menuButtons[0].children[0] === 'workshop.library.import',
   'items=' + menuButtons.map((b) => b.children[0]).join(','));
 
-// —— ② 顶部动作栏出现「重命名」「＋ 组」 ——
-check('② 顶部动作栏渲染出「重命名」与「＋ 组」两个按钮',
-  byLabel(tree, 'workshop.library.rename').length === 1 && byLabel(tree, 'workshop.group.new').length === 1,
+// —— ② 顶部动作栏保留「重命名」，不再有「＋ 组」 ——
+check('② 顶部动作栏保留「重命名」，不再渲染「＋ 组」（新建分组只在左栏分组管理弹层）',
+  byLabel(tree, 'workshop.library.rename').length === 1 && byLabel(tree, 'workshop.group.new').length === 0,
   'rename=' + byLabel(tree, 'workshop.library.rename').length + ' group=' + byLabel(tree, 'workshop.group.new').length);
 
 // —— ③ 没载入库卡时「重命名」禁用 ——
@@ -160,29 +162,22 @@ check('⑦ 点「取消」关闭弹框且不发 RPC',
   calls.length === beforeCancel && flatten(tree).filter((n) => n.type === 'input').length === inputEls.length - 1,
   'newCalls=' + (calls.length - beforeCancel));
 
-// —— ⑧ 「＋ 组」→ 弹框 → 输入 → 完成 → cc_createGroup ——
-byLabel(tree, 'workshop.group.new')[0].props.onClick({});
-tree = redraw();
-const groupInput = flatten(tree).filter((n) => n.type === 'input').slice(-1)[0];
-check('⑧ 点「＋ 组」弹出输入框，标题写明「新建分组」，初始为空',
-  !!groupInput && groupInput.props.value === ''
-  && flatten(tree).some((n) => n.type === 'strong' && n.children && n.children[0] === 'workshop.group.newTitle'),
-  groupInput ? String(groupInput.props.value) : 'missing');
-groupInput.props.onChange({ target: { value: '仙侠组' } });
-tree = redraw();
-const groupDone = byLabel(tree, 'action.done')[0];
-groupDone.props.onClick({});
-await tick(); await tick();
-const groupCall = calls.find((c) => c.endpoint === 'cc_createGroup');
-check('⑧b 点「完成」发出 cc_createGroup，payload 是新分组名',
-  !!groupCall && groupCall.payload.args.name === '仙侠组',
-  groupCall ? JSON.stringify(groupCall.payload.args) : 'no call');
+// —— ⑧ 「＋ 组」按钮 / 输入弹框 / 词条全部删除，新建分组只有分组管理弹层一条路 ——
+check('⑧ 动作栏不再有「＋ 组」，新建分组的按钮 / 弹框 / 状态与词条都已删除',
+  byLabel(tree, 'workshop.group.new').length === 0
+  && src.indexOf('newGroupDraft') < 0 && src.indexOf('setNewGroupDraft') < 0
+  && src.indexOf('workshop.group.new"') < 0 && src.indexOf('workshop.group.newTitle') < 0
+  && src.indexOf('workshop.group.prompt') < 0, '');
+check('⑧b 新建分组只剩分组管理弹层这一条路径（store.createGroup 仍被弹层调用，且不再依赖 keepCurrent 选项）',
+  src.indexOf('store.createGroup(name)') > 0
+  && src.indexOf('keepCurrent') < 0
+  && src.indexOf('cc_createGroup') > 0, '');
 
 // —— ⑨ 源码守卫：另存为新的旁路与旧内联输入都不许回来 ——
 check('⑨ 「另存为新」的 store 方法 / 词条 / 菜单项都已删除（不再有两套保存行为）',
   src.indexOf('store.saveAsNewToLibrary') < 0 && src.indexOf('saveAsNewToLibrary:saveAsNewToLibrary') < 0
   && src.indexOf('workshop.library.saveAs') < 0 && src.indexOf('store.savedAsNew') < 0, '');
-check('⑨b 分组名的内联输入（groupDraft）已删除，重命名/建组统一走弹框',
+check('⑨b 分组名的内联输入（groupDraft）与新建分组弹框（newGroupDraft）已删除；重命名走 inputDialog，新建走分组管理弹层',
   src.indexOf('groupDraft') < 0 && src.indexOf('function inputDialog(') > 0 && src.indexOf('window.prompt(') < 0, '');
 check('⑨c 删掉分组折叠视图后，关系章节有自己的分组选择器（openRelationsFor 仍可达）',
   src.indexOf('store.openRelationsFor(v)') > 0, '');

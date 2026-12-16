@@ -118,7 +118,7 @@
 - `scripts/lib/dsh.mjs` 的测试实例默认开上（本来就安全，开了更干净，也顺带覆盖这个开关）。
 - 钉住：`tests/data-root.test.mjs` ⑥a–⑥d —— 默认两半都两个根 / 开关命中两半都单根 / 库与分组同样收成单根 / 关掉后恢复。
 
-**仍需注意（流程，不是代码）**：用 `dsh_web_isolated_login` 这种只改 `DSH_HOME` 的隔离时，启动前手动设 `CC_NO_LEGACY_ROOTS=1`；否则**不要在里面做删除操作**。已写进 `AGENTS.md` §6 与 `COMPAT-AUDIT.md` 踩坑 ②。
+**仍需注意（流程，不是代码）**：用 `dsh_web_isolated_login` 这种只改 `DSH_HOME` 的隔离时，启动前手动设 `CC_NO_LEGACY_ROOTS=1`；否则**不要在里面做删除操作**。已写进 `AGENT-NOTES.md` §K 与 `COMPAT-AUDIT.md` 踩坑 ②。
 
 
 ---

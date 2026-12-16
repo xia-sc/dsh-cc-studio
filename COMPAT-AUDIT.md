@@ -1,6 +1,6 @@
 # 兼容性审计记录
 
-每次 dsh 升级审计的**过程性记录**：结论和兼容矩阵放 `AGENTS.md` §4 与 `package.json`，这里只放「怎么把审计跑起来」、踩过的坑和可复现的命令骨架。
+每次 dsh 升级审计的**过程性记录**：结论和兼容矩阵放 `AGENT-NOTES.md` §J 与 `package.json`，这里只放「怎么把审计跑起来」、踩过的坑和可复现的命令骨架。
 
 写法约定：坑 → 现象 → 根因 → 做法。只记会重复踩的，不记一次性路径。
 
@@ -221,7 +221,7 @@ node scripts/e2e-smoke.mjs
 | `tool-subagent-control.interrupt: false` | rc.2 起才有的配置；rc.1 上不认。 |
 | `skill-filesystem.customSkillDirs` | 表达式依赖 loader 注入的 `baseUrl`（rc.3 才提供）；rc.1 上求值失败，整份预设 broken。 |
 
-结论写进 `AGENTS.md` §4 与 CHANGELOG，避免下次升级把它们当成「漏抄」补上。
+结论写进 `AGENT-NOTES.md` §J 与 CHANGELOG，避免下次升级把它们当成「漏抄」补上。
 
 ### 踩坑
 
@@ -381,9 +381,9 @@ node scripts/dump-config.mjs
 2. `dsh <profile> --dump-config` 确认组合（不 mount）。
 3. 对目标版本的 `@deepseek-ai/dsh-web-app/presets/standard.patch.yml` 与 `presets/cc.patch.yml` 逐行对。
 4. 核对契约面：`connection.requestRejection`、`webServer.register({kind:"prefix"})`、`agents.currentInitiator/get`、`agentPresets.composedPreset`、三个 Client slot、`locale.register/bind`、RPC 信封。
-5. 隔离实测：`npm run fixture:dump`（组合快照）→ `npm run e2e`（起 web、token 换 cookie、RPC / 写草稿 / 导出）→ DOM 三挂载点按 `AGENTS.md` §6 的 Playwright MCP 步骤看一遍。
+5. 隔离实测：`npm run fixture:dump`（组合快照）→ `npm run e2e`（起 web、token 换 cookie、RPC / 写草稿 / 导出）→ DOM 三挂载点按 `AGENT-NOTES.md` §K 的 Playwright MCP 步骤看一遍。
 6. `npm test` 全绿。
-7. 更新 `package.json` 的 `dshReleases`、`README.md` / `README_EN.md` 矩阵、`AGENTS.md` §4、`CHANGELOG.md` 顶部小节。
+7. 更新 `package.json` 的 `dshReleases`、`README.md` / `README_EN.md` 矩阵、`AGENT-NOTES.md` §J、`CHANGELOG.md` 顶部小节。
 
 ---
 

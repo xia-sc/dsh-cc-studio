@@ -9,7 +9,7 @@
  * 失败不阻塞校验结果；`autoSave:false` 可明确关闭。
  *
  * 运行：node tests/validate-autosave.test.mjs   （全绿退出码 0）
- * 隔离：DSH_HOME / HOME / USERPROFILE 三个一起指向临时目录（见 AGENTS.md §2.6）。
+ * 隔离：DSH_HOME / HOME / USERPROFILE 三个一起指向临时目录（见 AGENTS.md §2）。
  */
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';

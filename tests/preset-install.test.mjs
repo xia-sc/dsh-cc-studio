@@ -102,7 +102,7 @@ const blockOf = (id) => {
 // 0.26.0 抬下限时补回了 tool-schedule / tool-plugin-market；0.38.1 抬到 0.3.0-rc.1 后发现
 // standard 新增 `tool-cordis` / `tool-document`，**有意不补**（CC 模式用不到，且工具 schema 是
 // 每轮成本 —— 理由写在 presets/cc.patch.yml 的「行差」注释里）。
-// 快照是刻意的：它把 AGENTS.md §4 的「与目标版本内置 standard 逐行对一遍」变成机械可检的，
+// 快照是刻意的：它把 AGENT-NOTES.md §J 的「与目标版本内置 standard 逐行对一遍」变成机械可检的，
 // 而不是等用户发现少了功能。升级 dsh 后若 standard 增删了行，先确认它是不是 CC 模式该有的能力，
 // 再来改这份快照。
 {

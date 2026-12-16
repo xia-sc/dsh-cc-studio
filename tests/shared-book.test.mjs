@@ -14,7 +14,7 @@
  *   · 两半（lib/index.js / lib/agent.js）纯函数输出一致、落盘根一致
  *
  * 运行：node tests/shared-book.test.mjs   （全绿退出码 0）
- * 隔离：DSH_HOME / HOME / USERPROFILE 全部指向临时目录，跑完删除（见 AGENTS.md §2.6）
+ * 隔离：DSH_HOME / HOME / USERPROFILE 全部指向临时目录，跑完删除（见 AGENTS.md §2）
  */
 import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

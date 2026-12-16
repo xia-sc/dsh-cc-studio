@@ -18,7 +18,7 @@
  */
 import { check, finish, readRepo } from './harness.mjs';
 
-const DOCS = ['CHANGELOG.md', 'README.md', 'README_EN.md', 'ROADMAP.md', 'COMPAT-AUDIT.md', 'AGENTS.md'];
+const DOCS = ['CHANGELOG.md', 'README.md', 'README_EN.md', 'ROADMAP.md', 'COMPAT-AUDIT.md', 'AGENTS.md', 'AGENT-NOTES.md'];
 
 const RULES = [
   { name: '具体角色 PNG 文件名（应写成 <角色名>.png）', re: /data\/default-user\/characters\/(?!<)[^\s`"'）)]+\.png/g },

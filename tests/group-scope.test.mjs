@@ -14,7 +14,7 @@
  *   · groupScope 是纯读：跑完三个落盘根一个字节都不变
  *
  * 运行：node tests/group-scope.test.mjs   （全绿退出码 0）
- * 隔离：DSH_HOME / HOME / USERPROFILE 全部指向临时目录，跑完删除（见 AGENTS.md §2.6）
+ * 隔离：DSH_HOME / HOME / USERPROFILE 全部指向临时目录，跑完删除（见 AGENTS.md §2）
  */
 import { mkdtempSync, rmSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

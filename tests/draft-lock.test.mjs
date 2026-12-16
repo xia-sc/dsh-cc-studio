@@ -8,7 +8,7 @@
  *   ③ 宿主侧看到 active 锁就只读/预览、LLM 调 cc_release_draft 交还（宿主/客户端的测试在各自文件）。
  *
  * 运行：node tests/draft-lock.test.mjs   （全绿退出码 0）
- * 隔离：DSH_HOME / HOME / USERPROFILE 全部指向临时目录，跑完删除（见 AGENTS.md §2.6）
+ * 隔离：DSH_HOME / HOME / USERPROFILE 全部指向临时目录，跑完删除（见 AGENTS.md §2）
  */
 import { mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
