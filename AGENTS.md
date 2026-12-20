@@ -25,9 +25,9 @@
 
 **RPC 走官方共享通道**：`ctx.connection.fetch.register({ path:"/api/cc-studio", methods:["POST"], requestBody:"buffered", fetch })`；线协议信封 `{type:"client-request", rpcId, method, payload}` / `{type:"server-response", rpcId, result}`。围栏、cookie 认证、body 上限全由 Connection 托管 —— **别自己重写**，也别用 `connection.rpc.handle()` 或自建 `webServer.register({kind:"prefix"})`。
 
-**预设只有一层声明**：`presets/cc.patch.yml`，`apply()` 零写盘，不往用户目录写预设文件。与目标 dsh 内置 `standard` 有**有意差异五处**（persona 文本 / `tool-plugin-manager` 固定 disabled / 末尾 `cc-agent` / 缺 `tool-cordis` / 缺 `tool-document`），写在文件注释里。persona 上限 1900 字符（它是每轮成本，别再抄工具清单；写卡前置确认门禁不可删）。
+**预设只有一层声明**：`presets/cc.patch.yml`，`apply()` 零写盘，不往用户目录写预设文件。与目标 dsh 内置 `standard` 有**有意差异五处**（persona 文本 / `tool-plugin-manager` 固定 disabled / 末尾 `cc-agent` / 缺 `tool-cordis` / 缺 `tool-document`），写在文件注释里。persona 上限 2160 字符（它是每轮成本，别再抄工具清单；写卡前置确认门禁不可删）。
 
-**写卡前置确认门禁（0.41.0）**：写卡前先逐项核对用户需求中的姓名、性别等基础信息；缺任一项就逐条列出并等回复，回复前不写卡、不调写工具、不自行设定/填写、不输出草稿。只有用户明确说“自由发挥/由你设定”某项才可代设（按项生效，“随便/跳过”不算授权）；写明内容原样使用，未提及的其他设定不得补写。persona 最前、第 1/2/3/4/5 步工具 description、`workflow.next` 三处必须一致，旧“随便/跳过也要推断补全”不得回流；测试 `confirmation-gate` / `persona-budget`。它是提示词门禁，不是 RPC 硬拦截。
+**写卡前置确认门禁（0.41.0，0.41.1 起逐项询问）**：写卡前先逐项核对用户需求中的姓名、性别等基础信息；缺任一项就停下，用 DSH 当前提供的 `ask_user_question`（预设已有的 `tool-ask-user` 行，阻塞式；0.3.0-rc.4 核对）**一次只问一项**（一次调用只放 1 个问题），答完一项再问下一项；每题先给模型的具体建议选项（首项推荐并标 `(Recommended)`），也接受卡片自由输入（`selected`/`custom` 都算回答）。不要把缺失清单倒成一大段或堆在正文里；全部确认前不写卡、不调写工具、不自行设定/填写、不输出草稿；选项只是待确认建议，未回答前不写入或当默认值；跳过/取消不算回答或授权。只有用户明确说“自由发挥/由你设定”某项才可代设（按项生效，“随便/跳过”不算授权）；写明内容原样使用，未提及的其他设定不得补写。persona 最前、第 1/2/3/4/5 步工具 description、`workflow.next` 三处必须一致，旧“随便/跳过也要推断补全”与清单式措辞不得回流；测试 `confirmation-gate` / `persona-budget`。它是提示词门禁，不是 RPC 硬拦截。
 
 **落盘根只有一套**：`dataRoots(sub)` → `[主根, 旧根]`，写只写主根、读依次回退；`cc-drafts/` `cc-library/` `cc-groups/` `cc-books/` 全走它，两半同构（`dataRoots` / `safeDraftFile` 必须算出同一路径）。`CC_NO_LEGACY_ROOTS=1` 时只返回主根 —— **隔离实测必设**。测试隔离要同时改 `DSH_HOME` + `HOME` + `USERPROFILE`。
 
