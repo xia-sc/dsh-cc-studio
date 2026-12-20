@@ -59,7 +59,11 @@ const count = (needle) => persona.split(needle).length - 1;
 // 写法 / canon 长度上限 / ST 的 Main-Jailbreak 映射都搬进了各自的工具 description ——
 // 那些只在调用时才进上下文，而 persona 是每一轮都付。上限跟着收紧到 1550（+6% 余量），
 // 别再涨回去；真要涨，先在 CHANGELOG 写清为什么。
-const PERSONA_MAX_CHARS = 1550;
+// 0.41.0：新增「写卡前置确认」每轮常驻门禁（姓名/性别等基础信息缺失先问、按项授权、
+// 未提及不补写）。旧规则里“用户说‘随便/跳过’也要合理推断补全”与门禁直接冲突，必须删除。
+// 安全门禁不能只在工具调用时才出现，压缩辅助工具段后 persona 为 1851 字符，上限抬到 1900
+//（余量 49 字符）；新增的必留锚点见下。再涨须先说明为什么。
+const PERSONA_MAX_CHARS = 1900;
 check(`persona 字符数 ≤ ${PERSONA_MAX_CHARS}（当前 ${persona.length}）`,
   persona.length > 0 && persona.length <= PERSONA_MAX_CHARS, `${persona.length} 字符`);
 
@@ -86,6 +90,14 @@ const ANCHORS = [
   ['canonDigest', '写前先对账（先看再写）'],
   ['first_mes 的 [时间：', '时间锚定三件套含 first_mes 时间戳'],
   ['workflow.next', '只认工具返回的 workflow.next'],
+  ['写卡前置确认', '每轮生效的写卡前置确认门禁'],
+  ['逐条列出缺什么', '缺失的基础信息逐条列出询问'],
+  ['只输出询问', '等待回答时只输出询问，不输出草稿'],
+  ['授权按项生效', '自由发挥授权按项生效'],
+  ['不算授权', '“随便/跳过”不等于授权'],
+  ['照原样使用', '用户写明的内容原样使用'],
+  ['同样不得补写', '未提及的其他角色设定不得补写'],
+  ['不是编造许可', '达标要求不得绕过前置确认'],
 ];
 for (const [needle, why] of ANCHORS) {
   check(`必留锚点：${why}`, persona.includes(needle), needle);
@@ -100,5 +112,8 @@ check('六步工作流按 1)…6) 顺序出现',
 check('第 2 步要求先问起始时间再照抄时间模板',
   persona.includes('先问故事起始时间') && persona.includes('照抄工具参数说明里的 system_prompt'), '');
 check('第 6 步包含 cc_release_draft 引导', /6\) cc_validate[^\n]*cc_release_draft/.test(persona), '');
+
+// —— ⑤ 旧冲突规则必须消失（2026-12 前置确认门禁）——
+check('旧的“随便/跳过也要合理推断补全”已移除', !persona.includes('合理推断补全') && !persona.includes('也要合理推断'), '');
 
 finish();

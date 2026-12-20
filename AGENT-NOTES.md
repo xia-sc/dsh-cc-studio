@@ -78,6 +78,7 @@ tests/fixtures/      L2 组合快照（由 npm run fixture:dump 生成）
 - 世界书完成态 = ≥5 条且至少 1 条共创（`cc_auto` 条目不算）。
 - 写类返回必须带 `cardName` / `cardId` / `draftStatus.sessionKey`；`rev` 在草稿文件里（跨进程唯一真相），盘上 rev 变化要 `revDrift` 重载，`expectedRev` 不符直接拒绝；空改动不落盘、不涨 rev。
 - 返回前统一 `sanitizeJson()`（任何嵌套 `undefined` / `NaN` / `-0` 会让整次调用失败）；`changed` 用 `assignIfChanged()`。
+- **写卡前置确认门禁（0.41.0）**：persona 最前（最高优先级）+ `cc_get_card` / `cc_patch_character` / `cc_patch_world` / `cc_add_lorebook_entries` / `cc_patch_greetings` 的 description + `lib/agent-workflow.js` 的 `workflow.next` 三处一致，别只改一处。规则：写卡前逐项核对用户需求里的姓名、性别等基础信息，缺任一项就逐条列出并等回复，回复前不写卡、不调写工具、不自行设定/填写、不输出草稿；只有用户明确说“自由发挥/由你设定”某项才可代设（按项生效，“随便/跳过”不算授权）；写明内容原样使用，未提及的其他设定也不得补写；工具/工作流的“达标/补齐”不得当作编造许可。persona 预算因此 1550 → 1900（当前 1851）；`tests/confirmation-gate.test.mjs` 钉住这些文案与实际 `workflow.next`。这是提示词约束，不是从对话推断授权的硬拦截。
 - `cc_validate` 通过后必须引导 `cc_release_draft`（persona、终态 `next`、首次上锁 warning 三处都要保留）。
 - `cc_validate` 通过（`valid=true`）会**自动落库**（有来源 id 更新原卡、没有就新建；`autoSave:false` 关闭，失败只追加 warning）—— 0.24.3 的用户反馈是「模型忘记保存、切卡就被覆盖」；别改回「只提醒」。返回里的 `savedToLibrary` 是回执。
 - `cc_validate` 的 `canon` 参数（0.19.0）：显式传了就用它（`source:model`，写世界书「设定铁律」条目）；没传且卡里没有就 `deriveCanonDraft` 兜底（`source:derived`，**不**写世界书条目）；两者都会把铁律注入 `depth_prompt` / `post_history_instructions` 并写 `system_prompt` 指引。`cc_get_card({digest:true})` 是核对一致性时的小体积入口（整份 draft 会被 pruner 裁剪）。

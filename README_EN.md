@@ -4,11 +4,11 @@
 
 > From a one-line idea to a `chara_card_v3` you can import into SillyTavern / Risu. Built for "I have the idea, the world is thin".
 
-A DSH (DeepSeek Harness) plugin: a capsule above the composer opens a fullscreen studio where the `CC Mode` preset drives 33 LLM Tools to **ask first, then write**, and finish with `JSON / PNG / CHARX` export — or a **one-click push into a local SillyTavern**.
+A DSH (DeepSeek Harness) plugin: a capsule above the composer opens a fullscreen studio where the `CC Mode` preset drives 33 LLM Tools to **confirm first, then write** (name, gender and other basic facts are checked before writing; missing ones are asked item by item, and a missing item is set only when you explicitly delegate that item) and finish with `JSON / PNG / CHARX` export — or a **one-click push into a local SillyTavern**.
 
 | Item | Value |
 | --- | --- |
-| Package / version | `@xia-sc/dsh-cc-studio` `0.40.0` |
+| Package / version | `@xia-sc/dsh-cc-studio` `0.41.0` |
 | Compatibility | DSH `^0.3.0-rc.1` (`engines.dsh`, incl. Desktop), Node `>=22`, **zero runtime dependencies**; see [Compatibility & permissions](#compatibility--permissions) |
 | Storage | `<DSH_HOME>/cc-library/` (cards), `cc-drafts/` (session drafts + creation lock + backups), `cc-groups/` (relationship groups), `cc-books/` (group shared lorebook); `DSH_HOME` defaults to `~/.dsh` |
 | Docs | This file; read [AGENTS.md](./AGENTS.md) before changing code; history in [CHANGELOG.md](./CHANGELOG.md) |
@@ -53,7 +53,7 @@ dsh plugin --profile web remove @xia-sc/dsh-cc-studio        # uninstall
 
 1. Start a new session and pick **CC Mode** — the capsule appears above the composer.
 2. Describe what you want, e.g. "a pawnshop owner in Rain City with a thin world".
-3. The model follows six steps, asking your preference before writing: `cc_get_card` → `cc_patch_character` → `cc_patch_world` → `cc_add_lorebook_entries` → `cc_patch_greetings` → `cc_validate` → `cc_release_draft` (hand control back).
+3. **Pre-writing confirmation comes first**: the model checks your request for basic facts such as the character's name and gender. If any is missing it stops and lists what is missing, item by item, and waits for your answer; before that it writes no card, calls no write tool and outputs no draft. It sets a missing item only when you explicitly say “free to decide / you set it” for that item (per-item permission; “whatever / skip” is not permission). What you wrote is used verbatim, and other character settings you never mentioned are not filled in. Once confirmed it follows six steps: `cc_get_card` → `cc_patch_character` → `cc_patch_world` → `cc_add_lorebook_entries` → `cc_patch_greetings` → `cc_validate` → `cc_release_draft` (hand control back).
 4. Open the capsule any time to watch progress (read-only while the LLM writes). After validation, refine, `★ Save Current` / `＋ Save as New`, or export.
 5. Into SillyTavern: open the export dialog → **Import into SillyTavern** → Import.
 
@@ -72,7 +72,7 @@ dsh plugin --profile web remove @xia-sc/dsh-cc-studio        # uninstall
 
 ### CC Mode (33 model tools)
 
-Six-step workflow with co-creation rules (every step asks first; a complete lorebook is ≥5 entries with at least one co-created). Each reply carries one `workflow.next` + `workflow.state` + `message`, plus `build`.
+Pre-writing confirmation (**check** whether the name, gender and other basic facts are stated → **ask**: if any is missing, stop, list it item by item and wait; before the reply no card is written, no write tool is called and no draft is output → **user permission**: a missing item may be set only when the user explicitly says “free to decide / you set it” for that item, per item; “whatever / skip” is not permission → **generate**: stated facts are used verbatim, unmentioned other settings are asked first and never filled in) plus a six-step workflow with co-creation rules (each step asks first; a complete lorebook is ≥5 entries with at least one co-created). Each reply carries one `workflow.next` + `workflow.state` + `message`, plus `build`.
 
 | Group | Tools |
 | --- | --- |
@@ -173,6 +173,7 @@ npm test    # all test files, serial; must be green
 
 Full history: [CHANGELOG.md](./CHANGELOG.md) (0.12.0 onwards).
 
+- `0.41.0` **Pre-writing confirmation gate (check → ask → user permission → generate)**: before writing a character card the model checks your request item by item for the name, gender and other basic facts. If any is missing it stops, lists exactly what is missing and waits for your reply; before that it writes no card, calls no write tool, sets nothing by itself and outputs no draft. A missing item may be set only when you explicitly say “free to decide / you set it” for that item (per-item permission; “whatever / skip” is not permission). What you wrote is used verbatim, and other character settings you never mentioned are not filled in. Synced across persona, the step 1–5 write-tool descriptions and `workflow.next`; removed the old “if the user says whatever/skip, infer and fill in” rule; persona budget 1550 → 1900 (currently 1851).
 - `0.39.1` **Removed the “+ Group” button from the top action bar**: creating groups now goes only through the 📁 group manager dialog in the library header (added in 0.39.0); the old input dialog, its state and its copy are gone too. `store.createGroup` no longer switches the current group — creating one keeps whatever group / relations view you were on.
 - `0.39.0` **Group manager**: a new 📁 group-manager icon button sits in the library header next to the title (left of the ⋯ menu; its tooltip explains it) and opens a group manager dialog — create, rename and delete groups all in one place, with each row showing its card count / shared-book entries. Before, groups could only be added from the action bar while rename/delete were buried at the bottom of the Relations section. Delete still asks for confirmation and keeps the old rule: no confirm dialog, no delete. Deleting the current group clears the relations view and shared book; deleting another group leaves what you are viewing intact. Creating a group from the manager does not steal the current group.
 - `0.38.1` **Adapted to dsh `0.3.0-rc.1`**: `engines.dsh` was still `^0.2.2-rc.1` (upper bound `<0.3.0`), so the runtime refused the plugin and skipped the whole bundle at composition time (startup log: `dsh: skipping profile bundle "@xia-sc/dsh-cc-studio"`), taking the capsule, the studio and the `CC Mode` preset with it. The floor is now `^0.3.0-rc.1`. All 23 breaking items between `0.2.3-alpha.4` and `0.3.0-rc.1` were checked against the plugin's surfaces — **zero hits** — and the preset row set was diffed against the `standard` preset of 0.3.0-rc.1 (its new `tool-cordis` / `tool-document` rows are intentionally not added). The 0.2.x line is no longer supported: stay on plugin 0.38.0 if you are on those dsh builds.
