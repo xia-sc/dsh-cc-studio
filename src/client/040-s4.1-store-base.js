@@ -29,14 +29,13 @@
             stOverwriteCard: s.stOverwriteCard===true,
             stUser: typeof s.stUser==="string" ? s.stUser : "",
             // 0.28.0 诊断日志等级（off/error/warn/info/debug）；客户端与宿主同一套值。
-            logLevel: (function(v){ return ["off","error","warn","info","debug"].indexOf(v)>=0 ? v : "info"; })(s.logLevel),
-            // 0.29.0 DeepSeek 专项优化：默认**关**。开着只影响客户端（多一块参数提示 + 一个导出按钮），
-            // 不往卡里写任何字段 —— 所以老设置里没有这个键时必须是 false，不能沿用 `!==false` 的写法。
-            deepseekTuning: s.deepseekTuning===true
+            // 0.42.0：0.29.0 那个「DeepSeek 专项优化」开关随整块功能删除，读设置时不再取它 ——
+            // 老用户 localStorage 里留着的旧键会被自然忽略，不需要迁移，也不会报错。
+            logLevel: (function(v){ return ["off","error","warn","info","debug"].indexOf(v)>=0 ? v : "info"; })(s.logLevel)
           };
         }catch(e){}
         return { poll:true, pollInterval:4, autoValidate:true, autoSaveOnImport:false, draftLock:true,
-          stBaseUrl:"", stAutoProbe:true, stWorldMode:"skip", stOverwriteCard:false, stUser:"", logLevel:"info", deepseekTuning:false };
+          stBaseUrl:"", stAutoProbe:true, stWorldMode:"skip", stOverwriteCard:false, stUser:"", logLevel:"info" };
       }
       var _saved = loadSettings();
       setClientLogLevel(_saved.logLevel);   // 客户端等级与设置项同步（rpc 埋点从第一刻起就按它过滤）
@@ -53,10 +52,7 @@
         stOverwriteCard:_saved.stOverwriteCard,
       stUser:_saved.stUser, stPass:"", stShowAuth:false, stProbe:null, stBusy:null, stResult:null,
       stCandidates:null,
-        stImageB64:null, stImageName:null,
-        // 0.29.0：DeepSeek 专项优化是**客户端设置**（只控制设置面板展示与导出按钮），
-        // 预设半/宿主读不到它 —— 所以它绝不能被当成「模型侧已经生效」的开关。
-        deepseekTuning:_saved.deepseekTuning };
+        stImageB64:null, stImageName:null };
       var listeners=new Set();
       function emit(){ listeners.forEach(function(fn){ try{fn();}catch(e){console.error(e);} }); }
       function getSnapshot(){ return state; }

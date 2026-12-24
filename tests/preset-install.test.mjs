@@ -39,6 +39,10 @@ const blockOf = (id) => {
   return lines.slice(start, end).join('\n');
 };
 
+// 只保留代码行（剥掉 YAML 注释）。预设文件的注释要写清「为什么删」，必然会出现已退役的
+// 包名与旧版本号；对「不许回流」这类守卫扫全文会把说明文档误判成回流。
+const codeOnly = (text) => text.split('\n').filter((l) => !l.trimStart().startsWith('#')).join('\n');
+
 // —— 1) 单载体结构：只有一份 plugins 清单 ——
 {
   check('presets/cc.patch.yml 存在且只有一个 plugins 列表',
@@ -59,8 +63,15 @@ const blockOf = (id) => {
   check('CC 工具行仍挂在本预设下', /- id: cc-agent\s*\n\s*name: '@xia-sc\/dsh-cc-studio\/agent'/.test(patchText), '');
   check('平台条件行仍是未求值的 !!js（disabled 表达式必须留到子行自己求值）',
     (patchText.match(/disabled: !!js /g) || []).length >= 2, '');
-  check('三个 isolate 组都在（planning / compaction / delegation）',
-    ['planMode: true', 'compaction: true', 'workflowEngine: true'].every((k) => patchText.includes(k)), '');
+  // 0.41.2：delegation 组的 `isolate.workflowEngine` 随 workflow 行一起删了 —— 那个组现在
+  // 不再自己提供任何服务（只贡献 subagent 的三个工具行），所以不需要 isolate 领域。
+  // 这几条只扫**代码行**：预设文件的注释里要写清「为什么删」，必然会出现已退役的包名，
+  // 扫全文会把说明文档误判成回流（第 4 节读 prompt 变量时同样先剥注释）。
+  const patchCode = codeOnly(patchText);
+  check('两个 isolate 组都在（planning / compaction）',
+    ['planMode: true', 'compaction: true'].every((k) => patchCode.includes(k)), '');
+  check('不再声明 workflowEngine isolate（0.4.0 已移除 workflow 引擎）',
+    !patchCode.includes('workflowEngine'), '');
 }
 
 // —— 2) 行级契约：与 dsh 内置 standard 的同步不许悄悄回退 ——
@@ -70,8 +81,11 @@ const blockOf = (id) => {
 // `modelSelectionSettings` 漏抄，两者都不报错，只是静默少能力）。这里钉死的是「行必须
 // 存在且名字正确」这类不变量，纯读模板、不依赖本机装了哪个 dsh，所以 CI 上也能跑。
 {
-  const wf = blockOf('workflow-ptc');
-  check('workflow 行仍指向 dsh-workflow-ptc', /name:\s*'@deepseek-ai\/dsh-workflow-ptc'/.test(wf), (wf.split('\n')[1] || 'missing').trim());
+  // 0.41.2：workflow 相关行整批下线。三处一起钉住，免得只删了包名、留下 isolate 或孤立行。
+  check('没有已下线的 workflow-ptc 行（0.4.0-alpha.1 移除了 workflow 引擎）',
+    !codeOnly(patchText).includes('dsh-workflow-ptc'), '');
+  check('没有已下线的 tool-workflow 行（0.4.0-alpha.1 移除了 workflow 工具）',
+    !codeOnly(patchText).includes('dsh-tool-workflow'), '');
   check('没有已下线的 workflow-worker-thread 行（0.3.1 事故回归）', !/name:\s*'@deepseek-ai\/dsh-workflow-worker-thread'/.test(patchText), '');
 
   const spawn = blockOf('tool-subagent');
@@ -98,10 +112,11 @@ const blockOf = (id) => {
 
 // —— 3) 行集快照：漏一行 / 多一行都直接红 ——
 //
-// 行集对齐 dsh 0.3.0-rc.1 的内置 standard（`--dump-config` 里 preset-standard 的 plugins）。
+// 行集对齐 dsh 0.4.0-alpha.1 的内置 standard（`--dump-config` 里 preset-standard 的 plugins）。
 // 0.26.0 抬下限时补回了 tool-schedule / tool-plugin-market；0.38.1 抬到 0.3.0-rc.1 后发现
 // standard 新增 `tool-cordis` / `tool-document`，**有意不补**（CC 模式用不到，且工具 schema 是
 // 每轮成本 —— 理由写在 presets/cc.patch.yml 的「行差」注释里）。
+// 0.41.2 抬到 0.4.0-alpha.1：standard 移除了 workflow-ptc / tool-workflow，本预设同步删除。
 // 快照是刻意的：它把 AGENT-NOTES.md §J 的「与目标版本内置 standard 逐行对一遍」变成机械可检的，
 // 而不是等用户发现少了功能。升级 dsh 后若 standard 增删了行，先确认它是不是 CC 模式该有的能力，
 // 再来改这份快照。
@@ -113,7 +128,6 @@ const blockOf = (id) => {
     'planning', 'plan-mode',
     'compaction', 'compaction-basic', 'command-compact', 'tool-result-pruner',
     'delegation', 'tool-subagent-control', 'tool-subagent', 'tool-subagent-fork',
-    'workflow-ptc', 'tool-workflow',
     'tool-ask-user', 'tool-todo', 'tool-web', 'present', 'tool-plugin-manager', 'tool-plugin-market',
     'cc-agent',
   ];
@@ -136,7 +150,7 @@ const blockOf = (id) => {
       && /disabled:\s*true/.test(market),
     (market.split('\n')[1] || 'missing').trim());
   check('差异原因写在预设文件注释里（行差只剩 persona / plugin-manager / cc-agent / cordis / document）',
-    patchText.includes('0.3.0-rc.1') && patchText.includes('tool-cordis')
+    patchText.includes('0.4.0-alpha.1') && patchText.includes('tool-cordis')
       && patchText.includes('tool-document') && patchText.includes('有意差异'), '');
 }
 
@@ -232,9 +246,13 @@ const blockOf = (id) => {
   // 「不再支持」，所以这些 token 必须留在白名单里，否则会被下面版本守卫判成写坏的 0.4.x 那类。
   // 0.38.1 又把下限抬到 0.3.0-rc.1：0.2.2 / 0.2.3 整条线也不再支持，但 README 仍要如实点名
   // 「已弃用」，所以这些 token 同样留在白名单里。
+  // 0.41.2 抬到 0.4.0-alpha.1：整个 0.3.x 线（rc.1 ~ rc.4）也随即弃用，同样只进白名单 ——
+  // README 要写明「想继续用请留在插件 0.41.1」。`0.3.0` 本身是 0.38.1 那条历史记录里的
+  // 旧上界 `<0.3.0`，属于如实记录的「已弃用范围」，不是写坏的版本号。
   const unverified = ['0.2.0', '0.2.1',
     '0.2.0-rc.1', '0.2.0-rc.2', '0.2.1-alpha.1', '0.2.1-rc.2', '0.2.1-rc.3', '0.2.1-rc.4', '0.2.1-rc.5',
-    '0.2.2-rc.1', '0.2.2-rc.2', '0.2.2-rc.3', '0.2.3-alpha.2', '0.2.3-alpha.3', '0.2.3-alpha.4'];
+    '0.2.2-rc.1', '0.2.2-rc.2', '0.2.2-rc.3', '0.2.3-alpha.2', '0.2.3-alpha.3', '0.2.3-alpha.4',
+    '0.3.0', '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4'];
   const allowedVersions = new Set([...declaredDsh, ...rangeDsh, ...majorPrefixes, ...unverified, ...pluginVersions]);
 
   const VERSION = /\b\d+\.\d+\.\d+(?:-[A-Za-z]+\.\d+)?\b/g;
@@ -300,8 +318,12 @@ const blockOf = (id) => {
     Object.values(releases).includes('compatible'), JSON.stringify(releases));
   check('声明 DSH 兼容范围（范围只显示「待验证」，不替代逐版本证据）',
     typeof compat.dsh === 'string' && compat.dsh.trim() !== '', String(compat.dsh));
-  check('兼容下限已是 0.3.0-rc.1（0.38.1 起不再支持 0.2.x 整条线）',
-    String(compat.dsh) === '>=0.3.0-rc.1' && !releaseKeys.some((k) => /^0\.2\./.test(k)), String(compat.dsh));
+  // 0.41.2 抬到 0.4.0-alpha.1：上界必须显式写成 <0.5.0-0。理由：`^0.4.0-alpha.1` 对
+  // 预发布段的上界是 `<0.5.0-0`，但 0.x 的 `^` 语义容易被误读成「0.4.x 就行」；
+  // 显式上界让「下一个破坏性发布要重新审计」这件事写在声明里，而不是靠 caret 记忆。
+  check('兼容下限已是 0.4.0-alpha.1 且上界显式为 <0.5.0-0（0.41.2 起不再支持 0.3.x 整条线）',
+    String(compat.dsh) === '>=0.4.0-alpha.1 <0.5.0-0'
+      && !releaseKeys.some((k) => /^0\.(2|3)\./.test(k)), String(compat.dsh));
   const runtimeDeps = Object.keys({ ...(pkg.dependencies || {}), ...(pkg.optionalDependencies || {}) });
   check('没有运行/可选依赖（STORE allowRuntimeDependencies=false）', runtimeDeps.length === 0, runtimeDeps.join(', '));
   check('没有 preinstall/install/postinstall/prepare 生命周期脚本（STORE allowLifecycleScripts=false）',

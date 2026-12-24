@@ -9,7 +9,6 @@
  *   · 分组 rev 的 CAS（检查与写入必须基于同一次读盘）
  *   · cc_patchDraft 的类型守卫（对象不再变成 "[object Object]"）
  *   · PNG 块长度非法时报「结构损坏」而不是「不是 CCv3 PNG」
- *   · yubagu 一段里多处比较句都计入
  *   · 客户端折叠面板惰性 body、visibilitychange 清理、中文 lore 计数
  *
  * 运行：node tests/audit-p23.test.mjs   （全绿退出码 0）
@@ -26,7 +25,6 @@ process.env.USERPROFILE = tmpHome;
 const host = await import('../lib/index.js');
 const agent = await import('../lib/agent.js');
 const core = await import('../lib/compat/core.js');
-const yubagu = await import('../lib/yubagu.js');
 
 import { check, finish, readRepo, readAgentSource, readHostSource} from './harness.mjs';
 
@@ -278,17 +276,6 @@ const failCode = (r) => (r && r.error && r.error.details && r.error.details.code
   let err2 = '';
   try { core.extractCardFromPngBytes(Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])); } catch (e) { err2 = e.message; }
   check('⑧b 对照：没有卡片块的正常 PNG 仍报「未找到 ccv3/chara 块」', err2.indexOf('未找到') >= 0, err2);
-}
-
-// ————————————————————————————————————————————————————————————
-// 8) yubagu：一段里多处比较句都计入
-// —————————————————————————————————————————————  70 ———————
-{
-  const card = { data: { first_mes: '他声音比刚才沉了。另一句里，语气比先前稳了。' } };
-  const r = yubagu.auditYubaguCard(card);
-  check('⑨ 一段里两处比较句 → count 至少 2（以前只算第一个）', r.count >= 2, JSON.stringify({ count: r.count, phrases: r.hits.map(h => h.phrases) }));
-  const clean = yubagu.auditYubaguCard({ data: { first_mes: '他起身，把窗关上了。' } });
-  check('⑨b 干净文本照常不报', clean.count === 0, String(clean.count));
 }
 
 // ————————————————————————————————————————————————————————————

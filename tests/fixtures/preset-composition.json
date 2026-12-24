@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-12",
-  "dshVersion": "0.3.0-rc.1",
+  "generatedAt": "2026-12-24",
+  "dshVersion": "0.4.0-alpha.1",
   "source": "dsh <profile> --dump-config（隔离 DSH_HOME，bundles = dsh-base + dsh-web-app + @xia-sc/dsh-cc-studio）",
   "topRows": [
     {
@@ -140,16 +140,6 @@
     {
       "id": "tool-subagent-fork",
       "name": "@deepseek-ai/dsh-tool-subagent",
-      "indent": 10
-    },
-    {
-      "id": "workflow-ptc",
-      "name": "@deepseek-ai/dsh-workflow-ptc",
-      "indent": 10
-    },
-    {
-      "id": "tool-workflow",
-      "name": "@deepseek-ai/dsh-tool-workflow",
       "indent": 10
     }
   ],

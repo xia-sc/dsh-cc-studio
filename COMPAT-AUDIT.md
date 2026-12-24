@@ -6,6 +6,185 @@
 
 ---
 
+## 0.4.0-alpha.1 兼容审计（2026-12-24，插件 0.41.2）
+
+### 结论
+
+**不兼容，两处都要改**（本轮已修）。其中第二处上一轮审计漏掉了，记在下面「踩坑 1」。
+
+| 层次 | 现象 | 根因 | 修法 |
+|---|---|---|---|
+| 声明 | 插件被整块跳过：`dsh: skipping profile bundle "@xia-sc/dsh-cc-studio": ... is incompatible with dsh 0.4.0-alpha.1: requirements {"engines.dsh":"^0.3.0-rc.1"}`。胶囊 / 工坊 / 预设一起消失，插件管理器里仍显示 `enabled: true` | `^0.3.0-rc.1` 的上界是 `<0.4.0-0`，0.4.0-alpha.1 在范围外。运行时只看 `engines.dsh`（`dsh-app-boot` 的 `evaluatePluginCompatibility`），不看 `dsh.compatibility` | `engines.dsh` 与 `dsh.compatibility.dsh` 同改 `>=0.4.0-alpha.1 <0.5.0-0`，矩阵换 `{"0.4.0-alpha.1":"compatible"}` |
+| 预设 | **不报错、不拦启动**：`agentPresets/list` 里 `cc` 带 `broken: "workflow-ptc (@deepseek-ai/dsh-workflow-ptc): never started\ntool-workflow (@deepseek-ai/dsh-tool-workflow): never started"`。roster 里看得到「CC 模式」，但选它组不出会话 | 0.4.0 随 `v0.3.0-rc.3/workflow-ralph-removal` 下线了这两个包，`presets/cc.patch.yml` 仍声明它们；`mountPreset → auditRows` 把 `fiber === undefined` 的行判成 `never started`，整份预设落 `broken` | 删掉 `workflow-ptc` / `tool-workflow` 两行，以及只为它们服务的 `delegation` 组 `isolate.workflowEngine` |
+
+### 升级影响（0.3.0-rc.4 → 0.4.0-alpha.1）
+
+按索引一次性抽出 `v0.3.0-rc.4`（12 条）→ **12 条**，逐条对插件表面求交集：**11 条未命中，1 条命中且致命**。
+
+| 条目 | 与插件的关系 | 结论 |
+|---|---|---|
+| `v0.3.0-rc.4/agent-carrier` | 插件不 import `@deepseek-ai/dsh-agent`，也不调 `agentCarrier` / `agentEvents` | 未命中 |
+| `v0.3.0-rc.4/auxiliary-models` | 插件没有 `session-title` / `timeline` / `translator` / `cot-translation` 行 | 未命中 |
+| `v0.3.0-rc.4/cordis-associate-colon` | 插件的 `inject` 只有 `connection` / `agents` / `agentPresets` / `tools` / `slots` / `locale` —— **全是顶层服务名，没有一个关联键**；运行时尚接受旧 `.` 写法（无告警） | 未命中（已核对） |
+| `v0.3.0-rc.4/cordis-event-options` | 插件**没有任何 `ctx.on` / `ctx.once`** 调用（只有 `ctx.effect`） | 未命中 |
+| `v0.3.0-rc.4/job-registry-detach` | 插件不继承 `JobRegistry`、不消费 `JobEvent` | 未命中 |
+| `v0.3.0-rc.4/new-file-preview-removal` | 插件不设 `ui-sidebar-documentpreview.newFilePreview` | 未命中 |
+| `v0.3.0-rc.4/pi-ai-1-11-model-catalog` | 插件不配置模型目录 / `modelOverrides` | 未命中 |
+| `v0.3.0-rc.4/subagent-parent-options` | 插件不 import `@deepseek-ai/dsh-subagent`，也不调 `parentAgentOptionsForDelegation` | 未命中 |
+| `v0.3.0-rc.4/workspace-client-environments` | 插件不消费 `workspace/follow`、不实现 `IWorkspaces`、不注册 Workspace 浏览器条目 | 未命中 |
+| `v0.3.0-rc.4/workspace-environment` | 插件不读 `Workspace.path` / `Workspace.status()`；落盘只用自己的 `cc-*` 目录 | 未命中 |
+| `v0.3.0-rc.4/workspace-identity-by-id` | 插件不创建定时任务 / webhook / 处理 `workspace.rename` | 未命中 |
+| `v0.3.0-rc.4/agent-factory-start` 等 rc.4 表见下 | 见「补读上一轮漏掉的 rc.3」 | — |
+
+> 说明：`v0.4.0-alpha.1` 段的 12 条只列「从 0.4.0-alpha.1 升出去」要改的；本轮目标就是 alpha.1，所以真正要读的是 `v0.3.0-rc.4` 段。`v0.4.0-alpha.1` 段的 11 条另作前瞻核对（`agent-carrier` / `subagent-parent-options` 等同样未命中，因为插件不碰那些包）。
+
+### 补读上一轮漏掉的 rc.3（这次的关键）
+
+上一轮（rc.4 审计）只读了 `v0.3.0-rc.1` 与 `v0.3.0-rc.2` 两段共 5 条，**整段漏掉 `v0.3.0-rc.3` 的 5 条**。而 `v0.3.0-rc.3/workflow-ralph-removal` 正是「从 rc.3 升到 rc.4 要删 workflow 行」——也就是说 rc.4 上插件其实**已经坏了**，只是当时的 L2 `--dump-config` 把声明行照抄了一遍、看着 23 行齐全，没人去问 `agentPresets/list` 的 `broken`。
+
+| 条目 | 结论 |
+|---|---|
+| `v0.3.0-rc.3/workflow-ralph-removal` | **命中且致命** —— 已修（删两行 + `workflowEngine`） |
+| `v0.3.0-rc.3/exec-host-allowed-hosts` | 未命中（插件不注册执行主机、不读 `allowHostSwitch`） |
+| `v0.3.0-rc.3/exec-host-policy-rename` | 未命中（插件不 import `dsh-tool-exec-host`、不读 `ctx.toolExecHosts`） |
+| `v0.3.0-rc.3/exec-host-workspaces` | 未命中（插件不挂 `client-ui-exec-host`） |
+| `v0.3.0-rc.3/session-history-events` | 未命中（插件不调 `session/page`；`cc_promptSession` 用的是 `sessionController.prompt`） |
+
+### 实测（隔离实例，不碰用户 GUI / profile）
+
+1. **声明预检**：用安装自带 semver 复核（`{ includePrerelease: true }`，与 `evaluatePluginCompatibility` 内部的 `satisfies()` 同条件）：`^0.3.0-rc.1` 对 `0.4.0-alpha.1` 为 **false**；`>=0.4.0-alpha.1 <0.5.0-0` 对 `0.4.0-alpha.1` 与 `0.4.0` 为 true，对 `0.3.x` 与 `0.5.0-alpha.1` 为 false。
+2. **L2 组合**：`node scripts/dump-config.mjs` 在隔离 `DSH_HOME` 上组合成功（`dshVersion: "0.4.0-alpha.1"`，顶层 23 行 + 组内 **7 行**，比修复前少 2 行就是删掉的 workflow 两行），启动日志不再有 `skipping profile bundle`；fixture 已重生成入库。
+3. **预设实挂载（本轮关键证据）**：起隔离真实 web 实例，`POST /api/agentPresets/list`：
+   - 修复前 → `{"id":"cc", ..., "broken":"workflow-ptc (@deepseek-ai/dsh-workflow-ptc): never started\ntool-workflow (@deepseek-ai/dsh-tool-workflow): never started"}`；
+   - 修复后 → `{"id":"cc","name":"CC 模式", ...}`，**无 `broken` 字段**。
+4. **L3 真机 smoke**：`CC_E2E_ROOT=<临时目录> node scripts/e2e-smoke.mjs`（隔离 `DSH_HOME`/`HOME`/`USERPROFILE` + `CC_NO_LEGACY_ROOTS=1`）**0 个失败**：boot 清单、批次 rev 404、`/api/cc-studio` 信封、ping / `cc_isCcMode` / `cc_listTargets`、草稿读写 / 落库 / 导出 / 日志 / yubagu / validate / originFingerprint 失效、库 id 穿越拒绝、载入前备份、原子写无 `.tmp`、groupId 严格校验与孤儿书拒绝。
+5. **真实浏览器（Playwright，0.4.0-alpha.1 隔离实例）**：页面 console error **0**。三个客户端挂载点全部验证到：
+   - `conversation.input.dock`：模式下拉里有带描述的「CC 模式」；切到 CC 后胶囊渲染为「🎭 角色卡工坊 · 0 条世界书 · 已导出/草稿」；
+   - `shell.overlay`：点开胶囊 → 全屏工坊，标题「🎭 角色卡工坊 / dsh-cc-studio · 融合」，七章节（总览/角色/世界观/世界书/开场与示例/关系与分组/共享世界书）与 校验 / 导出 / ★ 保存当前 / 清空 全在，左栏「已存角色 + 📁 分组管理」在；
+   - `plugins.bundle.config`：插件页列出 `@xia-sc/dsh-cc-studio`，点开详情见设置面板（「包含的组件」/「DeepSeek 专项优化」/「诊断日志」），显示的当前版本是 **0.41.2**。
+6. **0.4.0-alpha.1 源码契约核对**：`dsh-app-boot` 的 `satisfies()` 仍强制 `{ includePrerelease: true }`；`dsh-client-connection` 仍有 `get fetch()` → `registerFetchRoute` + `requestBody:"buffered"`；`dsh-api-session-controller` 的 `SessionController.prompt` 仍是 `@Remote("prompt")`；`dsh-agent` 的 `agents.get(id)` / `currentInitiator()` 与 `dsh-agent-preset-registry` 的 `composedPreset(ctx)` 仍在；`dsh-tools` 的 `assertToolDefinition` / `assertSupportedJsonSchema` 仍在。
+7. **预设配置键逐个复核**：`tool-subagent.modelSelection` / `modelDiscovery`、`skill-filesystem.customSkillDirs`、`tool-subagent-control.interrupt`、`tool-fs-search.sampleOverCapGlobResults`、`tool-todo.allowParallelInProgress`、`tool-web.searchTimeoutMs`、`compaction-tool-result-pruner.thresholdChars`、`agent-instructions.maxBytes` 在 0.4.0 的包里都仍被接受；`dsh-tool-cordis` / `dsh-tool-document` 存在但**有意不补**（CC 模式用不到，工具 schema 是每轮成本）。
+8. `npm test` 全绿（exit 0），含重生成的 L2 fixture。
+
+### 踩坑（下次复测用）
+
+#### 1. `--dump-config` 齐全 ≠ 预设能用；要问 `agentPresets/list` 的 `broken`
+
+- **现象**：rc.4 那一轮 L2 dump 出 23 行、逐字节与前一份快照相同，结论写成「组合成功」；实际上 `cc` 预设自 rc.4 起就带 `broken`，选它组不出会话。
+- **根因**：两层东西被当成一层了。①`--dump-config` 只做**声明层组合**（读 YAML、拼行），不实例化插件，所以「包名解析不到」这件事它根本看不见。②真正判死的是 `dsh-agent-preset-registry` 的 `mountPreset → auditRows`：`entry.fiber === undefined` → `failed.push("<id> (<name>): never started")` → 整份预设 `broken`。
+- **做法**：L2 之后必须再问一次**活的** `agentPresets/list`（`POST /api/agentPresets/list`，payload 是 `{args:{}}`），断言目标预设没有 `broken`。`scripts/e2e-smoke.mjs` 目前不覆盖这条，值得补进去。
+
+#### 2. upgrade-guide 的版本段语义：`vT` 是「从 T 升出去」
+
+- **现象**：rc.4 审计时读了 `v0.3.0-rc.1` + `v0.3.0-rc.2`，漏了 `v0.3.0-rc.3`，于是 workflow 下线那条完全没进过视野。
+- **根因**：`vT` 记的是「从 vT 升到它下一个版本」要改的东西（指南 README 第 3 行明写）。从 vA 升到 vB 要读 **vA、vA+1……直到 vB 的前一档**。当时把「读到 rc.1 / rc.2」当成了「已经覆盖到 rc.4」。
+- **做法**：用 `AGENT-NOTES` / 本文件里的抽段脚本一次性按区间抽，别手挑；抽完核对条数与区间目录数一致（rc.1 1 条 + rc.2 4 条 + **rc.3 5 条** = 10 条，而不是当时记的 5 条）。
+
+#### 3. Playwright 探针：隔离实例没凭据，弹层会挡住所有点击
+
+- **现象**：`locator.click: Timeout 30000ms exceeded`，日志说 `<div class="YND1Ca_mask"> ... intercepts pointer events`；看着像插件 UI 坏了，其实是「登录 DeepSeek 账号」/「预览版说明」两层遮罩。
+- **做法**：导航后先按文本点掉「继续 / 稍后 / 关闭」，再 `page.evaluate` 移除 `position:fixed` 且 `role=presentation` 的根节点，然后再操作。这与插件无关，别误判成挂载点回归。
+
+#### 4. 全局 playwright-core 期望的浏览器版本可能与本机已装的不一致
+
+- 本机 `@playwright/cli` 自带 `playwright-core`，但它找 `chromium_headless_shell-1247`，而 `ms-playwright` 下只有 `-1243` / `-1244`。用 `chromium.launch({ executablePath: '...\\chromium-1244\\chrome-win64\\chrome.exe' })` 直接指定已有可执行文件即可，不必下载。
+- 注意目录名是 `chrome-win64`（不是 `chrome-win`）。
+
+#### 5. 守卫扫预设全文会被「解释为什么删」的注释误伤
+
+- **现象**：加了「不许出现 `dsh-workflow-ptc`」这类守卫后，预设注释里写明「为什么删」反而让守卫红。
+- **做法**：这类「不许回流」的守卫只扫**代码行**（`codeOnly()` 剥掉 `#` 开头的行），与第 4 节读 prompt 变量的做法一致。要钉「注释解释了原因」就单独断言关键词存在。
+
+## 0.3.0-rc.4 兼容审计（2026-12-18，插件 0.40.0）
+
+### 结论
+
+**兼容，运行时代码与声明零改动**（本次只读实测 + 追加本记录）。本机桌面版安装树为 `0.3.0-rc.4`（`dsh --version` 与安装包 `package.json` 一致）。
+
+两层版本预检都通过：用安装自带的 semver 与 rc.4 `evaluatePluginCompatibility` 同样的 `{ includePrerelease: true }` 判 `engines.dsh = "^0.3.0-rc.1"` 对 `0.3.0-rc.4` 为 true（严格 SemVer 也是 true）；`dsh.compatibility.dsh = ">=0.3.0-rc.1"` 同样满足。
+
+**未改声明**：`dsh.compatibility.dshReleases` 仍只有 `0.3.0-rc.1`。本轮只做「测」，是否把 `0.3.0-rc.4` 写进商城矩阵 / README / `AGENT-NOTES.md` §J / CHANGELOG 属于发布动作，留给维护者决定；真写时要按版本守卫同步那几处。
+
+### 升级影响（0.3.0-rc.1 → 0.3.0-rc.4）
+
+读 `v0.3.0-rc.1`（1 条）与 `v0.3.0-rc.2`（4 条）共 **5 条**破坏性条目，逐条与插件表面（`connection.fetch.register`、`ctx.get("agents" / "agentPresets" / "sessionController")`、`ctx.tools.register`、`presets/cc.patch.yml` 的 `preset-cc`、三个客户端槽、`__ModuleLoader__`）求交集：**0 条破坏性命中**。
+
+| 条目 | 与插件的关系 | 结论 |
+|---|---|---|
+| `v0.3.0-rc.1/cua-bundle-retired` | 自动电脑操作从可选组合包移入内置插件配置；插件与预设都不引用 `dsh-cua-bundle` | 未命中 |
+| `v0.3.0-rc.2/chat-tools` | 改的是内置 `chat` 预设（`preset-chat.config.plugins`）；本插件只贡献自己的 `preset-cc`，不替换 chat 的行 | 未命中 |
+| `v0.3.0-rc.2/computer-use-skill` | 原生 CUA 提供方默认注册 `computer-use` skill、可能覆盖同名 skill；插件不提供也不依赖该 skill | 未命中 |
+| `v0.3.0-rc.2/cua-default-enabled` | `ui-cua.enabled` 默认改 `true`（Windows/macOS）：隔离实例插件页的「启用自动电脑操作」默认是开。本插件预设没有 `ui-cua` 行、不依赖它 | **命中但非破坏**（见下「行为变化提示」） |
+| `v0.3.0-rc.2/cua-native-cleanup` | 只影响从源码构建 dsh 时 `make clean` 清理旧 `packages/experimental/` 产物 | 未命中 |
+
+**行为变化提示**：rc.4 在 Windows/macOS 默认开启自动电脑操作（指南说会加载原生提供方、窗口预览与 `cua` / `cua_run_code` 工具；内置 `chat` 用 `tool-registry-native` allow-list 把工具收窄到 `web_search`/`web_fetch`，本插件的 `preset-cc` 没做这种收窄）。因此 rc.4 上 CC 会话的工具表可能多出宿主层的 CUA 工具（增加每轮工具 schema 成本，不是加载或功能故障；本轮未用真实模型核对工具清单）。要维持旧默认关闭，可在 profile 的 `cordis.patch.yml` 或 `$DSH_HOME/cordis.patch.yml` 写 `- id: ui-cua` / `config.enabled: false`（指南迁移步骤 1），或在内置插件配置里关掉。
+
+**与 rc.4 内置 `standard` 的配置差异（都不补）**：除 rc.1 已有的五处有意差异（persona 文本 / `tool-plugin-manager` 固定 `disabled:true` / 末尾 `cc-agent` / 缺 `tool-cordis` / 缺 `tool-document`）外，rc.4 的 `standard` 还给 `tool-subagent-control` 加了 `config.interrupt: false`、给 `skill-filesystem` 加了 `config.customSkillDirs` 表达式。本预设**不补**：下限 `0.3.0-rc.1` 不认这些键；rc.4 里不传时 `interrupt` 默认 `true`、`customSkillDirs` 默认 `[]`，属于行为/能力差异，不是 broken。
+
+### 实测（隔离实例，不碰用户 GUI / profile）
+
+1. **离线**：`npm test` 全绿（exit 0）。测试清单、行集快照、版本守卫、i18n、隐私守卫全部通过。
+2. **L2 组合**：`DSH_COMPAT_TMP=<本机路径>/tmp node scripts/dump-config.mjs --out <本机路径>/tmp/preset-composition-rc4.json` → 隔离 `DSH_HOME` 上组合成功，`dshVersion: "0.3.0-rc.4"`，`topRows` 2 行、`presetRows` 23 行、`nestedRows` 9 行、`presetConfig` 与 rc.1 生成的 `tests/fixtures/preset-composition.json` **逐字节相同**。fixture 未被改写（仍锚 rc.1）。
+3. **L3 真机 smoke**：`CC_E2E_ROOT=<本机路径>/tmp node scripts/e2e-smoke.mjs`（隔离 `DSH_HOME`/`HOME`/`USERPROFILE` + `CC_NO_LEGACY_ROOTS=1`）在 rc.4 上 **42 项 PASS / 0 FAIL**：首页 boot 清单与 bundle 外壳、批次 rev 不匹配 → 404、`/api/cc-studio` 信封、ping / `cc_isCcMode` / `cc_listTargets`、草稿读写 / 落库 / 导出 / 日志 / yubagu / validate / originFingerprint 失效、库 id 穿越拒绝、载入前备份、原子写无 `.tmp`、groupId 严格校验与孤儿书拒绝。
+4. **真实 cc 会话契约**：隔离实例 `POST /api/session/create` 带 `agentPreset: "cc"` 成功建会话；`cc_isCcMode({sessionId})` 回 `isCc: true`（`agents.get(sessionId)` → `agentPresets.composedPreset(ag.ctx)` 这条 rc.4 链路成立）；`cc_getDraft({sessionId})` 回 `ok:true` 且 `value.key` 等于传入会话 id；创建 cc 会话前后 `agentPresets/list` 都列出 `cc` 且**没有 `broken` 字段**；`pluginManager/listPlugins` 里 `include:dsh-cc-studio` 与 `include:preset-cc` 均 `enabled:true`、`fiberPhase:"active"`；`pluginManager/listBundles` 里本包 `0.40.0` `enabled:true`、`availability:"profile"`。
+5. **`cc_promptSession` 契约**：对不存在的会话调用 → rc.4 的 `sessionController.prompt(request, signal)` 被实际执行到 `commands.prompt` 的 `resolveAgent`，抛 `session "<id>" not found`；插件按既有线协议包成 `error.code:"internal"`、`details.code:"prompt-failed"`、`details.remoteCode:"session/not-found"`（客户端 `promptModelError` 按 `details.code` + `details.remoteCode` 翻译）。**未用真实模型凭据跑 happy path**（隔离实例无凭据，也不应向真实 profile 发消息）。
+6. **工具定义动态校验**：用 rc.4 安装树 `@deepseek-ai/dsh-tools/lib/index.js` 的 `assertSupportedJsonSchema` 逐个校验 33 个 `cc_*` 工具的 `output.schema`，并核对 `output.render` 为函数：**33/33 通过**。rc.4 `assertToolDefinition` 要求的 `{ name, description, parameters, output: { schema, render }, execute }` 形状与 `lib/tool-contract.js` 的 `out(schema)`、`lib/tool-envelope.js` 的 `ctx.tools.register(def)` 一致；`parameters` 仍由 rc.4 `defineTool` 的 `parameterSchemaSpecToJsonSchema` 兼容处理。
+7. **真实浏览器（Playwright MCP，rc.4 隔离实例）**：页面 console error **0**。模式下拉里有带描述的「CC 模式」条目；切到 CC 后输入区上方胶囊「🎭 角色卡工坊 …」渲染；点开进入全屏工坊弹层：标题「🎭 角色卡工坊 / dsh-cc-studio · 融合」、七章节（总览/角色/世界观/世界书/开场与示例/关系与分组/共享世界书）、校验/导出/保存/清空、左栏「已存角色」与「📁 分组管理」都在；插件页「已安装插件」列出 `@xia-sc/dsh-cc-studio`，点开详情见 `plugins.bundle.config` 设置面板：当前版本 `0.40.0`、「包含的组件 共 2 个 · 2 运行中」、DeepSeek 专项优化开关、诊断日志区块（日志目录指向本次隔离的临时 `DSH_HOME`）。三个客户端挂载点（`conversation.input.dock` / `shell.overlay` / `plugins.bundle.config`）在 rc.4 实机全部验证到。
+8. **rc.4 源码契约核对**：安装树 `@deepseek-ai/dsh-client-connection/lib/index.js` 仍有 `get fetch()` → `registerFetchRoute(owner, route)`，exact route 校验 `assertFetchRoute`、`requestBody:"buffered"` 与 owner.effect disposer；`@deepseek-ai/dsh-api-session-controller` 的 `SessionController.prompt(request, signal)` 仍是 `@Remote("prompt")` 转发到 `commands.prompt(request, source)`；`@deepseek-ai/dsh-agent/lib/index.js` 的 `currentInitiator()` 与 `@deepseek-ai/dsh-agent-preset-registry` 的 `composedPreset(ctx)` 仍在；`@deepseek-ai/dsh-client-ui-renderer/lib/client.js` 的 `slots.inject(key, callback)` / `slots.register(options, component)` 与 `@deepseek-ai/dsh-client-locale` 的 `register(ns, {zh,en})` / `bind(ns)` 都在；`@deepseek-ai/dsh-client-modules` 仍用 `window.__ModuleLoader__.load({id, factory})` 且 `require("react")` 从模块表解析。
+
+### 踩坑（下次复测用）
+
+#### 1. rc.4 的 `pluginManager/listBundles` 按 profile `dependencies` 判 `installed`
+
+- **现象**：隔离实例在浏览器里打开插件页，「已安装插件」不列出本包；`pluginManager/listBundles` 中本包 `enabled:true`、`availability:"profile"`、`version:"0.40.0"`，但 `installed:false`，因此插件详情页（`plugins.bundle.config` 槽）也看不到。
+- **根因**：`scripts/lib/dsh.mjs` 的 `prepareInstance()` 只把插件文件复制进 `profile/node_modules/@xia-sc/dsh-cc-studio`，profile `package.json` 的 `dependencies` 留成 `{}`；rc.4 的 plugin-manager 用 `dependencies.includes(name)` 判 `installed`（`sourceOf` 也给 `owned` 才读依赖 spec）。
+- **做法**：本轮只在临时隔离实例（`tmp/` 下的 dom 探针）里把 profile manifest 改成 `"dependencies": { "@xia-sc/dsh-cc-studio": "file:./node_modules/@xia-sc/dsh-cc-studio" }` 后重启，插件页就出现「已安装插件」并可点开详情。**不是插件不兼容**，也不是用户真实环境的形态（真实安装的包本来就会写进 profile dependencies）。是否让 `prepareInstance()` 自动登记依赖（顺带让 DOM 实测默认能看到详情页）留给维护者决定，本轮没改 `scripts/lib/dsh.mjs`。
+
+#### 2. 探针读 `agent.js` 要用具名导出
+
+`lib/agent.js` 只有 `export { apply, inject, name, ... }`，没有 `default`；`await import(...)` 后要用 `mod.apply`。写临时探针时 `const { default: agent }` 会得到 `undefined`，报 `TypeError: Cannot read properties of undefined (reading 'apply')`，容易误以为是 rc.4 的问题。
+
+#### 3. `cc_promptSession` 的失败外层是 `internal`，真实码在 `details`
+
+`lib/host/shared.js` 的 `fail(code, message, details)` 把 `error.code` 固定为 `"internal"`，真实端点码在 `details.code`；`dispatch()` 的兜底 `catch` 则是 `details.code:"internal-error"`。对不存在的会话，`cc_promptSession` 自己 `catch` 后回 `details.code:"prompt-failed"`、`details.remoteCode:"session/not-found"`。断言时看 `details`，别看外层 `error.code`。
+
+### 复现命令骨架
+
+```powershell
+# 0) 确认运行版本（本机桌面版）
+cmd /c "dsh --version"   # → 0.3.0-rc.4
+
+# 1) 离线
+npm test
+
+# 2) L2：组合快照写到 tmp（不覆盖 rc.1 fixture）
+$env:DSH_COMPAT_TMP = (Resolve-Path '.\tmp').Path
+node scripts/dump-config.mjs --out .\tmp\preset-composition-rc4.json
+
+# 3) L3：隔离真机 smoke（CC_E2E_ROOT 指向可写临时目录）
+$env:CC_E2E_ROOT = (Resolve-Path '.\tmp').Path
+node scripts/e2e-smoke.mjs
+
+# 4) 工具定义：用 rc.4 安装树的 dsh-tools 动态校验（ELECTRON_RUN_AS_NODE 才能读 app.asar）
+#    脚本放到 tmp/ 下，伪 ctx.tools.register 只收集 33 个定义，再逐个 assertSupportedJsonSchema
+$env:ELECTRON_RUN_AS_NODE = '1'
+& $env:DSH_NODE_EXECUTABLE .\tmp\validate-tooldefs.mjs
+
+# 5) 会话契约 / DOM：隔离实例 session/create(agentPreset:"cc") → cc_isCcMode 回 isCc:true；
+#    浏览器（MCP Playwright）打开隔离实例 token URL → 选 CC 模式 → 胶囊 → 工坊 → 插件详情页。
+#    若要验证 plugins.bundle.config，临时 profile 的 package.json 需登记本地依赖（见踩坑 1）。
+
+# 6) 收尾：停掉后台隔离实例并删 tmp/（token 只在启动日志，不写进交付物）
+```
+
+### 未覆盖 / 边界
+
+- 只在 Windows + 本机桌面版 `0.3.0-rc.4` 上实测；macOS/Linux 未测。
+- 未用真实模型凭据发对话：`cc_promptSession` happy path 与「模型真实调用 33 个工具」没有跑（工具注册定义与 schema 已按 rc.4 校验，RPC 层已由 L3 覆盖）。
+- 用户桌面 GUI、真实 profile 与真实用户数据全程未触碰（隔离 `DSH_HOME`/`HOME`/`USERPROFILE` + `CC_NO_LEGACY_ROOTS=1`，测完已清理）。
+
+---
+
 ## 0.2.3-alpha.4 复测（2026-12-10，插件 0.36.0）
 
 ### 结论

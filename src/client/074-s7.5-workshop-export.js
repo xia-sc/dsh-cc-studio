@@ -60,14 +60,6 @@
                     t("export.book.merge"))));
             })(),
             // 0.15.0：直接导入本机 SillyTavern（探测 → 先书后卡）。目标/地址/认证来自 adapter 的 remote 描述。
-            // 0.29.0：DeepSeek 专项优化（默认关）。只在开关打开时出现 —— 关着的用户导出弹层与以前一模一样。
-            s.deepseekTuning ? h("div",{style:{border:"1px solid var(--dsw-alias-border-l1)", borderRadius:10, padding:"10px 12px", margin:"0 0 12px", background:"var(--dsw-alias-bg-base)"}},
-              h("div",{style:{display:"flex", alignItems:"center", gap:8, flexWrap:"wrap"}},
-                h("strong",{style:{fontSize:12}}, t("export.yubagu.title")),
-                h("span",{style:S.badge}, t("export.yubagu.count"))),
-              h("div",{style:{fontSize:11, color:"var(--dsw-alias-label-secondary)", margin:"6px 0 8px", lineHeight:1.7}}, t("export.yubagu.hint")),
-              h("button",{style:Object.assign({}, S.btn, S.btnGhost, {padding:"6px 10px", fontSize:12}), disabled: s.busy==="exportYubagu", onClick:function(){ store.exportYubaguScripts(); }}, t("export.yubagu.download"))
-            ) : null,
             stImportBlock(),
             // 0.14.1：导出与「载入」解绑 —— 目标卡由 tgt 决定；草稿模式才提示「导出的是工坊这张」。
             tgt

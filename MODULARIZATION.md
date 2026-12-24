@@ -25,12 +25,14 @@
 | `lib/agent-runtime.js` | 530 | 30 KB | 12 KB | 工具半的草稿运行时 | **不动**：与宿主半刻意同构 |
 | `lib/consistency.js` | 498 | 30 KB | 12 KB | canon + 锚点校验 | 已细分（M3.2） |
 | `lib/index.js` | 234 | 12 KB | 4 KB | 宿主半入口：inject / apply / fetch 注册 / 埋点 | 已完成（M1） |
-| `lib/yubagu.js` | 197 | 11 KB | 6 KB | 鱼八股检测与 ST 正则脚本导出 | 有独立开关，不拆 |
 | `lib/relations.js` | 94 | 6 KB | 3 KB | 关系图谱域 | 0.36.0 新 |
 | `lib/hooks.js` | 86 | 5 KB | 3 KB | 未结案钩子 | 0.36.0 新 |
 | `lib/text-util.js` | 32 | 2 KB | 1 KB | 通用文本工具 | 0.36.0 新 |
 | 其余小模块（8 个） | 675 | 47 KB | 24 KB | workflow / 锁 / 日志 / 信封 / 常量 / 时间锚定 | 单一职责 |
 | **合计** | **16130** | — | **387 KB** | 拆分期上限 388 KB | |
+
+> 上表里的 `lib/yubagu.js`（197 行）已在 **0.42.0** 随「DeepSeek 专项优化」整块移除，
+> 合计相应少一行；其余数字是 2026-12-10 的快照，没有重算。
 
 量法：
 

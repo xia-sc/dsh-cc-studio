@@ -154,11 +154,15 @@ tests/fixtures/      L2 组合快照（由 npm run fixture:dump 生成）
 
 **两处声明，语义不同，都要写**：`engines.dsh` 是**运行时唯一生效**的字段（`@deepseek-ai/dsh-app-boot` 的 `evaluatePluginCompatibility()` 只读它，存在时 `peerDependencies` 被忽略；空 / 非法 / `workspace:` 范围恒不满足）；`dsh.compatibility` 是商城与文档用的元数据，运行时一个字节都不读（0.29.2 之前只有后者）。下界必须一致，`tests/preset-install.test.mjs` 第 8 节钉住。
 
-当前状态：下限（`engines.dsh` 与 `dsh.compatibility.dshReleases`）是 `^0.3.0-rc.1`，自插件 0.38.1 起。0.2.x 各版本（`0.2.0-rc.2` / `0.2.1-rc.2` / `0.2.1-rc.3` / `0.2.1-rc.5` / `0.2.2-rc.1` / `0.2.2-rc.2` / `0.2.2-rc.3` / `0.2.3-alpha.2` / `0.2.3-alpha.3` / `0.2.3-alpha.4`）都曾经隔离实测通过、但 0.38.1 抬下限后**已弃用**：不再声明也不再支持，README 的「未实测 / 已弃用」白名单保留这些 token 便于回溯。想继续用那些版本就留在插件 0.38.0。
+当前状态：范围是 `>=0.4.0-alpha.1 <0.5.0-0`，自插件 0.41.2 起（`dsh.compatibility.dshReleases` 只有 `0.4.0-alpha.1: compatible`）。0.3.x 整条线（`0.3.0-rc.1` ~ `rc.4`）自 0.41.2 起**已弃用**：想继续用就留在插件 0.41.1。更早的 0.2.x 各版本（`0.2.0-rc.2` / `0.2.1-rc.2` / `0.2.1-rc.3` / `0.2.1-rc.5` / `0.2.2-rc.1` / `0.2.2-rc.2` / `0.2.2-rc.3` / `0.2.3-alpha.2` / `0.2.3-alpha.3` / `0.2.3-alpha.4`）曾隔离实测通过、但 0.38.1 抬下限后已弃用（想用那些版本留在插件 0.38.0）。README 的「未实测 / 已弃用」白名单保留这些 token 便于回溯。
+
+**上界写成显式 `<0.5.0-0` 而不是 `^0.4.0-alpha.1`**：0.x 的 caret 语义容易被读成「0.4.x 就行」，显式上界把「下一个破坏性发布要重新审计」写进声明本身。改范围时 `engines.dsh` 与 `dsh.compatibility.dsh` 的下界必须一致（`tests/preset-install.test.mjs` 第 8 节钉住）。
 
 抬下限的典型失败：旧声明 `^0.2.2-rc.1` 的上限是 `<0.3.0`，0.3.0-rc.1 落在范围外时插件被**整块跳过**（启动日志 `dsh: skipping profile bundle ... incompatible with dsh 0.3.0-rc.1`），胶囊 / 工坊 / 预设一起消失，而插件管理器里仍显示已安装 `enabled: true`。
 
-升级流程：`dsh --profile <名字> --dump-config` 看组合（不 mount）→ diff 契约包与预设块 → 对目标版本 `standard.patch.yml` 逐行对 → 按 §K 做隔离实测；每次审计的踩坑与可复现命令记进 `COMPAT-AUDIT.md`。
+升级流程：**先用抽段脚本把 vA → vB 之间的全部 upgrade-guide 条目一次性抽出来**（`vT` 段 = 从 T 升出去，要读到 vB 的前一档；漏一段就会漏掉一整类破坏，rc.3 漏读就是 workflow 下线的由来）→ `dsh --profile <名字> --dump-config` 看组合（不 mount）→ diff 契约包与预设块 → 对目标版本 `standard.patch.yml` 逐行对 → 按 §K 做隔离实测；每次审计的踩坑与可复现命令记进 `COMPAT-AUDIT.md`。
+
+**`--dump-config` 齐全不等于预设能用。** 它只做声明层组合、不实例化插件，所以「包名解析不到」它看不见；真正判死的是 `dsh-agent-preset-registry` 的 `mountPreset → auditRows`（`fiber === undefined` → `<id> (<name>): never started` → 整份预设 `broken`）。任何一轮升级都必须再对**活的**实例问一次 `POST /api/agentPresets/list`（payload `{args:{}}`），断言 `cc` 没有 `broken` —— 0.4.0-alpha.1 那一轮就是靠这一条才发现预设坏了。
 
 ## K. 本地验证细节
 

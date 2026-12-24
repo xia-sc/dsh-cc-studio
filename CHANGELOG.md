@@ -4,6 +4,58 @@
 
 格式：最新版本按「新增 / 修复」写；更早的小节按现象 → 根因 → 修法 → 生效方式。
 
+## 0.42.0
+
+**移除「DeepSeek 专项优化」整块功能：新版 DeepSeek 已很少有「鱼八股」腔调，这层补丁成了每轮成本**
+
+### 移除
+
+- **删除理由**：0.29.0 加的这套东西针对的是**某一代模型的行为**（`我记下了` / `行，我认` / `声音比刚才稳` 这类短句腔），不是角色卡规范的一部分。它在当初就写明「模型哪天自己不长这个毛病，按清单整块删干净」；新版 DeepSeek 已经很少有这种腔调，功能的价值归零，继续留着只会让用户多看到一个默认关闭的开关、多一份要维护的词表。
+- **删掉的用户可见面**：插件详情页的「🐋 DeepSeek 专项优化」开关（含三条 ST 参数建议）；导出弹层里的「DeepSeek 正则脚本」块与下载按钮；工坊「校验」报告里的「文风（DeepSeek）」分组（含「✨ 让模型改」入口）。
+- **删掉的代码与数据**：`lib/yubagu.js`（整文件，3 条 ST 正则脚本 + 体检函数 + 短语表）；宿主端点 `cc_yubaguScripts`；`validate` 端点的 `deepseekTuning` 参数与 `validateCard(card, extras)` 的第二个参数；客户端 `deepseekTuning` 的 load/save/setter、`exportYubaguScripts`、`AUDIT_FIX.yubagu`、`auditGroups` 的 `style` 分组；双语词表里 `settings.deepseek.*` / `export.yubagu.*` / `workshop.audit.style` / `workshop.fix.yubagu` 共 21 个键；`tests/yubagu.test.mjs`、`docs/deepseek-yubagu-tuning.md`。
+- **老设置不会报错**：`localStorage:dsh-cc-studio-settings` 里留着的旧键在读取时被自然忽略，不需要迁移，也不会让设置面板崩。
+
+### 验证
+
+- `npm test` 全绿（测试链从 65 条脚本减到 64：删掉了 `tests/yubagu.test.mjs`，并把 `audit-p23` 里那节 ⑨ 一起删掉）。
+- `grep` 全仓：`lib/`、`src/client/`、`scripts/`、`tests/`、`package.json` 里已无 `DEEPSEEK-TUNING` / `yubagu` / `deepseekTuning` / `鱼八股` 命中。
+- `npm run build:client` 重建后 `lib/client.js` 无残留；`tests/build-parity` 钉住产物与源一致。
+- L3 `scripts/e2e-smoke.mjs` 删掉了 `cc_yubaguScripts` 与 `validate` 开关那两条断言。
+
+### 生效方式
+
+宿主 + 客户端都改了：升级后**重启 dsh 并刷新页面**。
+
+> ⚠️ **已经导出过 ST 正则脚本的用户**：那 3 条正则导进 SillyTavern 之后是**独立存在**的，删插件不会带走它们。它们仍在输出侧删字（删空会留下破碎句），请到 ST 的 🧩 扩展 → Regex 列表里手动删除 `鱼八股·…` 那三条。这是当初删除清单的第 7 步，插件侧无法代劳。
+
+## 0.41.2
+
+**适配 dsh `0.4.0-alpha.1`：兼容下限抬到它，并删掉预设里随 0.4.0 下线的 workflow 两行**
+
+### 修复
+
+- **现象**：在 dsh `0.4.0-alpha.1` 上插件整块消失 —— 输入框上方的胶囊、全屏工坊、`CC 模式`预设一起不见。启动日志只有一行：`dsh: skipping profile bundle "@xia-sc/dsh-cc-studio": Error: Plugin @xia-sc/dsh-cc-studio@0.41.1 is incompatible with dsh 0.4.0-alpha.1: requirements {"engines.dsh":"^0.3.0-rc.1"}`；插件管理器里却仍显示已安装 `enabled: true`。
+- **根因（第一处，声明）**：`^0.3.0-rc.1` 的上界是 `<0.4.0-0`，0.4.0-alpha.1 落在范围外，被 `@deepseek-ai/dsh-app-boot` 的 `evaluatePluginCompatibility()` 判死。这一层**不看 `dsh.compatibility`**，只看 `engines.dsh`。
+- **根因（第二处，预设）**：`0.4.0-alpha.1` 已随「移除 workflow 和 Ralph 工具」（`upgrade-guide/v0.3.0-rc.3/workflow-ralph-removal`）下线 `@deepseek-ai/dsh-workflow-ptc` 与 `@deepseek-ai/dsh-tool-workflow` 两个包，而 `presets/cc.patch.yml` 仍声明这两行。**这一处比第一处更隐蔽**：它不报错、不拦启动，只在 `agentPresets/list` 的结果里给 `cc` 挂一个 `broken` 字段（`workflow-ptc (@deepseek-ai/dsh-workflow-ptc): never started` / `tool-workflow (@deepseek-ai/dsh-tool-workflow): never started`）——rostro 里仍看得到「CC 模式」，但选它组不出会话。
+- **上一轮审计为什么没抓到第二处**：0.3.0-rc.4 那一轮只读了 `v0.3.0-rc.1` 与 `v0.3.0-rc.2` 两段共 5 条，**漏读 `v0.3.0-rc.3` 整段**（workflow 下线就在那一段，按指南语义它是「从 rc.3 升到 rc.4 时要改的」，所以 rc.4 上其实已经坏了）；而 L2 的 `--dump-config` 只回显组合后的声明行、不实例化插件，所以看着 23 行齐全也证明不了包能解析。真正的判据是 `agentPresets/list` 里的 `broken`。
+- **修法**：
+  - `engines.dsh` 与 `dsh.compatibility.dsh` 同改为 `>=0.4.0-alpha.1 <0.5.0-0`（下界一致，守卫钉住），`dsh.compatibility.dshReleases` 换成 `{"0.4.0-alpha.1":"compatible"}`。上界写成显式 `<0.5.0-0` 而不是 `^0.4.0-alpha.1`：0.x 的 caret 语义容易被误读成「0.4.x 就行」，显式上界把「下一个破坏性发布要重新审计」写进声明。
+  - `presets/cc.patch.yml` 删掉 `workflow-ptc`、`tool-workflow` 两行，以及只为它们服务的 `delegation` 组 `isolate.workflowEngine`（该组现在只贡献 subagent 三个工具行，不提供任何服务，不需要 isolate 领域）。
+  - 与 0.4.0-alpha.1 内置 `standard` 逐行重对：行差仍是有意的五处（persona 文本 / `tool-plugin-manager` 固定 disabled / 末尾 `cc-agent` / 缺 `tool-cordis` / 缺 `tool-document`），注释同步到新版本。
+
+### 验证
+
+- **升级影响**：按 `docs/upgrade-guide` 索引一次性抽出起始版本（`0.3.0-rc.4`）到目标（`0.4.0-alpha.1`）之间的 **12 条**破坏性条目并逐条求交集：11 条未命中，1 条**命中且致命**（`workflow-ralph-removal`，见上）。另补读上一轮漏掉的 `v0.3.0-rc.3` 5 条，正是它命中了 workflow 两行。
+- **声明预检**：用安装自带的 semver 复核候选范围（`{ includePrerelease: true }`，与 `evaluatePluginCompatibility` 内部的 `satisfies()` 同条件）：`^0.3.0-rc.1` 对 `0.4.0-alpha.1` 为 false，`>=0.4.0-alpha.1 <0.5.0-0` 对 `0.4.0-alpha.1` 为 true、对 `0.3.x` 与 `0.5.0-alpha.1` 为 false。
+- **L2 组合**：隔离 `DSH_HOME` 上 `node scripts/dump-config.mjs` 组合成功（`dshVersion: "0.4.0-alpha.1"`），启动日志里不再有 `skipping profile bundle`；fixture 重生成。
+- **预设实挂载（这一轮的关键证据）**：起隔离真实 web 实例，`POST /api/agentPresets/list` 里 `cc` **没有 `broken` 字段**；修复前同一调用返回 `broken: "workflow-ptc (...): never started\ntool-workflow (...): never started"`。
+- **L3 真机 smoke**：隔离实例（`CC_NO_LEGACY_ROOTS=1`）跑通 `scripts/e2e-smoke.mjs` 全链路。
+- `npm test` 全绿。新增/改写的守卫：预设行集快照去掉两行、`workflowEngine` 与两个退役包名改成「代码行里不许回流」（注释里为说明原因可以出现）；README 版本白名单补 `0.3.0` 与 `0.3.0-rc.1` ~ `rc.4`，兼容下限断言改为 `>=0.4.0-alpha.1 <0.5.0-0` 且矩阵里没有 0.2.x / 0.3.x。
+
+### 生效方式
+
+升级插件后**重启 dsh**：`engines.dsh` 在组合阶段生效，改动要重启才读到。已在 0.3.x 上的用户不要升到 0.41.2（会判不兼容），继续用 0.41.1。
+
 ## 0.41.1
 
 **写卡前置确认改为逐项询问：用 DSH 的 `ask_user_question` 一次只问一项，先给建议选项，也接受自由输入**
@@ -606,6 +658,9 @@
 纯声明与文档改动，无需重启 dsh、无需刷新页面。
 
 ## 0.29.0
+
+> ⚠️ **本功能已在 0.42.0 整块移除**（DeepSeek 新模型已很少有这类腔调）。下面保留的是当初的发布记录，
+> 仅作历史参考；当前仓库里已没有 `lib/yubagu.js`、`cc_yubaguScripts` 端点与那条设置项。
 
 **DeepSeek 专项优化（默认关）：插件详情页给 ST 侧参数建议 + 一键导出 ST 正则脚本。**
 

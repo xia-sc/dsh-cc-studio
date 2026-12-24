@@ -124,13 +124,11 @@
       async function validate(){
         set({busy:"validate"});
         try{
-          // [DEEPSEEK-TUNING] 开关（默认关）只影响「这份体检报告要不要多一段鱼八股」：
-          // 关着时宿主不加载 lib/yubagu.js，报告与 0.28.x 完全一致。
           // 0.29.5（审计 P1）：**发请求前**先记下这份报告属于哪张卡 / 哪个 rev。
           // 以前在响应到达时才取 reportKeyOf()：这期间用户切了卡，A 的 errors/warnings 会被
           // 记成「属于 B」，而 B 自己的自动体检看到 key 已匹配就直接跳过 —— B 永远得不到自己的报告。
           var reqKey = reportKeyOf();
-          var res=await rpc("validate", { card: state.draft, deepseekTuning: !!state.deepseekTuning });
+          var res=await rpc("validate", { card: state.draft });
           if(res && res.ok){
             // 请求期间切了卡 → 这份结论属于上一张卡，**丢掉**（只收尾 busy）。
             // 记到当前卡上正是 0.24.2 之后残留的「切角色还显示上一张卡的必须修」的另一条路径。

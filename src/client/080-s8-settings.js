@@ -19,8 +19,6 @@
       var autoValidate = snap ? !!snap.autoValidate : true;
       var autoSaveOnImport = snap ? !!snap.autoSaveOnImport : false;
       var draftLock = snap ? snap.draftLock!==false : true;
-      // 0.29.0：DeepSeek 专项优化（默认关，纯客户端设置）。
-      var deepseekTuning = snap ? !!snap.deepseekTuning : false;
       // 0.28.0：诊断日志（等级 / 目录 / 导出）。日志落盘在宿主，客户端只负责上报与触发导出。
       var logLevel = snap && snap.logLevel ? String(snap.logLevel) : "info";
       var logInfo = snap ? snap.logInfo : null;
@@ -79,24 +77,6 @@
           ToggleRow(t("settings.behavior.draftLock"), t("settings.behavior.draftLockDesc"), draftLock, function(v){ store.setDraftLock(v); }),
           h("div",{style:{fontSize:11, color:"var(--dsw-alias-label-secondary)", marginTop:8}}, t("settings.behavior.storageHint"))
         ),
-        // 0.29.0：DeepSeek 专项优化 —— 默认关；开了只多「参数提示 + 导出正则」，不改任何导出产物。
-        h("div",{style:{marginTop:12, background:"var(--dsw-alias-bg-layer-1)", border:"1px solid var(--dsw-alias-border-l1)", borderRadius:12, padding:12}},
-          h("h3",{style:{margin:"0 0 8px", fontSize:13}}, "🐋 "+t("settings.deepseek.title")),
-          h("div",{style:{fontSize:12, color:"var(--dsw-alias-label-secondary)", lineHeight:1.6}}, t("settings.deepseek.desc")),
-          ToggleRow(t("settings.deepseek.toggle"), t("settings.deepseek.toggleDesc"), deepseekTuning, function(v){ store.setDeepseekTuning(v); }),
-          deepseekTuning ? h("div",{style:{marginTop:8, borderTop:"1px solid var(--dsw-alias-border-l1)", paddingTop:8}},
-            h("div",{style:{fontSize:12, fontWeight:600, marginBottom:6}}, t("settings.deepseek.paramTitle")),
-            [1,2,3].map(function(i){
-              return h("div",{key:"dsp"+i, style:{fontSize:11, color:"var(--dsw-alias-label-secondary)", lineHeight:1.7}}, "· "+t("settings.deepseek.param"+i));
-            }),
-            // [DEEPSEEK-TUNING] 制卡侧的说明单独一行 —— 否则用户只看到「ST 参数 + 导出」，不知道校验报告里多了东西。
-            h("div",{style:{fontSize:11, color:"#9ecbff", lineHeight:1.7, marginTop:6}}, t("settings.deepseek.authoringHint")),
-            h("div",{style:{marginTop:10, display:"flex", gap:8, alignItems:"center", flexWrap:"wrap"}},
-              h("button",{style:Object.assign({}, S.btn, {padding:"6px 10px", fontSize:12}), disabled: !!(snap && snap.busy==="exportYubagu"), onClick:function(){ store.exportYubaguScripts(); }}, t("settings.deepseek.export")),
-              h("span",{style:{fontSize:11, color:"var(--dsw-alias-label-secondary)"}}, t("settings.deepseek.exportHint"))
-            )
-          ) : null
-        ),
         h("div",{style:{marginTop:12, background:"var(--dsw-alias-bg-layer-1)", border:"1px solid var(--dsw-alias-border-l1)", borderRadius:12, padding:12}},
           h("h3",{style:{margin:"0 0 8px", fontSize:13}}, "🩺 "+t("settings.log.title")),
           h("div",{style:{display:"flex", alignItems:"center", gap:8, flexWrap:"wrap", padding:"6px 0", borderTop:"1px solid var(--dsw-alias-border-l1)"}},
@@ -124,4 +104,3 @@
         )
       );
     }
-

@@ -9,19 +9,16 @@
         var anchorItems = pick(function(c){ return c.indexOf("anchor-") === 0; });
         var canonItems  = pick(function(c){ return c.indexOf("canon-") === 0 || c === "lore-duplicate-name"; });
         var hookItems   = pick(function(c){ return c === "unsettled-hook"; });
-        // [DEEPSEEK-TUNING] 鱼八股单独成组：它只在「DeepSeek 专项优化」打开时才会出现（宿主不返回就没有）。
-        var styleItems  = pick(function(c){ return c === "yubagu"; });
         var loreItems   = pick(function(c){ return AUDIT_LORE_CODES.indexOf(c) >= 0; });
         var otherItems  = issues.filter(function(it){
           return anchorItems.indexOf(it) < 0 && canonItems.indexOf(it) < 0
-            && hookItems.indexOf(it) < 0 && styleItems.indexOf(it) < 0 && loreItems.indexOf(it) < 0;
+            && hookItems.indexOf(it) < 0 && loreItems.indexOf(it) < 0;
         });
         var buckets = [
           { id: "structure", key: "workshop.audit.structure", sec: 1, items: structure },
           { id: "anchor",    key: "workshop.audit.anchor",    sec: 1, items: anchorItems },
           { id: "canon",     key: "workshop.audit.canon",     sec: 2, items: canonItems },
           { id: "hook",      key: "workshop.audit.hook",      sec: 6, items: hookItems },
-          { id: "style",     key: "workshop.audit.style",     sec: 6, items: styleItems },   // [DEEPSEEK-TUNING]
           { id: "lore",      key: "workshop.audit.lore",      sec: 2, items: loreItems },
           { id: "other",     key: "workshop.audit.other",     sec: 0, items: otherItems }
         ];

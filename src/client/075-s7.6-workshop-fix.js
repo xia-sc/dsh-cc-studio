@@ -119,7 +119,6 @@
         "canon-stale":           "workshop.fix.canon-stale",
         "lore-duplicate-name":   "workshop.fix.lore-duplicate-name",
         "unsettled-hook":        "workshop.fix.unsettled-hook",
-        "yubagu":                "workshop.fix.yubagu",   // [DEEPSEEK-TUNING]
         "no-keys":               "workshop.fix.no-keys",
         "dim-only-keys":         "workshop.fix.dim-only-keys",
         "key-not-in-content":    "workshop.fix.key-not-in-content",
