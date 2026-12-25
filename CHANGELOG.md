@@ -4,6 +4,32 @@
 
 格式：最新版本按「新增 / 修复」写；更早的小节按现象 → 根因 → 修法 → 生效方式。
 
+## 0.42.4
+
+**兼容窗口回调：重新支持 dsh `0.3.0-rc.5`，同时保留 `0.4.0-alpha.1`**
+
+### 修复
+
+- **现象**：0.42.0 / 0.41.2 把 `engines.dsh` 抬到 `>=0.4.0-alpha.1 <0.5.0-0` 后，稳定版（stable 渠道）`0.3.0-rc.5` 的用户装 0.42.x 会被 DSH 判不兼容、整块插件跳过；而当前大部分用户仍在 `0.3.0-rc.5`。
+- **根因**：为适配 0.4.0-alpha.1 一次性丢掉了 0.3.x 整条线；实际上 0.3.0-rc.5 仍具备 CC 预设与插件所用的全部接口面。预设按 0.4.0 删掉的 `workflow-ptc` / `tool-workflow` 两行与 `workflowEngine` isolate，在 rc.5 上并非必需（CC 预设不注入也不消费 workflowEngine）。
+- **修法**：
+  - `package.json` 的 `engines.dsh` 与 `dsh.compatibility.dsh` 同改为 **`>=0.3.0-rc.5 <0.5.0-0`**（下界一致、上界仍显式）；`dsh.compatibility.dshReleases` 补 **`0.3.0-rc.5: compatible`**，保留 `0.4.0-alpha.1: compatible`。`lib/agent.js` 的 `BUILD` 与 README/README_EN 版本号同步到 `0.42.4`。
+  - `presets/cc.patch.yml` 的行集不变（继续按 0.4.0-alpha.1 的 standard 对齐，不含 workflow 两行与 workflowEngine isolate）；只更新注释说明双版本窗口与在 rc.5 上的实测结论。不为 rc.5 加回 workflow 两行，否则会在 0.4.x 上被判 `never started` / `broken`。
+  - 兼容窗口是过渡性的：**按用户要求记录在 `ROADMAP.md` 4.7 —— 等 `0.4.0` 第一个 RC 发布后，可以放弃对 0.3.x 的支持**（届时抬下界、移出 `0.3.0-rc.5`、同步 README / AGENT-NOTES / 测试并重测目标 RC）。`AGENT-NOTES.md` §J、README/README_EN 兼容矩阵与 `tests/preset-install.test.mjs` 守卫同步更新；`0.3.0-rc.1` ~ `rc.4` 仍保持不支持（留在插件 0.41.1）。
+
+### 验证
+
+- 从 stable 更新 feed 取官方 `0.3.0-rc.5` Windows 安装包，**只解包到临时目录、不安装**（不碰本机现有 0.4.0-alpha.1）：解包 CLI `dsh.cmd --version` 回 `0.3.0-rc.5`。
+- **L2（rc.5）**：`DSH_EXE` / `DSH_BIN` 指向解包目录，`node scripts/dump-config.mjs --out <临时文件>` 成功，`dshVersion: 0.3.0-rc.5`，顶层 23 行 + 组内 7 行；仓库 fixture 仍锚 0.4.0-alpha.1（两条版本都在 `dshReleases`，`tests/preset-composition` 通过）。
+- **L3 真机 smoke（rc.5）**：`node scripts/e2e-smoke.mjs --if-installed` 隔离实例全通过（0 个失败）：boot 清单含本插件、客户端 bundle 200、RPC / 草稿 / 库 / 日志 / 删除安全校验都正常。
+- **活实例预设挂载（rc.5）**：用正确 `client-request` 信封 `POST /api/agentPresets/list`，返回的 `presets` 中 `cc`（CC 模式）**没有 `broken`**。
+- **0.4.0-alpha.1 回归**：`npm run fixture:dump` 保持 `tests/fixtures/preset-composition.json` 锚 0.4.0-alpha.1；`npm test` 全绿；本次修改后又对 0.4.0-alpha.1 活实例复测 `POST /api/agentPresets/list`，`cc` 仍无 `broken`；0.4.0-alpha.1 的既有真机审计结论仍成立。
+- 审计过程与踩坑记进 `COMPAT-AUDIT.md` 的「0.3.0-rc.5 兼容窗口复审（2026-12-25，插件 0.42.4）」。
+
+### 生效方式
+
+只改运行时兼容声明（`package.json`）与 `lib/agent.js` 的 `BUILD`、预设注释、文档与测试；没有改插件运行时代码、客户端 bundle 或宿主端点。0.3.0-rc.5 用户升级到 0.42.4 后**重启 dsh** 即可加载（0.4.0-alpha.1 用户同样升级重启）；无需重建 `lib/client.js` 或改预设。
+
 ## 0.42.3
 
 **重构：删卡级联收成唯一服务端编排，客户端只消费权威结果**

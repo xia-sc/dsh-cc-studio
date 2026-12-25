@@ -10,6 +10,7 @@
 | 2 | 更新已存在的卡（而不是每次新增一张） | 功能 | 中高 | 中 | **基础版已完成（0.38.0）**；剩「覆盖前备份」未排期 |
 | 4 | 工程债：测试护栏 / persona 预算 / 客户端体积（观察） | 工程 | 中 | 高 | 4.2 已收口（0.33.0）、4.4 已定规范；4.1 待拍板、4.3/4.5 观察 |
 | 4.6 | 隔离实测模式：禁用旧根回退 | 工程 | 中（测试安全） | 低 | **已完成（0.37.0）** |
+| 4.7 | 兼容窗口：0.3.0-rc.5 + 0.4.0-alpha.1 | 兼容 | 中（稳定版多数用户） | 低 | **已开（0.42.4）**；待 0.4.0 首个 RC 发布后移除 0.3.x 支持 |
 
 ---
 
@@ -121,6 +122,20 @@
 - 钉住：`tests/data-root.test.mjs` ⑥a–⑥d —— 默认两半都两个根 / 开关命中两半都单根 / 库与分组同样收成单根 / 关掉后恢复。
 
 **仍需注意（流程，不是代码）**：用 `dsh_web_isolated_login` 这种只改 `DSH_HOME` 的隔离时，启动前手动设 `CC_NO_LEGACY_ROOTS=1`；否则**不要在里面做删除操作**。已写进 `AGENT-NOTES.md` §K 与 `COMPAT-AUDIT.md` 踩坑 ②。
+
+### 4.7 兼容窗口：0.3.0-rc.5 + 0.4.0-alpha.1（0.42.4 已开，待移除）
+
+**现状（0.42.4）**：`engines.dsh` 与 `dsh.compatibility.dsh` 都是 `>=0.3.0-rc.5 <0.5.0-0`，`dshReleases` 同时声明 `0.3.0-rc.5: compatible` 与 `0.4.0-alpha.1: compatible`。同一份 `presets/cc.patch.yml`（按 0.4.0-alpha.1 的 standard 对齐：没有 `workflow-ptc` / `tool-workflow` 两行，也没有 `workflowEngine` isolate）在 rc.5 上实挂载没有 `broken`，`0.3.0-rc.1` ~ `rc.4` 仍不支持。实测记录见 `COMPAT-AUDIT.md` 的「0.3.0-rc.5 兼容窗口复审」。
+
+**为什么临时保留 0.3.0-rc.5**：stable 渠道当前仍是 `0.3.0-rc.5`，多数用户还在这一版；0.42.0～0.42.3 把下限抬到 `>=0.4.0-alpha.1 <0.5.0-0` 后，他们无法加载新插件。CC 预设不依赖 0.4.0 才有的能力，去掉 workflow 两行在 rc.5 上也不会 broken。
+
+**明确放弃条件（用户 2026-12-25 要求记录）**：**当 `0.4.0` 的第一个 RC 版本发布后，可以放弃对 0.3.x 的支持。** 待办（届时做完删除本节与总览表 4.7）：
+
+1. 先确认已实测该 0.4.0 RC（或更高的 0.4.x 稳定版）；`engines.dsh` 与 `dsh.compatibility.dsh` 的下界同抬到 `>=0.4.0-rc.<n>`（或该已测版本），上界保持 `<0.5.0-0`。
+2. `dsh.compatibility.dshReleases` 移出 `0.3.0-rc.5`（只保留实测过的 0.4.x 版本），README / README_EN / `AGENT-NOTES.md` §J / `tests/preset-install.test.mjs` 的兼容窗口守卫同步改；README 的「已弃用」白名单保留 rc.5 以便回溯。
+3. 对目标 RC 跑 L2 `dump-config`、L3 e2e，并对活实例 `POST /api/agentPresets/list` 断言 `cc` 无 `broken`；重生成 `tests/fixtures/preset-composition.json`，确认 `npm test` 全绿后再发版。
+
+在此之前不要顺手抬下限或删 0.3.x 兼容声明；两代版本共用同一份静态预设行集，不要再为 0.3.x 加 workflow 两行（会在 0.4.x 上判 broken）。
 
 
 ---

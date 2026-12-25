@@ -1,6 +1,6 @@
 {
   "name": "@xia-sc/dsh-cc-studio",
-  "version": "0.42.3",
+  "version": "0.42.4",
   "description": "CCv3 角色卡工坊：融合工坊 + CC 模式 + JSON/PNG/CHARX + 中英双语（跟随全局）",
   "icon": "./icon.svg",
   "keywords": [
@@ -25,7 +25,7 @@
   "type": "module",
   "engines": {
     "node": ">=22",
-    "dsh": ">=0.4.0-alpha.1 <0.5.0-0"
+    "dsh": ">=0.3.0-rc.5 <0.5.0-0"
   },
   "main": "lib/index.js",
   "exports": {
@@ -67,8 +67,9 @@
       ]
     },
     "compatibility": {
-      "dsh": ">=0.4.0-alpha.1 <0.5.0-0",
+      "dsh": ">=0.3.0-rc.5 <0.5.0-0",
       "dshReleases": {
+        "0.3.0-rc.5": "compatible",
         "0.4.0-alpha.1": "compatible"
       }
     }

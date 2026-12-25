@@ -6,6 +6,27 @@
 
 ---
 
+## 0.3.0-rc.5 兼容窗口复审（2026-12-25，插件 0.42.4）
+
+### 结论
+
+**兼容，重新纳入支持范围**。0.42.0/0.42.1 把 `engines.dsh` 抬到 `>=0.4.0-alpha.1 <0.5.0-0` 后把稳定版 0.3.0-rc.5 挡在门外；0.42.4 改为 `>=0.3.0-rc.5 <0.5.0-0`，同时保留 0.4.0-alpha.1，`dshReleases` 两条都是 `compatible`。按用户 2026-12-25 的决定，**0.4.0 第一个 RC 发布后即可放弃 0.3.x 支持**（动作见 `ROADMAP.md` 4.7）。
+
+### 实测
+
+1. **取真实 rc.5 运行时**：stable 更新 feed（`https://download.deepseek.com/dsh-desk/feeds/win-x64/stable.yml`）当前版本是 `0.3.0-rc.5`。下载官方 Windows 安装包，用 7z 只解包到临时目录（**不安装、不碰本机现有 0.4.0-alpha.1 桌面版**），其 `resources/runtime/cli/bin/dsh.cmd --version` 回 `0.3.0-rc.5`。
+2. **L2 组合（rc.5）**：`DSH_EXE` / `DSH_BIN` 指向解包目录后运行 `node scripts/dump-config.mjs --out <临时文件>` → 成功，dsh 版本 `0.3.0-rc.5`，顶层 23 行 + 组内 7 行；仓库 fixture 仍锚 `0.4.0-alpha.1`（两条版本都在 `dshReleases` 里）。
+3. **L3 真机 smoke（rc.5）**：`node scripts/e2e-smoke.mjs --if-installed` 在隔离实例上通过：插件被 boot 清单加载、客户端 bundle 200、RPC ping / cc_isCcMode / 草稿 / 库 / 日志 / 删除安全校验全通过，**0 个失败**。
+4. **预设实挂载（rc.5，关键证据）**：起隔离真实 web 实例，用 token 换 cookie，发 `client-request` 信封 `POST /api/agentPresets/list`（`method:"agentPresets/list"`、`payload:{args:{}}`），返回的 `presets` 里 `cc`（CC 模式）**没有 `broken`**。
+5. **同一份预设兼容两代**：`presets/cc.patch.yml` 保持按 0.4.0-alpha.1 对齐的行集 —— 不声明 `workflow-ptc` / `tool-workflow`、没有 `workflowEngine` isolate。rc.5 的内置 standard 仍有这两行，但 CC 预设不注入也不消费 workflowEngine，省略后不判 broken；e2e 也证明 CC 会话的主要工具/RPC 正常。不要为 rc.5 把两行加回去（0.4.x 已移除对应包，会判 `never started`）。
+6. **0.4.0-alpha.1 回归**：保持 `npm run fixture:dump` 生成的 `tests/fixtures/preset-composition.json`（dshVersion 0.4.0-alpha.1），`npm test` 全绿；本次修改后又对 0.4.0-alpha.1 活实例复测 `POST /api/agentPresets/list`，`cc` 仍无 `broken`；`0.4.0-alpha.1` 的既有审计结论仍成立。
+
+### 复现要点
+
+- 本机默认安装是 0.4.0-alpha.1；**测 rc.5 必须用 `DSH_EXE` / `DSH_BIN` 覆盖**（`scripts/lib/dsh.mjs` 的 `findDsh()` 优先读这两个环境变量），否则测到的仍是新版。
+- 查预设挂载的 HTTP 请求必须是 DSH 的 `client-request` 信封（`{type:"client-request", rpcId, method, payload:{args:{}}}`），只发 `{args:{}}` 回 `gateway/bad-request`（invalid client-request message）。
+- 0.3.0-rc.5 的 stable 安装包只解包即可运行 CLI（7z 内层 `$PLUGINSDIR/app-64.7z`），不需要装进系统，也不会触发 updater/覆盖现有安装。
+
 ## 0.4.0-alpha.1 兼容审计（2026-12-24，插件 0.41.2）
 
 ### 结论

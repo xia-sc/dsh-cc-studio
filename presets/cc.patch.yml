@@ -303,7 +303,8 @@
             disabled: true
 
           # ── 与 dsh 0.4.0-alpha.1 内置 standard 的行差（下次升级 diff 别当成漏抄）──
-          # 兼容下限抬到 0.4.0-alpha.1 后，行集与它内置 standard 逐行对过一遍，只剩五处
+          # 0.42.4 的兼容窗口同时覆盖 stable 的 0.3.0-rc.5 与 develop 的 0.4.0-alpha.1；
+          # 行集按 0.4.0-alpha.1 对齐（并已在 0.3.0-rc.5 的活实例上验证无 broken），只剩五处
           # **有意差异**：
           # · persona：本预设的定制文本（CCv3 工作流），standard 是通用编码代理；
           # · tool-plugin-manager：本预设固定 disabled:true，standard 按 profileContext 求值；
@@ -312,7 +313,7 @@
           #   slot 目录）—— CC 模式做的是角色卡创作，用不到，且它的工具 schema 是**每轮**成本；
           # · 缺 tool-document：同上新增行，Office 文档工具（Word/Excel/PPT 读写与渲染），
           #   与角色卡工坊无关。两条都是「能力差异」**不是** broken：包都存在、缺它们只少能力。
-          # 想把它们加回来是可以的（下限已是 0.4.0-alpha.1，不会再破坏组合），但要连着更新
+          # 想把它们加回来是可以的，但要连着更新
           # tests/preset-install.test.mjs 第 3 节的行集快照与这段注释。
           #
           # 0.41.2 删掉了 workflow-ptc / tool-workflow 两行连同 `workflowEngine` isolate：
@@ -321,6 +322,10 @@
           # 包名解析不到的行会被 dsh-agent-preset-registry 的 mountPreset → auditRows 判成
           # `<id> (<包名>): never started`，整份预设落在 agentPresets/list 的 `broken` 上 ——
           # roster 里仍看得到「CC 模式」，但带诊断且组不出会话。标准 standard 也已无这两行。
+          # 0.3.0-rc.5（stable）仍带这两行，但它们只提供 workflow 引擎与工具；CC 预设不注入也不消费
+          # workflowEngine，所以省略这两行在 rc.5 上不会判 broken（0.42.4 已在活实例上确认 cc 预设
+          # 无 broken、e2e 全通）。保持同一份行集即可同时兼容两代；0.4.0 首个 RC 发布后可放弃
+          # 0.3.x 兼容（ROADMAP 4.7），届时不要忘了同步 engines.dsh / compatibility / README / 测试。
 
           # ── CC 角色卡工坊（CC 模式专用） ───────────────────────────────────
           - id: cc-agent

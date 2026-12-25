@@ -154,7 +154,7 @@ tests/fixtures/      L2 组合快照（由 npm run fixture:dump 生成）
 
 **两处声明，语义不同，都要写**：`engines.dsh` 是**运行时唯一生效**的字段（`@deepseek-ai/dsh-app-boot` 的 `evaluatePluginCompatibility()` 只读它，存在时 `peerDependencies` 被忽略；空 / 非法 / `workspace:` 范围恒不满足）；`dsh.compatibility` 是商城与文档用的元数据，运行时一个字节都不读（0.29.2 之前只有后者）。下界必须一致，`tests/preset-install.test.mjs` 第 8 节钉住。
 
-当前状态：范围是 `>=0.4.0-alpha.1 <0.5.0-0`，自插件 0.41.2 起（`dsh.compatibility.dshReleases` 只有 `0.4.0-alpha.1: compatible`）。0.3.x 整条线（`0.3.0-rc.1` ~ `rc.4`）自 0.41.2 起**已弃用**：想继续用就留在插件 0.41.1。更早的 0.2.x 各版本（`0.2.0-rc.2` / `0.2.1-rc.2` / `0.2.1-rc.3` / `0.2.1-rc.5` / `0.2.2-rc.1` / `0.2.2-rc.2` / `0.2.2-rc.3` / `0.2.3-alpha.2` / `0.2.3-alpha.3` / `0.2.3-alpha.4`）曾隔离实测通过、但 0.38.1 抬下限后已弃用（想用那些版本留在插件 0.38.0）。README 的「未实测 / 已弃用」白名单保留这些 token 便于回溯。
+当前状态：范围是 `>=0.3.0-rc.5 <0.5.0-0`（插件 0.42.4 起），**同时覆盖 stable 的 `0.3.0-rc.5` 与 develop 的 `0.4.0-alpha.1`**（`dsh.compatibility.dshReleases` 两条都是 `compatible`；两者都用真实 CLI 实测过：rc.5 上 L2、L3、活实例 `agentPresets/list` 无 broken，0.4.0-alpha.1 上 L2 fixture 与既有审计）。`0.3.0-rc.1` ~ `rc.4` 自 0.41.2 起已弃用（留在插件 0.41.1）。**0.3.0-rc.5 的兼容窗口是过渡性的**：按用户 2026-12-25 的要求，等 `0.4.0` 第一个 RC 发布后即可放弃 0.3.x 支持 —— 触发条件与动作记在 `ROADMAP.md` 4.7；届时把下界抬到该 RC（或已实测更高版本）、同步 `dshReleases` / README / 本文件 / 测试。更早的 0.2.x 各版本（`0.2.0-rc.2` / `0.2.1-rc.2` / `0.2.1-rc.3` / `0.2.1-rc.5` / `0.2.2-rc.1` / `0.2.2-rc.2` / `0.2.2-rc.3` / `0.2.3-alpha.2` / `0.2.3-alpha.3` / `0.2.3-alpha.4`）曾隔离实测通过、但 0.38.1 抬下限后已弃用（想用那些版本留在插件 0.38.0）。README 的「未实测 / 已弃用」白名单保留这些 token 便于回溯。
 
 **上界写成显式 `<0.5.0-0` 而不是 `^0.4.0-alpha.1`**：0.x 的 caret 语义容易被读成「0.4.x 就行」，显式上界把「下一个破坏性发布要重新审计」写进声明本身。改范围时 `engines.dsh` 与 `dsh.compatibility.dsh` 的下界必须一致（`tests/preset-install.test.mjs` 第 8 节钉住）。
 

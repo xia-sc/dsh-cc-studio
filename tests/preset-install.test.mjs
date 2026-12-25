@@ -318,12 +318,15 @@ const codeOnly = (text) => text.split('\n').filter((l) => !l.trimStart().startsW
     Object.values(releases).includes('compatible'), JSON.stringify(releases));
   check('声明 DSH 兼容范围（范围只显示「待验证」，不替代逐版本证据）',
     typeof compat.dsh === 'string' && compat.dsh.trim() !== '', String(compat.dsh));
-  // 0.41.2 抬到 0.4.0-alpha.1：上界必须显式写成 <0.5.0-0。理由：`^0.4.0-alpha.1` 对
-  // 预发布段的上界是 `<0.5.0-0`，但 0.x 的 `^` 语义容易被误读成「0.4.x 就行」；
-  // 显式上界让「下一个破坏性发布要重新审计」这件事写在声明里，而不是靠 caret 记忆。
-  check('兼容下限已是 0.4.0-alpha.1 且上界显式为 <0.5.0-0（0.41.2 起不再支持 0.3.x 整条线）',
-    String(compat.dsh) === '>=0.4.0-alpha.1 <0.5.0-0'
-      && !releaseKeys.some((k) => /^0\.(2|3)\./.test(k)), String(compat.dsh));
+  // 0.42.4：兼容窗口回调到 stable 的 0.3.0-rc.5，同时保留 0.4.0-alpha.1（develop）；
+  // 上界继续显式写成 <0.5.0-0（0.x 的 ^ 容易被误读，下一个破坏性发布必须重新审计）。
+  // 弃用计划：0.4.0 首个 RC 发布后可移除 0.3.x 支持 —— 记在 ROADMAP 4.7，届时同步抬下界。
+  check('兼容窗口覆盖 0.3.0-rc.5 与 0.4.0-alpha.1，上界显式为 <0.5.0-0（0.42.4 起）',
+    String(compat.dsh) === '>=0.3.0-rc.5 <0.5.0-0'
+      && enginesDsh === compat.dsh
+      && releases['0.3.0-rc.5'] === 'compatible' && releases['0.4.0-alpha.1'] === 'compatible'
+      && !releaseKeys.some((k) => /^0\.(2|3)\./.test(k) && k !== '0.3.0-rc.5'),
+    `engines=${enginesDsh} compat=${compat.dsh} releases=${JSON.stringify(releases)}`);
   const runtimeDeps = Object.keys({ ...(pkg.dependencies || {}), ...(pkg.optionalDependencies || {}) });
   check('没有运行/可选依赖（STORE allowRuntimeDependencies=false）', runtimeDeps.length === 0, runtimeDeps.join(', '));
   check('没有 preinstall/install/postinstall/prepare 生命周期脚本（STORE allowLifecycleScripts=false）',
