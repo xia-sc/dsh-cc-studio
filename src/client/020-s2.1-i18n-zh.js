@@ -370,7 +370,7 @@
       "host.retry":"重试连接",
       "host.retrying":"正在重试连接…",
       "host.bar.orphan":"这份草稿没有对应的角色卡（角色库是空的）",
-      "host.bar.orphanHint":"删掉角色库里的卡不会删掉草稿本身。要丢弃它点「清空草稿」，要留下它就点「★ 保存当前」。",
+      "host.bar.orphanHint":"这份草稿没有关联任何已存角色。删卡只会在删到草稿的来源卡时清空它；当前草稿已与库脱钩，要丢弃点「清空草稿」，要留下点「★ 保存当前」保存为新卡。",
       "host.orphanClear":"清空草稿",
       "workshop.library.unreachable":"读不到角色库\n请刷新页面（Ctrl+R）；仍失败请重启 dsh",
       "workshop.library.empty":"还没有已存角色\n去“世界观/角色细化”填好后点“保存当前”",

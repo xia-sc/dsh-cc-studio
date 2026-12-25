@@ -4,6 +4,38 @@
 
 格式：最新版本按「新增 / 修复」写；更早的小节按现象 → 根因 → 修法 → 生效方式。
 
+## 0.42.3
+
+**重构：删卡级联收成唯一服务端编排，客户端只消费权威结果**
+
+### 修复
+
+- **现象**：删卡相关 bug 反复出现（0.25.1 / 0.27.2 / 0.27.3 / 0.35.1 / 0.42.2）；0.42.2 把「删当前卡要清草稿」又补了一遍后，工具删卡仍不更新关系节点，客户端仍要靠本地 `currentLibraryId` 猜「要不要清」并再发一轮强制写，宿主与工具两套删除流程各自拼装。
+- **根因**：删卡不是删文件，而是「删库卡 + 来源 sidecar + 草稿正文 + 草稿锁 + 客户端镜像/基线 + 关系图谱节点」多状态联动，策略却散在工具半、宿主端点、客户端三处；「草稿属于哪张库卡」又有内存 `currentLibraryId`、盘上 origin sidecar、`originFingerprint`、预览态多份真相；客户端先改本地再延迟推盘，与 4 秒轮询、创作锁、RPC 失败交错。补丁只封住单个症状，结构没变就会继续漏。
+- **重构做法**：
+  - 新增 **`lib/card-deletion.js`**：`deleteCardCascade(ports, {sessionKey, id})` 是删卡副作用顺序的唯一编排（无 IO）：删前读 origin → 删库卡（不存在即中止、后续不碰）→ 失效库卡内容指纹 → 删的是当前草稿来源卡时清空草稿（空卡落盘、清 origin、释放锁、复位 isNew）→ 将各分组里指向它的节点降级为 orphan（保留节点与边）→ 统计剩余库条目 → 返回唯一权威结果 `{id, remaining, originCleared, draftCleared, draftDetached, groupsTouched}`；宿主可选附带草稿快照 `{draft, draftStatus, originId, originFingerprint}`。新增删除副作用一律加在这里和 ports。
+  - **工具半与宿主半都只提供 ports**：`lib/tools/library.js` 与 `lib/host/dispatch.js` 各自注入本半的 runtime 动作，不再自己决定清不清草稿。工具删卡此前完全不处理关系图谱节点，现在也走 `agent-store.orphanCardNodes` + `relations.orphanCardNodesOf`，与宿主一致，不再留下指向已删卡 id 的 dangling-edge。
+  - **关系节点降级纯函数收口**：`orphanCardNodesOf(group, cardId, cardName)` 从宿主 `store-ops.js` 的私有循环搬到 `lib/relations.js`，宿主与工具两半共用同一份（都只负责 `listGroups → writeGroup`），且在删无关卡时不再误传当前草稿来源卡的名字。
+  - **宿主快照单点**：`draftStatePayload(ctx, k, source)` 被 `cc_getDraft` 与删卡回包共用；删来源卡回包带 `draftCleared:true` + 删除后的空草稿快照；删无关卡回包带当前草稿快照 + 来源 id / `originFingerprint`，不让人再发 `cc_getDraft` 拼一次。
+  - **客户端不再有删卡策略**：`deleteFromLibrary` 只带当前 `sessionId` 调删除 RPC，成功后交给 `applyDeleteResult`：
+    - `draftCleared:true` → 直接应用服务端空草稿快照（`setDraftFromHost`），复位锁/只读/两条基线/预览/校验报告，不再自己 `clearDraft(true)`、不再补发 `cc_setDraft` / `cc_setOrigin`；
+    - `draftCleared:false` → 当前草稿（含尚未 debounce 推盘的本地编辑）与草稿锁保持不动，只同步服务端 `originId` / `originFingerprint`；
+    - 删除回包到达时若已切会话，丢弃旧槽草稿快照（不把旧会话内容画进新会话）；快照缺 `draft` 时客户端兜底 `makeDraft()`，但正常宿主一定回完整快照。
+  - **删掉死旁路**：`forceArgs(args, hard)` 去掉 `hard`，只剩「用户在设置里关掉 LLM 创作保护」一种 force；`pushDraftToHost()` 不再接受 `force` 参数；`clearDraft()` 只服务用户主动「清空」，`if(force)` 撤预览/锁的删除专用分支一并删除。
+  - **文案对齐**：中英 `host.bar.orphanHint` 不再说「删掉角色库里的卡不会删掉草稿本身」，改为「删卡只在删到草稿来源卡时清空它」；`AGENT-NOTES.md` 的删卡规则同步为新的单一编排。
+
+### 验证
+
+- 新增 `tests/delete-cascade.test.mjs`（9 项）：共享级联的调用顺序、来源卡与非来源卡分叉、删失败中止、orphan 名称来源、权威结果/snapshot、两半共用同一级联与同一 orphan 纯函数的源码守卫。
+- 重写 `tests/delete-current-card.test.mjs`（16 项）：客户端订阅服务端 `draftCleared`，锁 active 时应用快照清空且不再补发 `cc_setDraft` / `cc_setOrigin`；内存 `currentLibraryId` 未对齐时仍按服务端结果清；删无关卡保留本地未推送编辑/来源/锁；回包期间切会话不污染新会话；源码守卫确认无 `wasCurrent`/`wasOrigin`/`clearDraft(true)` 与 `hard` 旁路。
+- 扩充 `tests/delete-tool-draft.test.mjs`（12 项，含工具删卡后组内节点 `cardId=null / orphanOf=被删卡名`）与 `tests/delete-host-draft.test.mjs`（9 项，含回包权威草稿快照断言）；更新 `empty-draft-write`（断言客户端不再二次写）、`host-link`（孤儿提示文案与源守卫）、`fingerprint-parity`（基线重置守卫改为消费服务端结果的新路径）。
+- `npm run build:client` 重建 `lib/client.js`；`npm test` 全量通过。
+- 尺寸棘轮：`lib/agent-store.js` 1038 → 1050（工具侧 orphan 编排 + 注释）、`lib/host/dispatch.js` 933 → 935（共享 `draftStatePayload` 抽离与适配）；新模块 `lib/card-deletion.js` 低于 400 行；`lib/` 手写模块 gzip 合计 272 KB，仍在 276 KB 上限内。
+
+### 生效方式
+
+宿主（`lib/host/dispatch.js`、`lib/host/store-ops.js`）、预设工具半（`lib/tools/library.js`、`lib/agent-store.js`、`lib/relations.js`、新增 `lib/card-deletion.js`）与客户端源码（重建后的 `lib/client.js`）都改了；没有改 `presets/cc.patch.yml`。升级插件后**重启 dsh** 生效。
+
 ## 0.42.2
 
 **修复：删卡后草稿不清空（工具 / 宿主 / 浏览器三条路径对齐）**

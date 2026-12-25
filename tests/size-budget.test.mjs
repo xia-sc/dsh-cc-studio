@@ -42,10 +42,10 @@ const TOTAL_GZIP_MAX = 276 * 1024;
  */
 const BASELINE = {
   'lib/index.js': 234,
-  'lib/host/dispatch.js': 933,
+  'lib/host/dispatch.js': 935,
   'lib/host/drafts.js': 418,
   'lib/host/st.js': 490,
-  'lib/agent-store.js': 1038,
+  'lib/agent-store.js': 1050,
   'lib/group-layer.js': 831,
   'lib/consistency.js': 498,
   'lib/tools/world.js': 549,

@@ -43,8 +43,12 @@ check('②b 左栏空状态用 workshop.library.unreachable 表示「读不到�
 
 check('③ 孤儿草稿横幅：库已加载且为空 + 无来源 + 草稿有内容 → 给出「清空草稿」',
   /s\.libraryLoaded && \(s\.library\|\|\[\]\)\.length===0 && !s\.currentLibraryId && draftHasContent\(s\.draft\)/.test(src)
-  && /host\.orphanClear/.test(src)
-  && /store\.clearDraft\(\)/.test(src), '');
+    && /host\.orphanClear/.test(src)
+    && /store\.clearDraft\(\)/.test(src), '');
+check('③b 孤儿草稿提示与新删除语义一致（删库卡只清来源草稿；不再说「删掉库卡不会删掉草稿本身」）',
+  !/删掉角色库里的卡不会删掉草稿本身/.test(src)
+    && !/Deleting a card from the library does not delete the draft itself/.test(src)
+    && /删卡只会在删到草稿的来源卡时清空它/.test(src), '');
 
 check('④ pullDraft 把「来源 id 不在库里」当成孤儿（不把删除指向不存在的卡）',
   /if\(snapLib\.libraryLoaded\)\{[\s\S]{0,400}if\(!inLib\) originId = null;/.test(src), '');

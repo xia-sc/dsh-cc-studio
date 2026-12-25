@@ -54,6 +54,7 @@ export function readAgentSource() {
     'lib/agent-runtime.js',
     'lib/agent-store.js',
     'lib/agent-workflow.js',
+    'lib/card-deletion.js',
     'lib/world-consts.js',
     'lib/tool-contract.js',
     'lib/time-anchor.js',

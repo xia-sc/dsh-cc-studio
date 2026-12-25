@@ -113,7 +113,11 @@ check('④c 客户端 pullDraft 把宿主的 originFingerprint 收进 store',
 check('④d 客户端「未保存」判定会用到 originFingerprint 兜底',
   /function draftIsUnsaved\(draft, currentLibraryId, savedFingerprint, originFingerprint\)/.test(clientSrc)
   && /: String\(originFingerprint\|\|""\)/.test(clientSrc), '');
-check('④e 载入 / 导入 / 删除 / 清空时都会把基线一并清掉（不留跨卡残留）',
-  (clientSrc.match(/savedFingerprint:null, originFingerprint:null/g) || []).length >= 3, '');
+check('④e 载入 / 导入 / 清空 / 删来源卡都会重置对应基线（0.42.3 起删卡由 applyDeleteResult 消费服务端 draftCleared，不再本地清）',
+  /set\(\{currentLibraryId: id, savedFingerprint: draftFingerprint\(res\.value\.draft\), originFingerprint: null\}\)/.test(clientSrc)
+  && /currentLibraryId:null, savedFingerprint:null, originFingerprint:null/.test(clientSrc)
+  && /function clearDraft\(\)\{[\s\S]*?savedFingerprint:null,[\s\S]*?originFingerprint:null,/.test(clientSrc)
+  && /var cleared = v\.draftCleared === true[\s\S]{0,900}up\.savedFingerprint = null;[\s\S]{0,90}up\.originFingerprint = null;/.test(clientSrc),
+  '');
 
 finish();

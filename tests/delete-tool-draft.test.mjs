@@ -52,6 +52,12 @@ const idB = await savedCard('乙卡');
 check('① 前置：甲卡 / 乙卡都已入库，当前草稿的来源是乙卡',
   !!idA && !!idB && idA !== idB && agent.readOriginSync(SESSION).libraryId === idB,
   JSON.stringify({ a: idA, b: idB, origin: agent.readOriginSync(SESSION) }));
+const groupCreated = await call('cc_create_group', { name: '删卡关系组' });
+const gid = groupCreated.group && groupCreated.group.id;
+const groupSet = await call('cc_set_card_group', { cardId: idB, groupId: gid });
+check('①a 前置：乙卡归入测试组并补了关系节点（工具删卡也要连带降级关系节点）',
+  !!gid && groupSet.ok === true && /^n\d+$/.test(groupSet.nodeId || ''),
+  JSON.stringify({ gid: gid, ok: groupSet.ok, nodeId: groupSet.nodeId }));
 
 // 乙卡之后又写入了未保存的正文与世界书（模拟用户认为还挂在工坊里的是乙卡）
 await call('cc_patch_character', { personality: '乙卡改过但还没保存的设定。' });
@@ -65,8 +71,9 @@ check('①b 前置：乙卡草稿有内容、草稿锁处于 active（写类工�
 let del = await call('cc_delete_from_library', { id: idB });
 check('①c 删除来源卡返回成功、remaining 减一、originCleared / draftCleared 都明确为 true',
   del.ok === true && del.remaining === 1 && del.originCleared === true
-    && del.draftDetached === true && del.draftCleared === true,
-  JSON.stringify({ ok: del.ok, remaining: del.remaining, originCleared: del.originCleared, draftDetached: del.draftDetached, draftCleared: del.draftCleared }));
+    && del.draftDetached === true && del.draftCleared === true
+    && Array.isArray(del.groupsTouched) && del.groupsTouched.indexOf(gid) >= 0,
+  JSON.stringify({ ok: del.ok, remaining: del.remaining, originCleared: del.originCleared, draftDetached: del.draftDetached, draftCleared: del.draftCleared, groupsTouched: del.groupsTouched }));
 check('①d message 明确说草稿已一并清空并释放草稿锁，不再说「草稿内容仍在」',
   /已一并清空为空白草稿/.test(String(del.message)) && /释放草稿锁/.test(String(del.message))
     && !/草稿内容仍在|点工坊的「清空」/.test(String(del.message)),
@@ -92,6 +99,12 @@ const disk = JSON.parse(readFileSync(draftFile, 'utf8'));
 check('①g 盘上的草稿文件已经是空卡（重启后不会复活乙卡），且 rev 已推进写盘',
   !String(disk.draft.data.name || '').trim() && disk.draft.data.character_book.entries.length === 0 && disk.rev > before.draftStatus.rev,
   JSON.stringify({ name: disk.draft.data.name, entries: disk.draft.data.character_book.entries.length, rev: disk.rev, beforeRev: before.draftStatus.rev }));
+const groupRaw = agent.readGroupRaw ? await agent.readGroupRaw(gid) : null;
+const groupNode = groupRaw && groupRaw.obj && Array.isArray(groupRaw.obj.nodes)
+  ? groupRaw.obj.nodes.find(n => n.orphanOf === '乙卡') : null;
+check('①g2 工具删卡后关系节点降级为 orphan：cardId 清空、orphanOf 记下被删卡名（与宿主删卡一致）',
+  !!groupNode && groupNode.kind === 'card' && groupNode.cardId === null && groupNode.orphanOf === '乙卡',
+  JSON.stringify(groupNode || null));
 
 let lib = await call('cc_list_library');
 check('①h 库里只剩甲卡；甲卡本身仍可读取（删乙不误伤甲）',

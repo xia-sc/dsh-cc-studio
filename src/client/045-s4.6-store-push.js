@@ -1,14 +1,13 @@
       // [S4.6] 草稿推送与 CC 探测 —— pushDraftToHost / refreshFromHostForLock / checkIsCcMode / updateDraft
-      function pushDraftToHost(force){
+      function pushDraftToHost(){
         // 第二道闸：UI 已经只读（输入框 readOnly / 按钮 disabled），这里防的是「锁在两次轮询之间
         // 突然出现」与程序化调用 —— 锁定时把本地草稿推上去，等于替 LLM 覆盖它正在写的内容。
-        // force = 用户已经确认放弃这张卡（删除路径）：此时必须真的写进去，否则界面上清空了、
-        // 盘上还是旧草稿，下一次轮询就把它画回来（「删不干净」）。
-        if(isReadOnly() && !force) return;
+        // 0.42.3：删卡清草稿不再走客户端强制推空卡（宿主删卡级联负责）；这里只服务普通编辑。
+        if(isReadOnly()) return;
         try{
           var sid = state.currentSessionId || null;
           var args = sid ? {draft: state.draft, sessionId: sid} : {draft: state.draft};
-          rpc("cc_setDraft", forceArgs(args, !!force)).then(function(res){
+          rpc("cc_setDraft", forceArgs(args)).then(function(res){
             // 「拉草稿」与「写草稿」之间的窗口里 LLM 上了锁：宿主明确拒绝（details.code=draft-locked）。
             // 拉一次 cc_getDraft 把锁与盘上真实草稿拉回来，并把「这次修改没写进去」说清楚 ——
             // 否则用户只会看到刚打的字过几秒自己变回去，完全不知道发生了什么。

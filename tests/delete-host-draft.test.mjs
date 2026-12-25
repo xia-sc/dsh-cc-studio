@@ -77,6 +77,13 @@ r = await realRpc('cc_deleteFromLibrary', { id: id1, sessionId: SID });
 check('①d 带 sessionId 删除来源卡：originCleared / draftCleared 为 true、remaining 0',
   r.ok === true && r.value.remaining === 0 && r.value.originCleared === true && r.value.draftCleared === true,
   JSON.stringify(r.ok ? { remaining: r.value.remaining, originCleared: r.value.originCleared, draftCleared: r.value.draftCleared } : r.error));
+check('①d2 回包带删除后的权威草稿快照：空卡草稿 / draftStatus / originId=null / originFingerprint=null / groupsTouched 数组',
+  !!r.value.draft && !String(r.value.draft.data.name || '').trim()
+    && !!r.value.draftStatus && r.value.draftStatus.lock === null
+    && r.value.originId === null && r.value.originFingerprint === null
+    && Array.isArray(r.value.groupsTouched),
+  JSON.stringify({ draftName: r.value.draft && r.value.draft.data.name, lock: r.value.draftStatus && r.value.draftStatus.lock,
+    originId: r.value.originId, originFingerprint: r.value.originFingerprint, groupsTouched: r.value.groupsTouched }));
 const memDraft = host.getDraftFor(SID);
 const diskDraft = host.loadPersistedDraftSync(SID);
 check('①e 宿主内存与盘上草稿都是空卡（正文与世界书清空），来源 sidecar 已删，草稿锁已释放',
@@ -104,6 +111,9 @@ check('② 删无关卡：草稿内容 / 来源 id / 草稿锁全部保持，返
     && drafts.readDraftLockSync(SID) !== null,
   JSON.stringify({ ok: r.ok, value: r.ok ? { originCleared: r.value.originCleared, draftCleared: r.value.draftCleared, remaining: r.value.remaining } : r.error,
     name: host.getDraftFor(SID).data.name, origin: drafts.readDraftOrigin(SID) && drafts.readDraftOrigin(SID).libraryId, lock: !!drafts.readDraftLockSync(SID) }));
+check('②b 删无关卡的回包快照仍是当前草稿（丙卡）、来源 id 仍是 idC，客户端可安全对齐而不清草稿',
+  !!r.value.draft && r.value.draft.data.name === '丙卡' && r.value.originId === idC && r.value.draftCleared === false,
+  JSON.stringify({ draftName: r.value.draft && r.value.draft.data.name, originId: r.value.originId }));
 
 rmSync(tmpHome, { recursive: true, force: true });
 finish();

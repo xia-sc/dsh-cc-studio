@@ -87,10 +87,9 @@
       // 否则清空后点「保存当前」会把库里那张卡覆盖成空卡（要删卡请用右侧列表的删除）。
       // 落盘与其它写入走同一条路（pushDraftToHost）：刷新页面、模型侧读到的都是空卡。
       // 二次确认由调用方负责（工坊底部那枚按钮），这里只管状态本身。
-      function clearDraft(force){
-        // 清空是破坏性动作：锁定/预览期间清空 = 抹掉 LLM 正在写的内容，直接拒绝（按钮侧也已禁用）。
-        // force = 调用方已确认过（删除库卡）：必须清，否则盘上草稿还在、轮询又把它画回来。
-        if(isReadOnly() && !force) return;
+      // 0.42.3：删卡不再走这里（宿主删卡级联直接清空并返回权威快照）；本函数只服务用户主动「清空」。
+      function clearDraft(){
+        if(isReadOnly()) return;
         var up = {
           draft: makeDraft(),
           world: { timeline:"", factions:"", geo:"", power:"", daily:"" },
@@ -102,20 +101,11 @@
           originFingerprint:null,
           lastMsg: t("store.cleared")
         };
-        // 强制清空（删除库卡）时把只读预览也一起撤掉：预览横幅属于「刚才看的那张卡」，
-        // 卡都删了还挂着横幅，用户会以为界面卡住了。
-        if(force){
-          up.preview = null;
-          up.llmDraft = null;
-          up.llmWorld = null;
-          up.llmDraftStatus = null;
-          up.lock = null;
-        }
         set(up);
-        ccLog("info", "draft.clear", { force: !!force });
+        ccLog("info", "draft.clear", {});
         // 清空 = 与已存卡脱钩：宿主侧的来源 id（sidecar）也要清，否则下次保存会「更新」原来那张卡（把它覆盖成空卡）
-        try{ rpc("cc_setOrigin", forceArgs({ sessionId: state.currentSessionId||null, id: null }, !!force)); }catch(e){}
-        setTimeout(function(){ pushDraftToHost(!!force); }, 80);
+        try{ rpc("cc_setOrigin", forceArgs({ sessionId: state.currentSessionId||null, id: null })); }catch(e){}
+        setTimeout(function(){ pushDraftToHost(); }, 80);
       }
       // 0.24.3：切角色 / 导入前拦一下未保存的草稿 —— 用户反馈「模型写完没落盘，切卡就没了」。
       // 宿主有备份（cc-drafts/backups，保留 20 份）但没有恢复入口，等于丢；所以先给「先保存」的机会，
@@ -164,35 +154,63 @@
         }catch(e){ set({lastMsg: String(e && e.message || e)}); }
         set({libraryBusy:null});
       }
-async function deleteFromLibrary(id){
-if(!id) return;
-// 0.29.5：拿不到确认框一律中止（见 confirmDestructive 的注释）—— 删卡不可恢复，
-// 而且下面还会 clearDraft(true) 把草稿一起清掉，绝不能「确认块被跳过就照删」。
-if(!confirmDestructive("store.confirmDelete", t)){ set({lastMsg:t("store.unsavedNoConfirm")}); return; }
+      /**
+       * 0.42.3：删卡后的客户端状态只消费宿主返回的权威结果 —— 不再按本地 currentLibraryId /
+       * originCleared 去猜要不要清草稿，也不再本地 clearDraft(true) + 二次推空卡。
+       * 删来源卡时宿主已清空并落盘草稿，回包带 draftCleared + draft / draftStatus / origin 快照。
+       */
+      function applyDeleteResult(v){
+        if(!v || typeof v !== "object") return;
+        var cleared = v.draftCleared === true;
+        var up = {};
+        var hasOrigin = Object.prototype.hasOwnProperty.call(v, "originId");
+        if(hasOrigin){
+          var nextId = (typeof v.originId === "string" && v.originId) ? v.originId : null;
+          if(nextId !== state.currentLibraryId) up.currentLibraryId = nextId;
+          if(cleared || nextId !== state.currentLibraryId) up.savedFingerprint = null;
+        } else if(cleared){
+          up.currentLibraryId = null;
+        }
+        if(Object.prototype.hasOwnProperty.call(v, "originFingerprint")){
+          up.originFingerprint = (typeof v.originFingerprint === "string" && v.originFingerprint) ? v.originFingerprint : null;
+        }
+        if(cleared){
+          up.savedFingerprint = null;
+          up.originFingerprint = null;
+          up.preview = null;
+          up.llmDraft = null;
+          up.llmWorld = null;
+          up.llmDraftStatus = null;
+          up.lock = (v.draftStatus && v.draftStatus.lock) || null;
+          up.valid = { valid:true, errors:[], warnings:[] };
+          up.validationReport = null;
+          up.editingWorld = null;
+          up.editingWorldRevert = null;
+          up.editingText = null;
+        }
+        if(Object.keys(up).length) set(up);
+        if(cleared){
+          // 快照省略 draft 时兜底空卡（正常宿主一定带）；不向宿主再推一次写。
+          setDraftFromHost(v.draft || makeDraft(), v.draftStatus || null);
+        }
+      }
+      async function deleteFromLibrary(id){
+        if(!id) return;
+        // 0.29.5：拿不到确认框一律中止（见 confirmDestructive 的注释）—— 删卡不可恢复，
+        // 宿主删除来源卡时还会把当前草稿一并清空，绝不能「确认块被跳过就照删」。
+        if(!confirmDestructive("store.confirmDelete", t)){ set({lastMsg:t("store.unsavedNoConfirm")}); return; }
         set({libraryBusy:"delete:"+id});
         try{
-          // 0.42.2：必须把当前会话 id 带给宿主 —— 否则 HTTP 侧 currentInitiator 为空、宿主回退
-          // default 槽，`originCleared` 对真实会话槽恒为 false；刷新后 currentLibraryId 还没恢复时
-          // 就错过「删的是当前卡」这个判断（注释下面依赖它，却从来没把 id 传过去）。
-          var res=await rpc("cc_deleteFromLibrary", {id:id, sessionId: state.currentSessionId||null});
+          var sid = state.currentSessionId || null;
+          // 0.42.2：必须把当前 sessionId 带给宿主 —— HTTP 侧 currentInitiator 为空，
+          // 不带的话宿主会回退 default 槽、判不出真实会话槽草稿的来源。
+          var res=await rpc("cc_deleteFromLibrary", {id:id, sessionId: sid});
           if(res && res.ok){
-            var wasCurrent = state.currentLibraryId===id;
-            // 宿主按草稿 sidecar 判「删的是不是草稿的来源卡」：内存里的 currentLibraryId 可能还没跟宿主
-            // 对齐（刷新页面后、只读预览期间它是 null），两个条件取或，别只信内存那一个。
-            var wasOrigin = !!(res.value && res.value.originCleared);
-            if(wasCurrent || wasOrigin){
-              set({currentLibraryId:null, savedFingerprint:null, originFingerprint:null});
-              // 0.25.1：删除的是**当前载入**的卡 → 草稿也清空。
-              // 否则工坊中间还挂着已删除的卡：切卡会被「未保存」拦（草稿有内容、来源 id 已清），
-              // 而 currentLibraryId 已清 → 动作栏「删除」disabled → 最后一张卡永远删不掉（用户反馈的死锁）。
-              //
-              // 0.27.2：改成**无条件强制清**（clearDraft(true)，无视创作锁）。0.25.1 写的是「只读时只提示」，
-              // 而 CC 模式里模型每写一次草稿就自动上锁（30 分钟 TTL），于是删除时几乎总是只读 →
-              // 草稿清不掉、删除按钮又已 disabled，用户看到的就是「卡删了，中间那张还在，怎么都删不净」。
-              // 点删除前已经二次确认过，用户意图明确；宿主 backupDraftSync 还留着覆盖前备份，可接受。
-              clearDraft(true);
-            }
-            ccLog("info", "library.delete", { id: id8(id), remaining: (res.value && res.value.remaining) || 0, originCleared: !!wasOrigin, wasCurrent: wasCurrent });
+            // 0.42.3：只消费宿主权威结果（draftCleared / 草稿快照），不再用本地 currentLibraryId 猜。
+            // 等服务期间切了会话：这份回包属于上一个会话槽，不能把它的草稿状态画进新会话。
+            if((state.currentSessionId || null) === sid) applyDeleteResult(res.value);
+            ccLog("info", "library.delete", { id: id8(id), remaining: (res.value && res.value.remaining) || 0,
+              originCleared: !!(res.value && res.value.originCleared), draftCleared: !!(res.value && res.value.draftCleared) });
             set({lastMsg:t("store.deleted")});
             await refreshLibrary();
           } else set({lastMsg: res && res.error? String(res.error.message):t("store.errDeleteFailed")});

@@ -363,7 +363,7 @@
       "host.retry":"Retry",
       "host.retrying":"Retrying the connection…",
       "host.bar.orphan":"This draft has no matching character card (the library is empty)",
-      "host.bar.orphanHint":"Deleting a card from the library does not delete the draft itself. Use \"Clear draft\" to discard it, or \"★ Save current\" to keep it.",
+      "host.bar.orphanHint":"This draft isn't linked to any saved card. Deleting a library card clears a draft only when it is that draft's source card. Use \"Clear draft\" to discard this one, or \"★ Save current\" to keep it as a new card.",
       "host.orphanClear":"Clear draft",
       "workshop.library.unreachable":"Cannot read the character library\nReload the page (Ctrl+R); if it still fails, restart dsh",
       "workshop.library.empty":"No saved characters\nFill World/Character then ★ Save Current",

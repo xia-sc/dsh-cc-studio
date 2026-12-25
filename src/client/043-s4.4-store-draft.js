@@ -121,13 +121,12 @@
       /**
        * 设置页关掉「LLM 创作保护」= 完全旧行为：所有写类 RPC 显式带 force:true，
        * 宿主据此跳过锁检查（并顺手清掉那把锁）。读类请求（cc_getDraft 等）不带。
+       * 0.42.3：删卡清草稿改由宿主删卡级联完成，客户端不再有「确认过删除就 hard 强制写空卡」
+       * 的旁路；这里只剩「用户关掉保护」这一种 force。
        */
-      function forceArgs(args, hard){
+      function forceArgs(args){
         var out = Object.assign({}, args||{});
-        // hard = 调用方已确认过的破坏性动作（目前只有「删除草稿对应的那张库卡」）。
-        // 用户点删除时已经过二次确认，意图明确；锁保护的是「模型正在写的这一轮草稿」，
-        // 而删除意味着用户放弃它。不硬放行就会退化成 0.25.1 的死锁（见 deleteFromLibrary）。
-        if(hard || !state.draftLock) out.force = true;
+        if(!state.draftLock) out.force = true;
         return out;
       }
       // 把另一把槽的内容迁进当前会话槽（用户点「迁入当前会话槽」时调用）

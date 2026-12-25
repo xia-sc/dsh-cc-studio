@@ -135,6 +135,7 @@ const CARD = {
     JSON.stringify({ id: id, disk: host.getDraftFor(SID).data.name, cur: store.getSnapshot().currentLibraryId, saved: saved }));
 
   timers.length = 0;
+  const callsBeforeDelete = calls.length;
   await store.deleteFromLibrary(id);
   timers.forEach((t) => { try { t.fn(); } catch (e) {} });
   for (let i = 0; i < 12; i += 1) await Promise.resolve();
@@ -153,11 +154,10 @@ const CARD = {
     reloaded.ok === true && !String(reloaded.value.draft.data.name || '').trim(),
     JSON.stringify(reloaded.ok ? reloaded.value.draft.data.name : reloaded.error));
 
-  const setCalls = calls.filter((c) => c.endpoint === 'cc_setDraft');
-  const lastSet = setCalls.length ? setCalls[setCalls.length - 1] : null;
-  check('②e 清空那次写盘带 force:true（穿过创作锁）',
-    !!lastSet && lastSet.payload.args.force === true,
-    lastSet ? JSON.stringify({ force: lastSet.payload.args.force }) : '(没发)');
+  const extraWrites = calls.slice(callsBeforeDelete)
+    .filter((c) => c.endpoint === 'cc_setDraft' || c.endpoint === 'cc_setOrigin');
+  check('②e 0.42.3：宿主删卡级联直接清空并落盘，客户端不再补发 cc_setDraft / cc_setOrigin',
+    extraWrites.length === 0, JSON.stringify(extraWrites.map((c) => c.endpoint)));
   const delCall = calls.filter((c) => c.endpoint === 'cc_deleteFromLibrary').pop();
   check('②f 客户端删卡 RPC 带当前 sessionId（宿主的 originCleared 才能按真实会话槽判定）',
     !!delCall && delCall.payload && delCall.payload.args && delCall.payload.args.sessionId === SID,
