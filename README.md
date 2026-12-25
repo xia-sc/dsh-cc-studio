@@ -8,7 +8,7 @@ DSH（DeepSeek Harness）插件：输入框上方的胶囊 → 全屏融合工�
 
 | 项目 | 值 |
 | --- | --- |
-| 包名 / 版本 | `@xia-sc/dsh-cc-studio` `0.42.0` |
+| 包名 / 版本 | `@xia-sc/dsh-cc-studio` `0.42.1` |
 | 兼容 | DSH `>=0.4.0-alpha.1 <0.5.0-0`（`engines.dsh`，含桌面版）、Node `>=22`、**零运行依赖**；逐版本实测见 [兼容与权限](#兼容与权限) |
 | 落盘 | `<DSH_HOME>/cc-library/`（角色卡）、`cc-drafts/`（会话草稿 + 创作锁 + 备份）、`cc-groups/`（关系分组）、`cc-books/`（组共享世界书）；`DSH_HOME` 默认 `~/.dsh` |
 | 文档 | 用户文档＝本文件；改代码前读 [AGENTS.md](./AGENTS.md)；历史 [CHANGELOG.md](./CHANGELOG.md) |
@@ -164,6 +164,7 @@ npm test    # 全部测试文件串行；全绿才算过
 
 完整见 [CHANGELOG.md](./CHANGELOG.md)（保留 0.12.0 起）。
 
+- `0.42.1` **修复 5 个 GitHub issue**：显式传 `loreKeys` 的五维不再追加维度名/英文别名（普通闲聊与办公英文词不再误触发）；`loreKeys` 生效后 `workflow.next` / `message` 不再错误声称「以维度名当触发词」；`cc_lint_lorebook` 的 `worstCase` 改为整本可触发条目的保守上界（不再只按共享触发词分组低报）；插件写出的 `priority` 在体检里保留为不阻塞的 `info`（`warningCount` 归零）并在 `entries` 里点名全部条目；`cc_validate` 通过后完成态写入草稿（内容指纹校验），释放后再读 `cc_get_card` 仍是 `step:7 / done:true / readyToValidate:false`，编辑后自动失效、重复校验同内容不再涨 rev 或重新上锁。
 - `0.42.0` **移除「DeepSeek 专项优化」整块功能**：那套东西（插件详情页默认关闭的开关、ST 侧参数建议、3 条 ST 正则脚本导出、工坊「校验」里的「文风（DeepSeek）」分组）针对的是某一代模型的「鱼八股」腔调，不是角色卡规范的一部分；新版 DeepSeek 已经很少有这种腔调，继续留着只是让用户多看一个默认关闭的开关、多维护一份词表。删掉 `lib/yubagu.js`、宿主 `cc_yubaguScripts` 端点、`validate` 的 `deepseekTuning` 参数、客户端开关与两级 UI、双语 21 个词表键，以及配套测试与文档。老 `localStorage` 里的旧键会被自然忽略，不需要迁移。**已经导出过 ST 正则脚本的用户请到 ST 的 🧩 扩展 → Regex 里手动删掉那三条** —— 它们独立存在于 ST，删插件带不走它们。
 - `0.41.2` **适配 dsh `0.4.0-alpha.1`**：`engines.dsh` 还是 `^0.3.0-rc.1`（上限 `<0.4.0-0`），0.4.0-alpha.1 落在范围外，插件被整块跳过（启动日志 `dsh: skipping profile bundle "@xia-sc/dsh-cc-studio"`），胶囊 / 工坊 / `CC 模式`预设一起消失。现在下限抬到 `>=0.4.0-alpha.1 <0.5.0-0`。同时删掉预设里随 0.4.0 下线的 `workflow-ptc` / `tool-workflow` 两行与 `workflowEngine` isolate —— dsh 已移除 workflow 引擎，留着会让整份 `CC 模式` 预设落在 `agentPresets/list` 的 `broken` 上（roster 里看得到但组不出会话）。过渡期想留在 0.3.x 的请继续用插件 0.41.1。
 - `0.41.1` **写卡前置确认改成“逐项询问卡片”**：0.41.0 的门禁会让模型把姓名、性别、开场、世界观、世界书等缺失项一次列成一大段。现在改用 DSH 当前提供的 `ask_user_question`：缺失项拆成小问题，一次只问一项（一次调用只放 1 个问题），答完一项再问下一项；每题先给模型的具体建议选项（首项推荐并标 `(Recommended)`，可直接点选），也接受卡片自由输入（`selected` 与 `custom` 都算回答）；问题不再堆在回复正文里，选项只是待确认建议，未回答前不写入。persona、5 个写工具说明与 `workflow.next` 同步；persona 预算 1900 → 2160（当前 2121）。

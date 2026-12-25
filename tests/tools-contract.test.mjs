@@ -170,8 +170,11 @@ r = await call('cc_patch_world', {
 });
 const draftWithKeys = (await call('cc_get_card')).draft;
 const geoEntry2 = draftWithKeys.data.character_book.entries.find(e => e.name === '地理');
-check('③c 给了 loreKeys：实体名优先，维度名退到最后兜底',
-  geoEntry2 && geoEntry2.keys[0] === '旧校舍' && geoEntry2.keys.indexOf('天台') >= 0 && geoEntry2.keys[geoEntry2.keys.length - 1] === 'geography',
+const timelineEntry2 = draftWithKeys.data.character_book.entries.find(e => e.name === '年表');
+check('③c 给了 loreKeys：只用给出的实体名，不再自动附加维度名/英文别名（Issue #12）',
+  geoEntry2 && geoEntry2.keys[0] === '旧校舍' && geoEntry2.keys.indexOf('天台') >= 0
+    && geoEntry2.keys.indexOf('地理') < 0 && geoEntry2.keys.indexOf('geography') < 0
+    && timelineEntry2 && timelineEntry2.keys.join(',') === '十年前的大火',
   geoEntry2 ? JSON.stringify(geoEntry2.keys) : 'missing');
 check('③d 给了 loreKeys 就不再刷警告', !(r.warnings || []).some(w => /维度名/.test(w)), JSON.stringify(r.warnings || []).slice(0, 80));
 

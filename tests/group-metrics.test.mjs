@@ -166,8 +166,12 @@ check('⑥ 传递闭包：A/B 共享 k1、B/C 共享 k2 → 三条并成一组�
     && wc.entries.slice().sort().join(',') === 'A,B,C,K',
   JSON.stringify(wc));
 const wcSingle = layer.worstCaseTrigger([e('D', ['a'], { name: 'D' }), e('E', ['a'], { name: 'E' }), e('F', ['b'], { name: 'F' })]);
-check('⑥b 单字符 key 不参与共现（「a」会把整本书并成一组，报告全是噪音）',
-  wcSingle.tokens === 1 && wcSingle.entries.join(',') === 'D', JSON.stringify(wcSingle));
+check('⑥b 单字符 key 也计入上界（模拟器按子串本来就能命中；整本可触发条目求和，不再按共享 key 分组低报）',
+  wcSingle.tokens === 3 && wcSingle.entries.join(',') === 'D,E,F', JSON.stringify(wcSingle));
+const wcIndependent = layer.worstCaseTrigger([e('甲', ['旧钟楼'], { name: '甲' }), e('乙', ['拾刻人'], { name: '乙' }),
+  e('丙', ['热可可'], { name: '丙' }), e('无键', [], { name: '无键' })]);
+check('⑥c 彼此没有共享 key 的独立实体条目也要一起计入（Issue #11：一句话可同时提到多个实体）；非恒常且无 keys 的永不触发条目不计入',
+  wcIndependent.tokens === 3 && wcIndependent.entries.join(',') === '甲,乙,丙', JSON.stringify(wcIndependent));
 
 // ———————————————— ⑦ auditLoreEntries：一把尺子，来源标签可扩 ————————————————
 const aud = layer.auditLoreEntries([

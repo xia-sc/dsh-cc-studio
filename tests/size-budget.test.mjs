@@ -48,9 +48,9 @@ const BASELINE = {
   'lib/agent-store.js': 1038,
   'lib/group-layer.js': 831,
   'lib/consistency.js': 498,
-  'lib/tools/world.js': 541,
+  'lib/tools/world.js': 549,
   'lib/agent-runtime.js': 531,
-  'lib/tools/analysis.js': 499,
+  'lib/tools/analysis.js': 519,
   'lib/compat/core.js': 414,
   'lib/tools/group.js': 413,
 };

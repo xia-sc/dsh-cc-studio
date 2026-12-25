@@ -150,9 +150,9 @@ check('③b message 里说明有几条沿用了旧触发词（模型据此知道
 r = await call('cc_patch_world', { geo: '旧校舍与天台。', loreKeys: { geo: ['西侧楼梯'] } });
 d = await draftOf();
 const geoEntry2 = d.data.character_book.entries.find(e => e.name === '地理');
-check('③c 显式传 loreKeys 时新词优先、旧词仍保留、维度名固定收尾（兜底）',
+check('③c 显式传 loreKeys 时新词优先、旧词仍保留、不再附加维度名/英文别名（Issue #12）',
   geoEntry2.keys[0] === '西侧楼梯' && geoEntry2.keys.indexOf('广播室') >= 0
-    && geoEntry2.keys[geoEntry2.keys.length - 1] === 'geography',
+    && geoEntry2.keys.indexOf('地理') < 0 && geoEntry2.keys.indexOf('geography') < 0,
   JSON.stringify(geoEntry2.keys));
 
 // ——————————————————————————————————————————————————————————————

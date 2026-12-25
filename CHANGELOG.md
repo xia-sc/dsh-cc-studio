@@ -4,6 +4,43 @@
 
 格式：最新版本按「新增 / 修复」写；更早的小节按现象 → 根因 → 修法 → 生效方式。
 
+## 0.42.1
+
+**修复 5 个 GitHub issue（#11–#15）：自动条目触发词、worstCase 口径、priority 体检与校验完成态持久化**
+
+### 修复
+
+- **Issue #11：`cc_lint_lorebook` 的 `worstCase` 低报**
+  - 现象：同一句提到多条分属不同维度的实体词，实测命中整本 8 条 / 1345 token，体检却只报 805；按 `worstCase` 判断预算余量会误以为安全。
+  - 根因：`worstCaseTrigger()` 只把**共享同一个触发词**的条目并成一组（传递闭包），而一句真实的话可以同时提到分属不同维度、彼此没有共享 key 的多个独立实体词。
+  - 修法：口径改为保守上界 = 全部启用且带非空 key 的非恒常条目 token + 每轮必插的 constant（即整本可触发条目的合计）；非恒常且没有非空 key 的永不触发条目不参与，单字符 key 也计入（模拟器本来就按子串命中它，旧口径把它排除才是低估）。`cc_lint_lorebook`、`group_check` 等共用 `group-layer.js` 的同一个实现。
+- **Issue #12：显式 `loreKeys` 后仍追加维度名 / 英文别名**
+  - 现象：五维都传了实体触发词，自动条目仍然带「日常 / daily / power / timeline」等词，普通闲聊与办公英文句也会拉入设定条目、白占上下文。
+  - 根因：`cc_patch_world` 的 `dimKeys()` 无条件在末尾 `addKey(维度中文名)`、`addKey(英文别名)`，旧条目的默认词也照单继承。
+  - 修法：显式给了 `loreKeys` 的维度只用这批词 + 旧条目里人工改过的非维度词，不再附加维度中文名/英文别名（旧条目里残留的默认词也过滤掉）；只有**没给** `loreKeys` 的维度才退回「旧 keys + 维度名 / 英文名」兜底。写入警告改为按**实际条目的 keys** 判断 —— 只给部分维度时，其余仍是维度名的条目照实警告。
+- **Issue #15：`loreKeys` 生效后 `workflow.next` / `message` 仍称「以维度名当触发词」**
+  - 现象：实际 `keys` 已含实体词，工作流提示却与事实相反，可能诱导模型重复改 keys / 重复生成。
+  - 根因：`agent-workflow.js` 的第 4 步文案写死「它们以维度名当触发词」，不读实际条目。
+  - 修法：`workflowStatus()` 按实际 auto 条目的 keys 分三种表述：全为维度名 → 保留原警告；已含实体名（全部/部分）→ 说明「已按 loreKeys（或手工整理）采用实体名」，部分仍为维度名时照实报数量；`cc_patch_world` 的 `message` 本就拼接 `workflow.next`，一并纠正。
+- **Issue #13：`cc_lint_lorebook` 把插件自己写的 `priority` 报成未解决 warning，且 `entries` 为空**
+  - 现象：纯工具流程生成的 auto + canon + 手动条目都自带 `priority`，体检因此常驻一条 `st-priority-unsupported` warning（且不点名条目），无法归零。
+  - 根因：ST 适配层把 `priority` 判为 `info`（ST 不读但不影响运行），`cc_lint_lorebook` 却把所有 `info` 统一升级为 `warn`；适配层的聚合 issue 也没有带条目名。
+  - 修法：`cc_lint_lorebook` 原样保留 `info` 等级并新增 `infoCount`，`warningCount` 只数 `warn`（不再把 info 算作未解决问题）；ST 适配器的 `st-priority-unsupported` 带上 `refs`（全部带 priority 的条目名），体检的 `issues[].entries` 因而可逐条定位。`use_regex` / 装饰器等真正的 `warn` 仍照常计入。
+- **Issue #14：`cc_validate` 通过并释放后，读取草稿回退为 step 6 / readyToValidate=true**
+  - 现象：校验通过 + `cc_release_draft` 后，只读调用 `cc_get_card` 就丢掉完成态，`workflow` 回到「待校验」；按 `next` 行事会重复 `cc_validate`，又触发自动保存/重新上锁。
+  - 根因：`done / step 7 / releaseRequired` 只拼在 `cc_validate` 当次返回的 `wfDone` 里，没有随草稿持久化；`workflowStatus()` 每次从结构计数重新算，必然回到 step 6。
+  - 修法：`agent-workflow.js` 新增内容指纹辅助（`validationFingerprint` / `isValidationCurrent` / `markValidated`）；`cc_validate` 在 `valid=true` 时把 `{ done:true, fingerprint, at }` 写入草稿 `data.extensions.cc_validation`，并和 canon 改动在同一次 `setDraft` 落盘（不再多涨一次 rev）。`workflowStatus()` 只认「标记指纹 === 当前内容指纹」的完成态：之后任何真实编辑都会使标记失效、回到正常步骤；重新校验通过后恢复 `step:7 / done:true / readyToValidate:false`。重复校验同一份内容既不落盘也不涨 rev / 重新上锁；释放后 `releaseRequired` 随锁状态变为 `false`，完成提示不再催调用 `cc_release_draft` 或 `cc_validate`。
+
+### 验证
+
+- 新增 `tests/issues-11-15.test.mjs`（已登记到 `npm test` 清单）：覆盖五维显式 loreKeys 的 keys 与误触发模拟、未传/部分传 loreKeys 的提示分叉、8 条目体检的 priority info 与 `entries` 点名、独立实体词同句命中整本时 `worstCase.tokens === 实测 tokens === lorebookTokens`，以及校验通过 → release → 读回 → 幂等二次校验 → 再编辑失效 → 重新校验恢复的完整链路。
+- 同步更新了既有断言与被修正的行为：`world-lore-sync`、`tools-contract`、`group-metrics`；其余测试链全绿（`npm test`）。
+- 尺寸棘轮：`tests/size-budget.test.mjs` 的 `lib/tools/analysis.js` 499 → 519、`lib/tools/world.js` 541 → 549 —— 新增的是 Issue #11/#13/#14 的计数、info 分级与完成标记接线及必要注释；`lib/` 手写模块 gzip 合计仍在 276 KB 上限内。后续要压回基线应拆模块，不应删说明。
+
+### 生效方式
+
+升级插件后**重启 dsh**（宿主/预设工具半改动）。没有改 `presets/cc.patch.yml` 与客户端源码，不需要重建 `lib/client.js` 或刷新页面才能生效；已有的「待校验」卡升级后首次重新 `cc_validate` 通过即会写入完成标记。
+
 ## 0.42.0
 
 **移除「DeepSeek 专项优化」整块功能：新版 DeepSeek 已很少有「鱼八股」腔调，这层补丁成了每轮成本**
