@@ -158,6 +158,10 @@ const CARD = {
   check('②e 清空那次写盘带 force:true（穿过创作锁）',
     !!lastSet && lastSet.payload.args.force === true,
     lastSet ? JSON.stringify({ force: lastSet.payload.args.force }) : '(没发)');
+  const delCall = calls.filter((c) => c.endpoint === 'cc_deleteFromLibrary').pop();
+  check('②f 客户端删卡 RPC 带当前 sessionId（宿主的 originCleared 才能按真实会话槽判定）',
+    !!delCall && delCall.payload && delCall.payload.args && delCall.payload.args.sessionId === SID,
+    delCall ? JSON.stringify({ args: delCall.payload.args }) : '(没发)');
   delete globalThis.window;
 }
 

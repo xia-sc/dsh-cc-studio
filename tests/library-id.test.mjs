@@ -134,9 +134,10 @@ const VICTIM = '../cc-drafts/session-victim-12345678';
     String(lb.previousBackup || '(没备份)'));
 
   const del = await call('cc_delete_from_library', { id: s.id });
-  check('⑤e 删来源卡时明确说明「草稿还在、之后保存会新建一张」（不再让用户以为连草稿一起删了）',
-    del.ok === true && del.originCleared === true && del.draftDetached === true && /草稿/.test(String(del.message)),
-    JSON.stringify({ cleared: del.originCleared, detached: del.draftDetached }));
+  check('⑤e 删来源卡时一并清空当前草稿（originCleared / draftCleared 为 true，message 明确说明）',
+    del.ok === true && del.originCleared === true && del.draftDetached === true && del.draftCleared === true
+      && /已一并清空为空白草稿/.test(String(del.message)) && /草稿/.test(String(del.message)),
+    JSON.stringify({ cleared: del.originCleared, detached: del.draftDetached, draftCleared: del.draftCleared }));
 }
 
 // ——————————————————————————————————————————————————————————————

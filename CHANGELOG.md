@@ -4,6 +4,34 @@
 
 格式：最新版本按「新增 / 修复」写；更早的小节按现象 → 根因 → 修法 → 生效方式。
 
+## 0.42.2
+
+**修复：删卡后草稿不清空（工具 / 宿主 / 浏览器三条路径对齐）**
+
+### 修复
+
+- **现象**：在 CC 模式里让模型调用 `cc_delete_from_library` 删除当前草稿所载入的那张已存卡后，库里确实少了一张，但工坊中间仍挂着这张卡的草稿（正文、世界书、锁都在），返回甚至提示「草稿内容仍在工具栏里」——看起来「卡删了但删不干净」。
+- **根因（三处）**：
+  - 工具路径只做 `writeOriginSync(k, null)` 解除来源 sidecar，不碰当前草稿；工坊界面删当前卡早就会 `clearDraft(true)` 强制落盘空卡，工具路径漏了清草稿。
+  - 工坊删卡的 RPC 只发 `{id}`、不带当前 `sessionId`：HTTP 上下文里 `currentInitiator()` 为空，宿主回退到 `default` 槽，`originCleared` 对真实会话槽恒为 false，只能靠客户端内存里的 `currentLibraryId` 是否恰好对齐。
+  - 宿主端点只清 origin sidecar、不自清草稿；刷新后内存 `currentLibraryId` 尚未恢复时点删除，可能卡已从库消失、草稿却留在盘上被轮询画回来。
+- **修法**：
+  - 工具 `lib/tools/library.js` 的 `cc_delete_from_library` 删到当前草稿的来源卡时，改为与工坊删当前卡同义：用 `makeEmptyCard()` + `setDraft()` 把空白草稿**真的落盘**（不是只清内存），随后清来源 sidecar、`clearDraftLockSync()` 释放草稿锁、复位 `draftMeta.isNew=true`，用户可直接继续编辑或新建；返回新增 `draftCleared:true`（保留 `originCleared` / `draftDetached`），`message` 改为「已一并清空为空白草稿并释放草稿锁」；description 同步。
+  - 客户端 `deleteFromLibrary` 的 `cc_deleteFromLibrary` RPC 补上 `sessionId: state.currentSessionId || null`，宿主才能按真实草稿槽判出来源。
+  - 宿主 `cc_deleteFromLibrary` 在 `wasOrigin` 时自己 `setDraftFor(k, makeDefaultDraft())` + `clearDraftLockSync(k)` + 清 origin sidecar + 复位 `isNew`，返回 `draftCleared:true`；最靠近数据的一层兜底，不再依赖浏览器再清。客户端既有的 `clearDraft(true)` 仍保留（空卡同内容不再涨 rev）。
+  - 删除**非来源卡**（当前草稿属于另一张卡）时，草稿正文、来源 id、草稿锁全部原样保留，`draftCleared:false`；删除不存在的 id 仍失败且不碰草稿。
+
+### 验证
+
+- 新增 `tests/delete-tool-draft.test.mjs`（已登记到 `npm test` 清单，10 项断言）：工具删来源卡后内存草稿、盘上草稿文件、来源 sidecar、草稿锁、`cardId`、完成标记全部清空且 `rev` 推进；库中其他卡不受影响；删非来源卡 / 删不存在的 id 不碰当前草稿。
+- 新增 `tests/delete-host-draft.test.mjs`（7 项断言）：带 `sessionId` 的真实宿主 RPC 删除来源卡后，内存与盘上草稿都是空卡、来源 sidecar 与锁都没了、`cc_getDraft` 重新读到的也是空卡；删无关卡时草稿 / 来源 / 锁保持不变。
+- `tests/empty-draft-write.test.mjs` 增断言 ②f：客户端删卡 RPC 确实带上当前 `sessionId`；更新 `tests/library-id.test.mjs` ⑤e 的旧断言（原来钉的是「说明草稿还在」，现改为「草稿一并清空」）。
+- `tests/tools-contract.test.mjs`、`tests/delete-current-card.test.mjs`、`tests/build-parity.test.mjs`、`tests/test-registry.test.mjs`、`tests/size-budget.test.mjs` 均通过；`npm run build:client` 重建 `lib/client.js`；`npm test` 全绿。
+
+### 生效方式
+
+宿主（`lib/host/dispatch.js`）、预设工具半（`lib/tools/library.js`）与客户端源码（`src/client/049-s4.10-store-library.js` → 重建后的 `lib/client.js`）都改了；没有改 `presets/cc.patch.yml`。升级插件后**重启 dsh** 生效。
+
 ## 0.42.1
 
 **修复 5 个 GitHub issue（#11–#15）：自动条目触发词、worstCase 口径、priority 体检与校验完成态持久化**
