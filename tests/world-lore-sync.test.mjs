@@ -227,8 +227,8 @@ check('④d message 不再把存量说成「自动生成 N 条」，而是说「
   const pw = d6.data.character_book.entries.find(e => e.name === '力量体系');
   check('⑥a 重建保留 constant=false（不再静默改回「每轮常驻」）',
     pw && pw.constant === false, JSON.stringify(pw && { constant: pw.constant }));
-  check('⑥b 重建保留手工调过的 priority',
-    pw && pw.priority === 3, JSON.stringify(pw && { priority: pw.priority }));
+  check('⑥b Issue #17：重建不再继承旧 priority，不再写 priority 字段（SillyTavern 不读它，统一用 insertion_order）',
+    pw && !Object.prototype.hasOwnProperty.call(pw, 'priority'), JSON.stringify(pw && { priority: pw.priority, has: Object.prototype.hasOwnProperty.call(pw, 'priority') }));
   check('⑥c 重建保留装饰器前缀 @@depth 5（不再是 @@activate）',
     pw && String(pw.content).startsWith('@@depth 5\n'), String(pw && pw.content).slice(0, 30));
   check('⑥d 常驻条目总数没有增加（就是用户看到的 980→1383 tokens 那个回归）',
@@ -258,14 +258,14 @@ check('④d message 不再把存量说成「自动生成 N 条」，而是说「
     pw2 && pw2.constant === false && pw2.priority === 4 && String(pw2.content).startsWith('@@depth 6\n'),
     JSON.stringify(pw2 && { constant: pw2.constant, priority: pw2.priority, first: String(pw2.content).split('\n')[0] }));
 
-  // 回归：新卡首次生成仍用默认形态（力量体系常驻 + @@activate）
+  // 回归：新卡首次生成仍用默认形态（力量体系常驻 + @@activate），且默认不写 priority
   await call('cc_new_card', { confirm: true });
   r6 = await call('cc_patch_world', { power: 'P', timeline: 'T' });
   d6 = await draftOf();
   const pw3 = d6.data.character_book.entries.find(e => e.name === '力量体系');
-  check('⑥h 新卡首次生成仍按默认：力量体系 constant=true / priority=9 / @@activate',
-    pw3 && pw3.constant === true && pw3.priority === 9 && String(pw3.content).startsWith('@@activate\n'),
-    JSON.stringify(pw3 && { constant: pw3.constant, priority: pw3.priority, first: String(pw3.content).split('\n')[0] }));
+  check('⑥h 新卡首次生成仍按默认：力量体系 constant=true / @@activate，且默认不写 priority（Issue #17）',
+    pw3 && pw3.constant === true && !Object.prototype.hasOwnProperty.call(pw3, 'priority') && String(pw3.content).startsWith('@@activate\n'),
+    JSON.stringify(pw3 && { constant: pw3.constant, hasPriority: Object.prototype.hasOwnProperty.call(pw3, 'priority'), first: String(pw3.content).split('\n')[0] }));
   check('⑥i 首次生成不报「沿用了非默认形态」（没有旧条目可继承）',
     r6.autoLoreFlagsKept === 0, String(r6.autoLoreFlagsKept));
 }

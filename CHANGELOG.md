@@ -4,6 +4,33 @@
 
 格式：最新版本按「新增 / 修复」写；更早的小节按现象 → 根因 → 修法 → 生效方式。
 
+## 0.42.5
+
+**修复两个 GitHub issue（#16 / #17）：自动条目与设定铁律不再写 `priority`；旧卡重建自动清洗本维泛词 keys**
+
+### 修复
+
+- **Issue #17：`priority` 仍由自动条目与设定铁律写入（0.42.x 仅把 lint 提示降为 info）**
+  - 现象：0.42.4 体检虽不再把 `priority` 算成 warning，但 `cc_patch_world` 生成的 5 条自动条目（年表 10 / 势力 9 / 地理 8 / 力量体系 9 / 日常 7）、时间锚定（9）与「设定铁律」（10）仍写入 `priority`，`cc_simulate_trigger` 的 `hits[]` 也带出来；手动条目照旧可传 `priority`。体检每卡多出一条清不掉的 info。
+  - 根因：`DIM_DEFAULT` 仍以 `priority` 为默认字段，`dimFlags()` 从旧条目 / 默认表继承并写回；`consistency.applyCanon` 新建铁律条目写死 `priority: 10`；`cc_patch_world` 的 `timeLore` 条目写死 `priority: 9`。
+  - 修法：`lib/world-consts.js` 的 `DIM_DEFAULT` 去掉 `priority`；`cc_patch_world` 的自动条目**默认不写 `priority`**，只有 `loreFlags[dim].priority` 显式给出数字时才写入（AgnAI 兼容字段保留给需要的人；不再从旧条目继承）；`timeLore` 去 `priority: 9`；`consistency.applyCanon` 新建铁律条目去 `priority: 10`，已有旧铁律条目在内容 / `constant` 刷新时顺手 `delete priority`（内容未变不碰）。工具描述与 `loreFlags.priority` 说明同步；手动条目（`cc_add_lorebook_entries` / `cc_update_lorebook_entry` 显式传 `priority`）行为不变，`st-priority-unsupported` info 提示与 `refs` 条目名保留。
+  - 影响：新卡自动条目 / 时间锚定 / 重建后的自动条目 / 新注入的设定铁律都不再带 `priority`；旧卡里带 `priority` 的自动条目在 `cc_patch_world` 重建时被清掉，旧铁律条目在 `applyCanon` 刷新时被清掉。
+- **Issue #16：旧卡自动条目仍保留泛词 keys，重建时沿用旧 keys 不会自动清洗**
+  - 现象：升级前旧草稿的 auto keys 含 0.41.1 自动追加的维度名/英文别名（年表 / timeline、日常 / daily …）；直接 `cc_patch_world({ autoLorebook: true, loreKeys })` 重建时旧非泛词 keys 被当成人工调整全部沿用，`autoLoreKeysKept: 5`，旧泛词仍在，`cc_simulate_trigger` 仍被 `daily` / `power` / `timeline` / 「日常」误触发。
+  - 根因：0.42.1（#12）只处理了**显式 loreKeys** 的维度；旧条目里「非本轮维度的泛词」仍满足 `!isDimKey(k)`，于是被当作手工触发词加回。
+  - 修法：`cc_patch_world` 的 `dimKeys()` 区分「本维默认泛词」（中文维度名 / 英文别名）与人工词：显式 `loreKeys` 时清掉旧 keys 里**所有**维度默认词（同 #12）；未显式 `loreKeys` 时清掉旧 keys 里**本维**默认词再按旧兜底补回本维默认词（手工实体词保留，不传新 keys 的既有行为不变）；`autoLoreKeysKept` 不再把「只有本维默认词」的旧条目算成人工调整。
+  - 影响：旧卡重建后（尤其显式传 `loreKeys`）旧泛词被清洗、模拟器不再复现旧误触发；**不传 `loreKeys` 的旧卡重建仍会为本维补中文名/英文名兜底**（旧兜底语义不变），要彻底去掉所有维度默认词请显式传 `loreKeys` 或 `cc_update_lorebook_entry` 改该条 keys。
+
+### 验证
+
+- 新增 `tests/issues-16-17.test.mjs`（已登记 `npm test`，22 项）：自动条目 / 时间锚定 / 铁律默认无 `priority`、仅 `loreFlags.priority` 显式写入、重建不继承旧 priority、旧铁律刷新清 priority、手动条目 priority 与 lint info 保留；旧卡（带旧泛词 + 旧 priority）直接 `cc_patch_world` 重建 keys 只剩显式 `loreKeys`、模拟器不再命中非常驻条目、手工实体词保留、不传 loreKeys 的兜底与 `autoLoreKeysKept: 0` 边界。
+- 更新 `tests/issues-11-15.test.mjs`（priority info 现在只由手动条目触发，点名两条手动条目）与 `tests/world-lore-sync.test.mjs`（⑥b / ⑥g / ⑥h 对齐 0.42.5 的 priority 行为：默认不写、旧 priority 不继承、显式 loreFlags 仍写）。
+- `npm test` 全量通过；`node scripts/build-client.mjs --check` 通过（未改客户端源码与 `lib/client.js`）；`node tests/test-registry.test.mjs`、`tests/size-budget.test.mjs` 通过。
+
+### 生效方式
+
+只改运行时工具半（`lib/tools/world.js`、`lib/world-consts.js`、`lib/consistency.js`）、测试与文档；没有改宿主端点、客户端源码 / bundle 或预设。升级插件后**重启 dsh** 即可（旧卡重新执行 `cc_patch_world` 重建或 `cc_validate` 刷新铁律即生效）。
+
 ## 0.42.4
 
 **兼容窗口回调：重新支持 dsh `0.3.0-rc.5`，同时保留 `0.4.0-alpha.1`**

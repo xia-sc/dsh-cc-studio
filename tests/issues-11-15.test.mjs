@@ -147,13 +147,13 @@ check('② setup：带 canon 校验通过并注入「设定铁律」常驻条目
 
 const lint = await call('cc_lint_lorebook');
 const prio = lint.issues.find(i => i.code === 'st-priority-unsupported');
-check('② Issue #13：插件写出的 priority 不再计入 warning（errorCount=0 / warningCount=0），而是非阻塞 info',
-  lint.errorCount === 0 && lint.warningCount === 0 && lint.infoCount === 1 && prio && prio.level === 'info',
-  JSON.stringify({ errorCount: lint.errorCount, warningCount: lint.warningCount, infoCount: lint.infoCount, issues: lint.issues.map(i => i.level + ':' + i.code) }));
-check('② Issue #13：priority 提示的 entries 列出全部 8 条具体条目名，不再空数组',
-  prio && Array.isArray(prio.entries) && prio.entries.length === 8
-    && ['年表', '势力', '地理', '力量体系', '日常', '值守总则', '拾刻人的暗语', '设定铁律'].every(n => prio.entries.includes(n)),
-  JSON.stringify(prio && prio.entries));
+check('② Issue #13/#17：0.42.5 起插件默认不再写出 priority —— 新卡体检无 priority 提示（另有手动条目带 priority 时才会出现）',
+  lint.errorCount === 0 && lint.warningCount === 0
+    && prio && prio.level === 'info' && Array.isArray(prio.entries)
+    && ['值守总则', '拾刻人的暗语'].every(n => prio.entries.includes(n))
+    && !['年表', '势力', '地理', '力量体系', '日常', '设定铁律'].some(n => prio.entries.includes(n))
+    && lint.infoCount === 1,
+  JSON.stringify({ errorCount: lint.errorCount, warningCount: lint.warningCount, infoCount: lint.infoCount, issues: lint.issues.map(i => i.level + ':' + i.code), prio: prio && prio.entries }));
 
 const sentence = '听说失色之年旧钟楼里拾刻人用热可可换旧怀表，还问暗语，市档案馆知道吗？';
 const simAll = await call('cc_simulate_trigger', { text: sentence });
