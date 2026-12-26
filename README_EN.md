@@ -8,7 +8,7 @@ A DSH (DeepSeek Harness) plugin: a capsule above the composer opens a fullscreen
 
 | Item | Value |
 | --- | --- |
-| Package / version | `@xia-sc/dsh-cc-studio` `0.45.0` |
+| Package / version | `@xia-sc/dsh-cc-studio` `0.46.0` |
 | Compatibility | DSH `>=0.4.0-alpha.1 <0.5.0-0` (`engines.dsh`, incl. Desktop), Node `>=22`, **zero runtime dependencies**; see [Compatibility & permissions](#compatibility--permissions) |
 | Storage | `<DSH_HOME>/cc-library/` (cards), `cc-drafts/` (session drafts + creation lock + backups), `cc-groups/` (relationship groups), `cc-books/` (group shared lorebook); `DSH_HOME` defaults to `~/.dsh` |
 | Docs | This file; read [AGENTS.md](./AGENTS.md) before changing code; history in [CHANGELOG.md](./CHANGELOG.md) |
@@ -167,6 +167,7 @@ npm test    # all test files, serial; must be green
 
 Full history: [CHANGELOG.md](./CHANGELOG.md) (0.12.0 onwards).
 
+- `0.46.0` **B3 batch: GitHub issues #22 / #30 / #29 fixed**: deletion now shows an impact summary first (name / library id / lorebook entries / groups & shared book / relationship nodes & edges / current draft / remaining cards) and writes a restorable snapshot before deleting (snapshot failure aborts the delete); the left sidebar gains a "Recently deleted" section to restore a card (same-id cards are never overwritten, relationship nodes are re-attached). Added delete-cascade integration tests (groups / relationships / shared book / card isolation / empty library / locks / restore) and zh+en copy snapshots plus deletion-flow assertions (real Electron E2E is still out of scope).
 - `0.45.0` **B2 batch: GitHub issues #24 / #23 / #20 / #31 fixed**: canon fingerprint is now a v2 semantic fingerprint (decorator / keys / constant / order edits no longer stale; legacy fingerprints migrate compatibly); manual entries no longer default to a priority, `cc_update_lorebook_entry` supports `removePriority:true` with a Studio remove button; rebuilding old auto entries cleans generic dimension-name / English-alias keys while keeping manual entity keys (`legacyLoreFallback:true` restores the old fallback, `migrateLegacyLore:true` migrates in place), and `cc_lint_lorebook` adds `generic-key-risk`; new JSON / PNG / CHARX export→re-import round-trip golden tests.
 - `0.44.0` **B1 batch: GitHub issues #26 / #21 / #19 fixed**: passive rev drift is now a neutral structured sync notice and the ST Main Prompt note is no longer a per-validate warning; the workshop header and capsule show the running build, a stale-on-disk notice points to a restart, and settings can copy redacted diagnostics; tool `message` no longer repeats `workflow.next`, repeated same-state calls return a one-line `nextBrief` (`workflow.code` / `nextAbbreviated`), and `verbose:true` returns the full guidance plus `workflow.metrics`.
 - `0.43.1` **GitHub issue #28 fixed**: `cc_get_card({ digest: true })` now returns all `keys` of each entry by default (no longer truncated to 6), with an optional `keysLimit` cap; `keysTotal` / `keysTruncated` still report the real total and whether the list was truncated, and entry bodies are still omitted (only `chars`).
