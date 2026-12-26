@@ -92,8 +92,8 @@ check('① Issue #15 / #25：loreKeys 生效后 next 直接指向问候语，不
     && /cc_patch_greetings/.test(r.workflow.next) && !/以维度名当触发词/.test(r.workflow.next)
     && !/手动条目满足共创|共创要求|cc_add_lorebook_entries/.test(r.workflow.next),
   String(r.workflow.next).slice(0, 180));
-check('① Issue #15：message 与 workflow.next 一致，不再出现「以维度名当触发词」',
-  !/以维度名当触发词/.test(r.message) && r.message.includes(r.workflow.next),
+check('① Issue #15 / #19：message 只保留短状态（不再复述 workflow.next），也不再出现「以维度名当触发词」',
+  !/以维度名当触发词/.test(r.message) && !String(r.message).includes(String(r.workflow.next)) && /^已写入五维/.test(String(r.message)),
   String(r.message).slice(0, 120));
 
 // 未传 loreKeys：保留旧的兜底 + 警告。

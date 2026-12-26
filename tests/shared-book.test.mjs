@@ -541,11 +541,14 @@ check('⑥k 删组时共享世界书一并删除（不留孤儿文件），成�
     entries: [DIM_ENTRY, NON_DIM_ENTRY] } }, gP));
   await host.writeDraftOrigin('session-book-test', cP, '默认值卡');
 
-  // ① metrics 瘦身
-  let r = await call('cc_get_card', {});
-  const beforeLoreCount = (r.workflow && r.workflow.loreCount) || 0;
+  // ① metrics 瘦身（0.44.0 / Issue #19：默认返回不再带 workflow.metrics，verbose:true 时才带）
+  const plainCard = await call('cc_get_card', {});
+  check('⑬a0 Issue #19：默认 cc_get_card 不再返回 workflow.metrics（省掉每次返回的 ~300 字符数字明细）',
+    plainCard.workflow && plainCard.workflow.metrics === undefined, '');
+  let r = await call('cc_get_card', { verbose: true });
+  const beforeLoreCount = (plainCard.workflow && plainCard.workflow.loreCount) || 0;
   const metrics = (r.workflow && r.workflow.metrics) || null;
-  check('⑬a workflow.metrics 只带三段数字，**不带条目正文**（all 数组曾是每个返回里的 ~1800 token 暗税）',
+  check('⑬a workflow.metrics 只带三段数字，**不带条目正文**（all 数组曾是每个返回里的 ~1800 token 暗税；Issue #19 起仅 verbose:true 返回）',
     !!metrics && metrics.card && metrics.shared && metrics.total
       && metrics.all === undefined && metrics.card.entries === beforeLoreCount && metrics.shared.entries === 2,
     JSON.stringify(metrics).slice(0, 140));

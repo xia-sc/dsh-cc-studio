@@ -8,7 +8,7 @@ DSH（DeepSeek Harness）插件：输入框上方的胶囊 → 全屏融合工�
 
 | 项目 | 值 |
 | --- | --- |
-| 包名 / 版本 | `@xia-sc/dsh-cc-studio` `0.43.1` |
+| 包名 / 版本 | `@xia-sc/dsh-cc-studio` `0.44.0` |
 | 兼容 | DSH `>=0.4.0-alpha.1 <0.5.0-0`（`engines.dsh`，含桌面版）、Node `>=22`、**零运行依赖**；逐版本实测见 [兼容与权限](#兼容与权限) |
 | 落盘 | `<DSH_HOME>/cc-library/`（角色卡）、`cc-drafts/`（会话草稿 + 创作锁 + 备份）、`cc-groups/`（关系分组）、`cc-books/`（组共享世界书）；`DSH_HOME` 默认 `~/.dsh` |
 | 文档 | 用户文档＝本文件；改代码前读 [AGENTS.md](./AGENTS.md)；历史 [CHANGELOG.md](./CHANGELOG.md) |
@@ -73,6 +73,8 @@ dsh plugin --profile web remove @xia-sc/dsh-cc-studio        # 卸载
 ### CC 模式（模型侧 33 个 Tool）
 
 写卡前置确认（**检查**姓名、性别等基础信息是否写明 → **询问**：缺任一项就停下，用 DSH 的 `ask_user_question` 卡片**一次只问一项**，先给具体建议选项（推荐项在前），也接受自由输入；你答完一项再问下一项，全部确认前不写卡、不调写工具、不输出草稿 → **用户授权**：只有明确说“自由发挥/由你设定”某项才可代设，按项生效，“随便/跳过”不算授权 → **再生成**：写明内容原样使用，未提及的其他设定先问不补写）+ 6 步工作流（其余设定每步先问偏好，同样逐项用卡片确认；世界书结构完成 = 合计 ≥5 条，自动条目结构达标即可直接校验；共创与 constant / 装饰器 / 泛词等缺项只作提示）。每次返回只有一份 `workflow.next` + `workflow.state` + `message`，另有 `build` 标明版本。
+
+工具返回默认精简（0.44.0）：`message` 只报本次操作状态；同一工作流状态下重复调用时 `workflow.next` 缩为 1 行 `nextBrief`（`workflow.code` 是机器可读的下一步，`nextAbbreviated:true`），首次 / 状态变化时给完整指引，传 `verbose:true` 可取完整 `next` 与 `workflow.metrics`。工坊标题与胶囊显示当前 `build`（`v0.44.0`）；设置页「诊断日志」可一键复制脱敏诊断信息。**升级插件后请重启 dsh**：若磁盘已装新版本但当前进程仍跑旧 build，工坊标题栏 / 设置页会提示「检测到已安装新版本 … 请重启」；只改了客户端时刷新页面即可，无需重启。
 
 | 分类 | 工具 |
 | --- | --- |
@@ -164,6 +166,7 @@ npm test    # 全部测试文件串行；全绿才算过
 
 完整见 [CHANGELOG.md](./CHANGELOG.md)（保留 0.12.0 起）。
 
+- `0.44.0` **B1 批次：修复 GitHub issues #26 / #21 / #19**：revDrift 改为结构化中性同步信息、ST Main Prompt 覆盖说明不再每次校验刷 warning；工坊标题与胶囊显示当前 build、检测到磁盘版本较新时提示重启、设置页可复制脱敏诊断信息；工具 `message` 不再复述 `workflow.next`，同一状态重复调用时 `workflow.next` 回 1 行短指引（`workflow.code` / `nextBrief` / `nextAbbreviated`），`verbose:true` 可取完整指引与 `workflow.metrics`。
 - `0.43.1` **修复 GitHub issue #28**：`cc_get_card({ digest: true })` 默认返回每条条目的全部 `keys`（不再固定截断到 6 个），新增可选 `keysLimit` 控制上限；`keysTotal` / `keysTruncated` 仍如实标出总数与是否截断，正文继续只给 `chars`。
 - `0.43.0` **修复 GitHub issue #25**：世界书「结构完成」与「共创」拆分 —— 自动条目 + 用户确认的 `loreKeys` 在合计 ≥5 条时即可直接校验，不再被标 `partial` 或催补手动共创条目；`workflow` 新增 `structuralReady` / `coCreationPending` / `loreGaps` / `coCreationHint`，缺 constant / `@@decorator` / 泛词 keys / 超预算只作准确提示（不阻塞）；persona、工具描述、`cc_patch_greetings` 的 warning 与客户端进度徽章同步。
 - `0.42.6` **修复 GitHub issue #18**：空草稿顶部黄色横幅改为中性表述（新建 / 删除当前卡后 / 也可能是 host 重启后的新会话），不再把主动删卡暗示成 host 重启；「已存角色」指引方向由错误的「右侧」改为实际布局的「左侧」，中英文同步。
