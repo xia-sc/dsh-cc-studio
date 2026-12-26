@@ -1,7 +1,7 @@
 # ROADMAP — 待办与决策记录
 
 > 0.21.0 发布后的一次评估记录，2026-12-26 追加 §5（GitHub issues #19–#32 分级）。**这里不是承诺清单**：每条都写清"现状（代码位置）→ 为什么值得做 → 落地方案 → 待拍板 / 待实测 → 成本"，做完就把它删掉或标成已完成。
-> 结论先放这里：插件已经不缺"能写什么"，缺的是"写完到底对不对"——第 1 条（导入后回读核对）已于 0.35.0 做完、第 2 条基础版于 0.38.0 做完；**当前先看 §5：P0 是 #20 / #19（#25 已在 0.43.0 完成）**。
+> 结论先放这里：插件已经不缺"能写什么"，缺的是"写完到底对不对"——第 1 条（导入后回读核对）已于 0.35.0 做完、第 2 条基础版于 0.38.0 做完；**当前先看 §5：P0 是 #20 / #19（#25 已在 0.43.0 完成，#28 已在 0.43.1 完成）**。
 
 ## 优先级总览
 
@@ -11,7 +11,7 @@
 | 4 | 工程债：测试护栏 / persona 预算 / 客户端体积（观察） | 工程 | 中 | 高 | 4.2 已收口（0.33.0）、4.4 已定规范；4.1 待拍板、4.3/4.5 观察 |
 | 4.6 | 隔离实测模式：禁用旧根回退 | 工程 | 中（测试安全） | 低 | **已完成（0.37.0）** |
 | 4.7 | 兼容窗口：0.3.0-rc.5 + 0.4.0-alpha.1 | 兼容 | 中（稳定版多数用户） | 低 | **已开（0.42.4）**；待 0.4.0 首个 RC 发布后移除 0.3.x 支持 |
-| 5 | GitHub issues #19–#32（0.42.6 实测反馈） | 体验 / 正确性 / 安全 / 护栏 | 高（P0：正确性与误触发） | 中–高（分项看 §5） | **已激活：13 条为 GitHub `Todo`；#25 已完成（0.43.0）；开工一项才迁一个分支（见 §5）** |
+| 5 | GitHub issues #19–#32（0.42.6 实测反馈） | 体验 / 正确性 / 安全 / 护栏 | 高（P0：正确性与误触发） | 中–高（分项看 §5） | **已激活：12 条为 GitHub `Todo`；#25（0.43.0）/ #28（0.43.1）已完成；开工一项才迁一个分支（见 §5）** |
 
 ---
 
@@ -145,7 +145,8 @@
 
 > 对全部 14 条 open issue（均为 0.42.6 实测反馈派生的 enhancement）的轻重缓急评估。
 > **已完成并发布**：#25（0.43.0，PR #33 已合入，GitHub Release `v0.43.0`；分支已删）—— 已从待办表 / §5.2 / §5.4 移除，详见 `CHANGELOG.md` 0.43.0。
-> **状态快照（2026-12-26）**：14 条都已从 GitHub `Backlog` 激活为 `Todo`；#25 已完成（PR #33 已合并，`Done`），其余 13 条仍为 `Todo`。
+> **已完成（待合入）**：#28（0.43.1，PR #34 待审：`In review`）—— 已从待办表 / §5.2 / §5.3 移除，详见 `CHANGELOG.md` 0.43.1。
+> **状态快照（2026-12-26）**：14 条都已从 GitHub `Backlog` 激活为 `Todo`；#25 已完成（PR #33 已合并，`Done`）；#28 已实现并提 PR #34（`In review`）；其余 12 条仍为 `Todo`。
 > **流转与分支纪律**：开工一项，才把对应 issue 改成 `In progress`，并**从最新 `master` 只迁出这一项的任务分支** `issue/<编号>-<短名>`；提 PR 后改 `In review`，合入后改 `Done` 并删掉本节对应条目。**不预先批量迁分支 —— 做一项迁一个**（用户 2026-12-26 明确要求）。状态只是工作流阶段，轻重看下面的档位。
 
 ### 5.1 分级总表
@@ -156,7 +157,6 @@
 | **P0** | [#19 精简工具返回体](https://github.com/xia-sc/dsh-cc-studio/issues/19) | 几十次调用里 `next` 在 `message` / `workflow.next` 各出现一遍；累计上下文成本最大，但不得动前置确认门禁 | 中高 | `issue/19-trim-tool-returns` |
 | **P1** | [#24 canon 指纹范围 / 一键确认](https://github.com/xia-sc/dsh-cc-studio/issues/24) | 真问题比 issue 描述小；`canonFingerprint` 未剥装饰器，修法清楚但要兼容存量 `fp` | 低 | `issue/24-canon-fingerprint-scope` |
 | **P1** | [#26 告警降噪](https://github.com/xia-sc/dsh-cc-studio/issues/26) | 正常 UI 同步、默认模板说明一直以 warning 出现，稀释真异常 | 低–中 | `issue/26-reduce-warning-noise` |
-| **P1** | [#28 digest 的 keys 不截 6 个](https://github.com/xia-sc/dsh-cc-studio/issues/28) | 一行 `slice(0,6)` 挡住泛词排查主路径，直接做 | 极低 | `issue/28-digest-keys-full` |
 | **P1** | [#23 移除手动条目 priority 入口](https://github.com/xia-sc/dsh-cc-studio/issues/23) | 范围比 issue 大：新建手动条目仍默认写 `priority:5`（三处） | 中低 | `issue/23-remove-manual-priority` |
 | **P1** | [#21 展示当前 build](https://github.com/xia-sc/dsh-cc-studio/issues/21) | 反复踩「修了但还在跑旧 build」；显示 build 很便宜，版本探测待实测 | 低 | `issue/21-show-build-version` |
 | **P1** | [#22 删除前影响摘要 + 快照/恢复](https://github.com/xia-sc/dsh-cc-studio/issues/22) | 数据安全；先做删前摘要 + 自动快照，回收站/撤销拆后 | 中–高 | `issue/22-delete-impact-and-snapshot` |
@@ -177,7 +177,6 @@
 
 - **#24 canon 指纹范围 / 一键确认** — 已用 0.42.6 的 `canonFingerprint()`（`lib/consistency.js`）实测：只改 `keys`、`constant` 字段本身、`insertion_order` 时指纹**不变**；改装饰器（写在 `content` 头部，指纹没 `stripDecorators`）、`enabled`、条目 `name` 时才变。issue 说「只改 keys 也 stale」要先写复现确认（多半同时改了装饰器或常驻状态）。修法：`canonFingerprint` 对 `content` 先 `stripDecorators` 再算；**给指纹加算法版本并兼容存量旧 `fp`**（否则旧卡升级后首次校验集体 stale）；UI 的「铁律仍适用」一键确认可选后置。
 - **#26 告警降噪** — `lib/tools/analysis.js` 的 ST Main Prompt 覆盖 warning 改为 info 或首次提示，说明仍留在导出页与文档；`lib/tool-envelope.js` + `lib/agent-runtime.js` 的 `revDrift` 是自动同步成功、不是冲突：先降为中性提示（无 `expectedRev` 的被动提醒）。要区分工坊 UI / host 恢复 / 其他会话，需宿主写草稿时记 `lastWriter`（当前草稿文件 meta 只有 `key/updatedAt/rev/draft`），作为第二步；`expectedRev` 不符的硬拒绝保持 error / warning。
-- **#28 digest 的 keys 不再固定截断到 6 个** — `lib/tools/character.js` 的 digest 里 `keys` 被 `slice(0,6)`；默认全量或加 `keysLimit` 参数，保留 `keysTotal`，正文继续截断。补 7+ keys 的回归测试。
 - **#23 移除手动条目 priority 的入口** — `lib/tools/world.js` 的 `cc_update_lorebook_entry` 只有 `priority:number`，没有 `null` / `removePriority`。手动条目新建默认 `priority:5` 在三处：`lib/tools/world.js`（`cc_add_lorebook_entries`）、`lib/host/dispatch.js`（`lorebookEntry` 与 `lorebookEntries` 两个分支）、`src/client/047-s4.8-store-world.js`。一起改成默认不写并支持移除；显式传 `priority` 的 AgnAI 兼容行为保留。同步 `tests/issues-16-17.test.mjs` 等。
 - **#21 工坊 / 胶囊展示当前 build** — 客户端源码里没有读取或展示 build 的地方；宿主草稿回包也不带 build（只有工具返回带 `build`）。先做：工坊 / 胶囊显示当前 build + 「复制诊断信息」（build、宿主版本、脱敏数据目录、运行模式）+ 文档写清升级后如何重启 / 刷新。后半「磁盘已装版本比运行版本新」先实测 dsh 的安装 / 升级方式能否让运行进程读到新版本；不要重开已下架的插件更新检查（§明确不做）。
 - **#22 删除前展示影响范围 + 回收站/撤销或删除前自动快照** — 现状：`src/client/049-s4.10-store-library.js` 的 `deleteFromLibrary` 只弹 `store.confirmDelete`（「确定删除该角色？此操作不可撤销。」）；宿主 `lib/host/dispatch.js` 的 `cc_deleteFromLibrary` 走 `lib/card-deletion.js` 的 `deleteCardCascade`，权威结果里的 `remaining` / `draftCleared` / `groupsTouched` 都是删后才知道。第一阶段：加删前预检（影响摘要：卡名 / id、世界书条数、所在分组与共享书、关系节点 / 边数、是否当前草稿来源）、改进确认框文案、删除前自动快照或导出备份 + 恢复入口、文档写明级联规则（节点降级 orphan 且保留节点与边、共享书保留）。第二阶段再评估回收站 / 短时撤销（要一起还原库卡、草稿快照、origin、锁、关系节点，成本高）。取消删除仍须零改动。
@@ -195,7 +194,7 @@
 
 ### 5.3 建议执行顺序
 
-1. **第一批（小而确定，快速降噪）**：#28 → #26（措辞版）→ #24（带指纹版本化）→ #21（只显示 build）。
+1. **第一批（小而确定，快速降噪）**：#26（措辞版）→ #24（带指纹版本化）→ #21（只显示 build）；#28 已于 0.43.1 完成。
 2. **第二批（核心写卡正确性与体验）**：#20（先 lint + 显式迁移）→ #19（先去重、不删门禁）；#25 已于 0.43.0 完成。
 3. **第三批（数据安全与护栏）**：#23 → #22（删前摘要 + 自动快照）→ #30 → #31。
 4. **第四批（用户可见能力）**：#27。
