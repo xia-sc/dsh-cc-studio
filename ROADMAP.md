@@ -1,7 +1,7 @@
 # ROADMAP — 待办与决策记录
 
-> 0.21.0 发布后的一次评估记录。**这里不是承诺清单**：每条都写清"现状（代码位置）→ 为什么值得做 → 落地方案 → 待拍板 / 待实测 → 成本"，做完就把它删掉或标成已完成。
-> 结论先放这里：插件已经不缺"能写什么"，缺的是"写完到底对不对"——第 1 条（导入后回读核对）已于 0.35.0 做完，现在最值得做的是第 2 条。
+> 0.21.0 发布后的一次评估记录，2026-12-26 追加 §5（GitHub issues #19–#32 分级）。**这里不是承诺清单**：每条都写清"现状（代码位置）→ 为什么值得做 → 落地方案 → 待拍板 / 待实测 → 成本"，做完就把它删掉或标成已完成。
+> 结论先放这里：插件已经不缺"能写什么"，缺的是"写完到底对不对"——第 1 条（导入后回读核对）已于 0.35.0 做完、第 2 条基础版于 0.38.0 做完；**当前先看 §5：P0 是 #25 / #20 / #19**。
 
 ## 优先级总览
 
@@ -11,6 +11,7 @@
 | 4 | 工程债：测试护栏 / persona 预算 / 客户端体积（观察） | 工程 | 中 | 高 | 4.2 已收口（0.33.0）、4.4 已定规范；4.1 待拍板、4.3/4.5 观察 |
 | 4.6 | 隔离实测模式：禁用旧根回退 | 工程 | 中（测试安全） | 低 | **已完成（0.37.0）** |
 | 4.7 | 兼容窗口：0.3.0-rc.5 + 0.4.0-alpha.1 | 兼容 | 中（稳定版多数用户） | 低 | **已开（0.42.4）**；待 0.4.0 首个 RC 发布后移除 0.3.x 支持 |
+| 5 | GitHub issues #19–#32（0.42.6 实测反馈） | 体验 / 正确性 / 安全 / 护栏 | 高（P0：正确性与误触发） | 中–高（分项看 §5） | **已激活：14 条均为 GitHub `Todo`；开工一项才迁一个分支（见 §5）** |
 
 ---
 
@@ -137,6 +138,76 @@
 
 在此之前不要顺手抬下限或删 0.3.x 兼容声明；两代版本共用同一份静态预设行集，不要再为 0.3.x 加 workflow 两行（会在 0.4.x 上判 broken）。
 
+
+---
+
+## 5. GitHub issues #19–#32 分级（0.42.6 后评估，2026-12-26）
+
+> 对全部 14 条 open issue（均为 0.42.6 实测反馈派生的 enhancement）的轻重缓急评估。
+> **状态快照（2026-12-26）**：14 条都已从 GitHub `Backlog` 调到 `Todo`（已排期的待办）；`In progress` / `In review` 暂空。
+> **流转与分支纪律**：开工一项，才把对应 issue 改成 `In progress`，并**从最新 `master` 只迁出这一项的任务分支** `issue/<编号>-<短名>`；提 PR 后改 `In review`，合入后改 `Done` 并删掉本节对应条目。**不预先批量迁分支 —— 做一项迁一个**（用户 2026-12-26 明确要求）。状态只是工作流阶段，轻重看下面的档位。
+
+### 5.1 分级总表
+
+| 档位 | Issue | 判断 | 成本 | 建议分支名（开工时再迁） |
+| --- | --- | --- | --- | --- |
+| **P0** | [#25 拆分 structuralReady / coCreationPending](https://github.com/xia-sc/dsh-cc-studio/issues/25) | 结构已齐仍标 `partial`，会逼模型为「共创」凑无意义条目，与「未授权不得编造」冲突 | 中 | `issue/25-workflow-structural-ready` |
+| **P0** | [#20 旧卡迁移 + 泛词 lint](https://github.com/xia-sc/dsh-cc-studio/issues/20) | 旧卡重建仍被兜底补回维度名泛词，普通用户不知道要传 `loreKeys`；误触发真实发生 | 中 | `issue/20-legacy-lore-migration` |
+| **P0** | [#19 精简工具返回体](https://github.com/xia-sc/dsh-cc-studio/issues/19) | 几十次调用里 `next` 在 `message` / `workflow.next` 各出现一遍；累计上下文成本最大，但不得动前置确认门禁 | 中高 | `issue/19-trim-tool-returns` |
+| **P1** | [#24 canon 指纹范围 / 一键确认](https://github.com/xia-sc/dsh-cc-studio/issues/24) | 真问题比 issue 描述小；`canonFingerprint` 未剥装饰器，修法清楚但要兼容存量 `fp` | 低 | `issue/24-canon-fingerprint-scope` |
+| **P1** | [#26 告警降噪](https://github.com/xia-sc/dsh-cc-studio/issues/26) | 正常 UI 同步、默认模板说明一直以 warning 出现，稀释真异常 | 低–中 | `issue/26-reduce-warning-noise` |
+| **P1** | [#28 digest 的 keys 不截 6 个](https://github.com/xia-sc/dsh-cc-studio/issues/28) | 一行 `slice(0,6)` 挡住泛词排查主路径，直接做 | 极低 | `issue/28-digest-keys-full` |
+| **P1** | [#23 移除手动条目 priority 入口](https://github.com/xia-sc/dsh-cc-studio/issues/23) | 范围比 issue 大：新建手动条目仍默认写 `priority:5`（三处） | 中低 | `issue/23-remove-manual-priority` |
+| **P1** | [#21 展示当前 build](https://github.com/xia-sc/dsh-cc-studio/issues/21) | 反复踩「修了但还在跑旧 build」；显示 build 很便宜，版本探测待实测 | 低 | `issue/21-show-build-version` |
+| **P1** | [#22 删除前影响摘要 + 快照/恢复](https://github.com/xia-sc/dsh-cc-studio/issues/22) | 数据安全；先做删前摘要 + 自动快照，回收站/撤销拆后 | 中–高 | `issue/22-delete-impact-and-snapshot` |
+| **P1** | [#30 删除级联补测试](https://github.com/xia-sc/dsh-cc-studio/issues/30) | 主链路已有多组测试，缺分组/共享书/空库/锁等集成场景；做 #22 时顺手 | 中低 | `issue/30-delete-cascade-tests` |
+| **P2** | [#27 世界书页「试一句」+ token 可视化](https://github.com/xia-sc/dsh-cc-studio/issues/27) | 对不调工具的普通用户价值最高，成本最大；防客户端抄第二份触发/预算实现 | 高 | `issue/27-lorebook-trigger-preview` |
+| **P2** | [#31 导出→回导 round-trip golden](https://github.com/xia-sc/dsh-cc-studio/issues/31) | 导出是核心价值，缺真实文件闭环；已有各格式结构测试 | 中 | `issue/31-export-roundtrip-golden` |
+| **P2** | [#29 UI 文案与删除流程 E2E](https://github.com/xia-sc/dsh-cc-studio/issues/29) | 拆两半：文案断言便宜可先做；真 Electron E2E 与 §4.1 的倾向冲突 | 中低 / 高 | `issue/29-ui-copy-regression` |
+| **P3** | [#32 可访问性与 i18n 打磨](https://github.com/xia-sc/dsh-cc-studio/issues/32) | 范围最大、普通用户痛感最低；i18n 键集对齐已有测试；先薅低成本子项 | 高 | `issue/32-a11y-i18n-polish` |
+
+### 5.2 逐项要点（开工时照此拆）
+
+**P0**
+
+- **#25 拆分 structuralReady 与 coCreationPending** — 现状：`lib/agent-workflow.js` 的 `loreState` 要求 `loreTotal >= 5 && manualLoreTotal >= 1`；`lib/tools/analysis.js` 的 `cc_validate` 把「只有自动条目」判 error；`manualLoreTotal === 0` 分支已不再说「合计≥5 条未满」（issue 引用的文案来自 `manualLoreTotal > 0` 分支或旧 build，先核对）。这是 0.5.0 有意定下的共创硬门槛（`lib/tool-contract.js` 注释），先拍板：保留门槛但把结构完成与共创欠账分开（`state` 不再标 `partial`、validate 放行、共创只作提示）；或把用户提供/确认的 `loreKeys` 计入共创；或保留门槛只修文案。改 `workflowStatus` / `next` / `progressHint`、`cc_validate` 的 errors 与工具 description，同步 `tests/tools-contract.test.mjs` 与门禁/工作流相关测试。
+- **#20 旧卡自动迁移与泛词风险 lint** — 现状：`lib/tools/world.js` 的 `dimKeys()` 在未显式传 `loreKeys` 时，清掉本维默认泛词后仍补回 `DIM_NAMES[dim]` / `DIM_EN[dim]`（0.42.5 有意保留的兜底）。分三步：① `cc_lint_lorebook` 加泛词 / 高误触发风险检查（纯提示、不动数据）；② 显式「迁移旧卡」工具或入口，输出 cleaned / kept / restored；③ 再谈版本化自动迁移（`schemaVersion` 或 `autoLoreVersion`，必须可关闭、可回退、改前有备份）。不要静默改用户旧卡的 keys。
+- **#19 精简工具返回体** — 现状：`lib/tools/character.js` / `world.js` / `library.js` 等把 `wf.next` 拼进 `message`，返回体同时又带 `workflow.next`；`lib/agent-workflow.js` 的 `next` 内嵌大段写卡前置确认规则。先做减法：`message` 不再复制 `next`；完整 `next` 只在步骤变化 / 首次给；长教程回工具 description 或文档；`verbose` 开关与 `canonDigest` 分级放第二步。**不得削弱写卡前置确认门禁**：persona、第 1/2/3/4/5 步工具 description、`workflow.next` 三处必须一致（`tests/confirmation-gate.test.mjs`、`tests/persona-budget.test.mjs`）。
+
+**P1（小改快赢）**
+
+- **#24 canon 指纹范围 / 一键确认** — 已用 0.42.6 的 `canonFingerprint()`（`lib/consistency.js`）实测：只改 `keys`、`constant` 字段本身、`insertion_order` 时指纹**不变**；改装饰器（写在 `content` 头部，指纹没 `stripDecorators`）、`enabled`、条目 `name` 时才变。issue 说「只改 keys 也 stale」要先写复现确认（多半同时改了装饰器或常驻状态）。修法：`canonFingerprint` 对 `content` 先 `stripDecorators` 再算；**给指纹加算法版本并兼容存量旧 `fp`**（否则旧卡升级后首次校验集体 stale）；UI 的「铁律仍适用」一键确认可选后置。
+- **#26 告警降噪** — `lib/tools/analysis.js` 的 ST Main Prompt 覆盖 warning 改为 info 或首次提示，说明仍留在导出页与文档；`lib/tool-envelope.js` + `lib/agent-runtime.js` 的 `revDrift` 是自动同步成功、不是冲突：先降为中性提示（无 `expectedRev` 的被动提醒）。要区分工坊 UI / host 恢复 / 其他会话，需宿主写草稿时记 `lastWriter`（当前草稿文件 meta 只有 `key/updatedAt/rev/draft`），作为第二步；`expectedRev` 不符的硬拒绝保持 error / warning。
+- **#28 digest 的 keys 不再固定截断到 6 个** — `lib/tools/character.js` 的 digest 里 `keys` 被 `slice(0,6)`；默认全量或加 `keysLimit` 参数，保留 `keysTotal`，正文继续截断。补 7+ keys 的回归测试。
+- **#23 移除手动条目 priority 的入口** — `lib/tools/world.js` 的 `cc_update_lorebook_entry` 只有 `priority:number`，没有 `null` / `removePriority`。手动条目新建默认 `priority:5` 在三处：`lib/tools/world.js`（`cc_add_lorebook_entries`）、`lib/host/dispatch.js`（`lorebookEntry` 与 `lorebookEntries` 两个分支）、`src/client/047-s4.8-store-world.js`。一起改成默认不写并支持移除；显式传 `priority` 的 AgnAI 兼容行为保留。同步 `tests/issues-16-17.test.mjs` 等。
+- **#21 工坊 / 胶囊展示当前 build** — 客户端源码里没有读取或展示 build 的地方；宿主草稿回包也不带 build（只有工具返回带 `build`）。先做：工坊 / 胶囊显示当前 build + 「复制诊断信息」（build、宿主版本、脱敏数据目录、运行模式）+ 文档写清升级后如何重启 / 刷新。后半「磁盘已装版本比运行版本新」先实测 dsh 的安装 / 升级方式能否让运行进程读到新版本；不要重开已下架的插件更新检查（§明确不做）。
+- **#22 删除前展示影响范围 + 回收站/撤销或删除前自动快照** — 现状：`src/client/049-s4.10-store-library.js` 的 `deleteFromLibrary` 只弹 `store.confirmDelete`（「确定删除该角色？此操作不可撤销。」）；宿主 `lib/host/dispatch.js` 的 `cc_deleteFromLibrary` 走 `lib/card-deletion.js` 的 `deleteCardCascade`，权威结果里的 `remaining` / `draftCleared` / `groupsTouched` 都是删后才知道。第一阶段：加删前预检（影响摘要：卡名 / id、世界书条数、所在分组与共享书、关系节点 / 边数、是否当前草稿来源）、改进确认框文案、删除前自动快照或导出备份 + 恢复入口、文档写明级联规则（节点降级 orphan 且保留节点与边、共享书保留）。第二阶段再评估回收站 / 短时撤销（要一起还原库卡、草稿快照、origin、锁、关系节点，成本高）。取消删除仍须零改动。
+- **#30 删除级联在分组 / 人物关系 / 共享世界书场景的测试** — 已有 `tests/delete-cascade.test.mjs`、`tests/delete-tool-draft.test.mjs`、`tests/delete-host-draft.test.mjs`、`tests/delete-current-card.test.mjs` 覆盖主链路（级联顺序、来源 / 非来源、工具 / 宿主 / 客户端三路）。按 issue 清单补缺：分组 + 关系节点 / 边（orphan 数量、`cc_get_relations` / `cc_group_check` 自洽）、共享世界书（删成员卡后共享书保留、成员计数与注入不受影响）、卡间隔离（其他卡的已存 / 草稿 / 锁 / workflow 不受影响）、最后一张卡 / 空库、未保存修改或 LLM 创作锁、恢复闭环（等 #22 的恢复功能）。预期级联规则写进文档 / CHANGELOG。
+
+**P2**
+
+- **#27 世界书页「试一句」触发模拟与常驻 token 可视化** — 现状：`src/client/077-s7.8-workshop-sections.js` 的世界书页只有 `token_budget` / `scan_depth` 等基础显示，没有触发模拟、最坏情况或常驻开销。落地要复用 `lib/group-layer.js` 的 `lorebookMetrics` / `worstCaseTrigger` / `auditLoreEntries`，与工具半 `cc_simulate_trigger` 同口径；**客户端不能 import 本仓模块**，走宿主 RPC（或把纯函数抽到两半共享并保证单一实现）。范围：「试一句」输入、命中高亮（常驻 / 按 key 触发）、命中条数与估算 token、常驻 token 仪表与主要成本来源、整本 / 最坏情况与预算对比、keys 改动后一键复测与 diff、泛词风险标记。
+- **#31 JSON / PNG / CHARX 导出→回导 round-trip golden 测试** — 现有测试覆盖各格式导出与映射（`tests/compat-adapter.test.mjs`、`tests/shared-book-st-export.test.mjs`、`tests/export-entry.test.mjs`）以及 `tests/audit-p23.test.mjs` 的 PNG 块解析，但没有真实文件「导出 → 解析 / 回导 → 字段逐项等价」的闭环。做一张去匿名化的覆盖面广的 fixture：实际生成 JSON / PNG / CHARX 文件 → 校验结构（PNG 可解码、zip 条目完整）→ 回导 / 解析 → 逐项比对 name、四件套、entries 的 keys / content / 装饰器 / constant / insertion_order、token_budget、scan_depth、extensions、greetings、canon 指纹。保持 `npm test` 零子进程要求（纯函数在测试内调用，不 spawn）。
+- **#29 UI 文案与删除流程的自动化回归（E2E / 快照）** — 拆两半：① zh + en 文案断言 / 快照（空草稿横幅新建 / 删卡 / host 重启三态、删除确认框、校验 / 保存 / 删除 / toast、方向词）可进现有假 React 测试（`npm test` 清单内），成本低、先做；② 真 Electron E2E（新建 / 保存临时卡 → 删除取消后状态不变 → 删除确认 → 重载保留卡）需重新拍板（§4.1 倾向不引入 Playwright 依赖；要做就单独 workflow，别塞进 `npm test`）。
+
+**P3**
+
+- **#32 可访问性与国际化一致性打磨** — 可拆：低成本子项随时可做（纯图标按钮加 `aria-label`、对话框 Esc 取消与焦点回退、保存 / 删除 / 校验结果 `aria-live`、把「左侧 / 右侧」等方向性文案改中性、图标按钮与状态文字对比度）；大项后置（完整 Tab 键盘流程审计、读屏 / 无障碍树真机冒烟、全量文案单键表重构）。`tests/i18n-parity.test.mjs` 已保证 zh / en 键集相等，新增文案仍要两边同时加。
+
+### 5.3 建议执行顺序
+
+1. **第一批（小而确定，快速降噪）**：#28 → #26（措辞版）→ #24（带指纹版本化）→ #21（只显示 build）。
+2. **第二批（核心写卡正确性与体验）**：#25（先拍板口径）→ #20（先 lint + 显式迁移）→ #19（先去重、不删门禁）。
+3. **第三批（数据安全与护栏）**：#23 → #22（删前摘要 + 自动快照）→ #30 → #31。
+4. **第四批（用户可见能力）**：#27。
+5. **最后 / 视反馈**：#22 的回收站 / 撤销、#29 的 Electron E2E（需重新拍板）、#32 的完整 a11y 审计。
+
+### 5.4 动手前需拍板
+
+1. **#25 的共创口径**：0.5.0 定下的「手动条目 ≥ 1」硬门槛是否保留？保留时 `state.lore` 怎么标、`cc_validate` 是否放行；还是把用户提供 / 确认的 `loreKeys` 计为共创。
+2. **#20 的默认语义**：「不传 `loreKeys` 仍补本维维度名 / 英文别名」是 0.42.5 明确保留的兜底；自动迁移会改用户旧卡 keys，是否接受改默认、必须有哪些开关与备份。
+3. **#21 / #29 的既有决策与平台事实**：#21 跨版本探测是否值得做（先实测 dsh 升级方式，且不重开插件更新检查）；#29 是否引入 Electron E2E 依赖（与 §4.1 倾向冲突）。
+4. **#24 的指纹算法变更**：要不要版本化兼容存量旧 `fp`（否则旧卡升级后首次校验集体 stale）；`enabled` / `name` 是否继续参与指纹。
 
 ---
 
