@@ -153,8 +153,9 @@ check('② setup：带 canon 校验通过并注入「设定铁律」常驻条目
 
 const lint = await call('cc_lint_lorebook');
 const prio = lint.issues.find(i => i.code === 'st-priority-unsupported');
-check('② Issue #13/#17：0.42.5 起插件默认不再写出 priority —— 新卡体检无 priority 提示（另有手动条目带 priority 时才会出现）',
-  lint.errorCount === 0 && lint.warningCount === 0
+check('② Issue #13/#17/#20：新卡体检无 priority warning（仅手动条目带 priority 时为 info）；另有 1 条 generic-key-risk 警告（键「值班」过泛）',
+  lint.errorCount === 0 && lint.warningCount === 1
+    && lint.issues.some(i => i.code === 'generic-key-risk' && i.level === 'warn' && i.entries.includes('日常'))
     && prio && prio.level === 'info' && Array.isArray(prio.entries)
     && ['值守总则', '拾刻人的暗语'].every(n => prio.entries.includes(n))
     && !['年表', '势力', '地理', '力量体系', '日常', '设定铁律'].some(n => prio.entries.includes(n))

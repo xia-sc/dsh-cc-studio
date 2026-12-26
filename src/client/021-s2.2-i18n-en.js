@@ -191,6 +191,7 @@
       "workshop.lore.title":"Lorebook",
       "workshop.lore.empty":"No entries yet",
       "workshop.lore.addHint":"In CC Mode LLM adds entries via tools",
+      "workshop.lore.removePriority":"Remove priority",
       "workshop.lore.enabled":"enabled",
       "workshop.lore.delete":"Delete",
       "workshop.lore.constant":"constant",

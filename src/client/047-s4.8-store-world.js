@@ -30,7 +30,7 @@
       }
       function addEntry(){
         updateDraft(function(d){
-          d.character_book.entries.push({ enabled:true, insertion_order:d.character_book.entries.length, use_regex:false, constant:false, name:t("store.newEntryName"), keys:[t("store.newEntryKey")], content:t("store.newEntryContent"), priority:5, id: Date.now() });
+          d.character_book.entries.push({ enabled:true, insertion_order:d.character_book.entries.length, use_regex:false, constant:false, name:t("store.newEntryName"), keys:[t("store.newEntryKey")], content:t("store.newEntryContent"), id: Date.now() });
         });
       }
       function setLibraryQuery(v){ set({libraryQuery: String(v).slice(0,40)}); }
