@@ -32,7 +32,7 @@
         updateDraft(function(d){
           d.character_book.entries.push({ enabled:true, insertion_order:d.character_book.entries.length, use_regex:false, constant:false, name:t("store.newEntryName"), keys:[t("store.newEntryKey")], content:t("store.newEntryContent"), id: Date.now() });
         });
-        if(state.loreResult) runLorePreview(state.loreText || t("workshop.lore.sample1"));
+        if(state.loreResult && state.loreText) runLorePreview(state.loreText);
       }
       function setLibraryQuery(v){ set({libraryQuery: String(v).slice(0,40)}); }
       // ———————————————— 0.8.0 人物关系图谱 / 群聊分组 ————————————————
@@ -92,7 +92,7 @@
         set({bookBusy:"load"});
         try{
           var res = await rpc("cc_getBook", {groupId: gid});
-          if(res && res.ok && res.value){ set({book: res.value}); if(state.loreResult) runLorePreview(state.loreText || t("workshop.lore.sample1")); }
+          if(res && res.ok && res.value){ set({book: res.value}); if(state.loreResult && state.loreText) runLorePreview(state.loreText); }
           else set({book:null, lastMsg:String((res && res.error && res.error.message) || "")});
         }catch(e){ set({lastMsg:String(e && e.message || e)}); }
         set({bookBusy:null});
@@ -195,13 +195,15 @@
           sharedEntries:((state.book && state.book.book && state.book.book.data && Array.isArray(state.book.book.data.entries)) ? state.book.book.data.entries : (state.book && state.book.data && Array.isArray(state.book.data.entries) ? state.book.data.entries : [])).map(slim),
           tokenBudget: Number(book.token_budget)||0 };
       }
-      function setLoreText(v){ set({loreText:String(v==null?"":v).slice(0,200)}); }
+      function setLoreText(v){ set({loreText:String(v==null?"":v).slice(0,200), loreError:null}); }
+      /** 清空试一句结果（切卡 / 切会话且当前输入为空时用，避免把上一张卡的命中留在界面上）。 */
+      function clearLoreResult(){ _loreSeq++; set({loreBusy:false, loreResult:null, loreDiff:null, loreError:null}); }
       function runLorePreview(text, resetDiff){
         var next = (text === undefined || text === null) ? String(state.loreText||"") : String(text);
         next = next.trim().slice(0,200);
         if(next !== state.loreText) set({loreText:next});
         var seq = ++_loreSeq;
-        if(!next){ set({loreBusy:false, loreError:t("workshop.lore.needText"), loreDiff:null}); return Promise.resolve(false); }
+        if(!next){ set({loreBusy:false, loreResult:null, loreError:t("workshop.lore.needText"), loreDiff:null}); return Promise.resolve(false); }
         var payload = lorePayload(); payload.text = next;
         set({loreBusy:true, loreError:null});
         return rpc("cc_lorePreview", payload).then(function(res){
@@ -245,7 +247,7 @@
         });
         var after = JSON.stringify((state.draft.data.character_book||{}).entries||[]);
         if(after === before) return false;
-        if(state.loreResult) runLorePreview(state.loreText || t("workshop.lore.sample1"));
+        if(state.loreResult && state.loreText) runLorePreview(state.loreText);
         return true;
       }
       function setEntryEnabled(entryId, enabled){ return editLoreEntry(entryId, function(f){ f.enabled = !!enabled; }); }
@@ -269,5 +271,5 @@
       function removeLoreEntry(entryId){
         if(isReadOnly()) return;
         updateDraft(function(d){ d.character_book.entries = (d.character_book.entries||[]).filter(function(x){ return String(x && x.id) !== String(entryId); }); });
-        if(state.loreResult) runLorePreview(state.loreText || t("workshop.lore.sample1"));
+        if(state.loreResult && state.loreText) runLorePreview(state.loreText);
       }

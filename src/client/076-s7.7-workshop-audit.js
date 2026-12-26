@@ -292,12 +292,12 @@
       function loreLab(){
         var book = (s.draft && s.draft.data && s.draft.data.character_book) || {};
         var entries = Array.isArray(book.entries) ? book.entries : [];
-        var bookEntries = (s.book && s.book.data && Array.isArray(s.book.data.entries)) ? s.book.data.entries : [];
+        var bookEntries = (s.book && s.book.book && s.book.book.data && Array.isArray(s.book.book.data.entries)) ? s.book.book.data.entries : ((s.book && s.book.data && Array.isArray(s.book.data.entries)) ? s.book.data.entries : []);
         var lore = s.loreResult;
         var budget = lore ? Number(lore.budget) || 0 : (Number(book.token_budget) || 0);
         var busy = !!s.loreBusy, err = s.loreError || "";
         var diff = s.loreDiff, readOnly = store.isReadOnly();
-        var text = s.loreText || t("workshop.lore.sample1");
+        var text = s.loreText || "";
         var metricGrid = {display:"grid", gridTemplateColumns:"repeat(auto-fit, minmax(190px, 1fr))", gap:12, marginBottom:12};
         function metricBox(label, value, sub, pct, tone, note){
           var color = tone === "over" ? "var(--cc-danger-ink)" : tone === "warn" ? "var(--cc-warn-ink)" : "var(--cc-text)";
@@ -318,10 +318,6 @@
           ? metricBox(t("workshop.lore.simLabel"), String(lore.tokens), "/ " + budget + " tok · " + lore.pct + "%", lore.pct, loreTone(lore.overBudget, lore.nearBudget), t("workshop.lore.simMetricNote",{ n:String(lore.hitCount), c:String((lore.hits||[]).filter(function(h){return h.constant;}).length), t:String((lore.hits||[]).filter(function(h){return !h.constant;}).length) }))
           : metricBox(t("workshop.lore.simLabel"), busy ? "…" : "—", "", null, "", busy ? t("workshop.lore.testing") : t("workshop.lore.metricEmpty"));
 
-        var samples = ["sample1","sample2","sample3"].map(function(k){
-          var v = t("workshop.lore." + k);
-          return h("button",{key:k, type:"button", style:Object.assign({}, S.chip, {cursor:"pointer", font:"inherit", fontSize:11.5, fontWeight:600}), onClick:function(){ store.setLoreText(v); store.runLorePreview(v); }}, v);
-        });
         var callouts = [];
         if(lore){
           var risks = lore.risks || [], dead = lore.dead || [];
@@ -342,12 +338,9 @@
               h("div",{style:Object.assign({}, S.secSubTitle, {marginBottom:3})}, t("workshop.lore.simTitle")),
               h("div",{style:S.readHint}, t("workshop.lore.simHint"))),
             loreTag(busy ? t("workshop.lore.testing") : t("workshop.lore.simLabel"), "muted")),
-          h("form",{style:{display:"flex", gap:8, flexWrap:"wrap"}, onSubmit:function(ev){ if(ev && ev.preventDefault) ev.preventDefault(); store.runLorePreview(s.loreText || ""); }},
+          h("form",{style:{display:"flex", gap:8, flexWrap:"wrap"}, onSubmit:function(ev){ if(ev && ev.preventDefault) ev.preventDefault(); store.runLorePreview(s.loreText); }},
             h("input",{type:"text", value:text, maxLength:200, placeholder:t("workshop.lore.simPlaceholder"), "aria-label":t("workshop.lore.simPlaceholder"), style:Object.assign({}, S.input, {flex:"1 1 220px", minWidth:0, minHeight:42, borderRadius:12}), onChange:function(ev){ store.setLoreText(ev && ev.target ? ev.target.value : ""); }}),
             h("button",{type:"submit", style:Object.assign({}, S.btn, {flex:"none", borderRadius:12}), disabled:busy}, t("workshop.lore.simButton"))),
-          h("div",{style:{display:"flex", gap:6, flexWrap:"wrap", alignItems:"center", marginTop:8}},
-            h("span",{style:{fontSize:10.5, fontWeight:800, letterSpacing:".5px", textTransform:"uppercase", color:"var(--cc-text-3)"}}, t("workshop.lore.sampleRow")),
-            samples),
           h("div",{role:"region", "aria-label":t("workshop.lore.simTitle"), "aria-live":"polite", style:{marginTop:12, paddingTop:12, boxShadow:"inset 0 1px 0 var(--cc-hairline)"}},
             err ? h("div",{role:"alert", style:{fontSize:12, fontWeight:600, color:"var(--cc-danger-ink)", marginBottom:8}}, err) : null,
             loreSimBody(lore, diff, err, busy)),

@@ -78,7 +78,8 @@
         loreScopeRef.current = scope;
         // 首次进入世界书 / 切卡 / 切会话时重跑，并清掉上一份草稿留下的 diff；
         // 不随滚动高亮回切或轮询 rev 反复重跑（否则用户刚改完 key 的命中 diff 会被冲成「命中无变化」）。
-        store.runLorePreview(s.loreText || t("workshop.lore.sample1"), true);
+        if(!s.loreText){ try{ store.clearLoreResult(); }catch(e){} return; }
+        store.runLorePreview(s.loreText, true);
       }, [s.panelOpen, s.cur, s.currentLibraryId, s.currentSessionId]);
       // 0.24.0：选中正文一段文字 → 浮出「✨ 让模型改」。
       // 只认 #cc-scroller 内的选区（工坊正文），且至少 4 个字 —— 单击、拖动滚动条、

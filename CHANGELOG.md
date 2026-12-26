@@ -32,6 +32,7 @@
 - 自动试一句改为「进入世界书 / 切卡 / 切会话」时只跑一次并清空上一份草稿的 diff（`loreScopeRef` + `runLorePreview(text, resetDiff)`）：此前滚动回切锚点、轮询 rev 变化都会重跑，把用户刚改完触发词的命中 diff（如 4→3 条、− 日常）冲成「命中无变化」。
 - 暗色主题改由 `html[data-cc-theme="dark"] .cc-scope` 全局驱动，`setTheme` / `ensureNeumoTheme` 同步写 `documentElement`：修复工坊切到暗色后输入框胶囊仍停在亮色的问题（胶囊与工坊不保证同一个 store 实例）。
 - 重新打开工坊时把滚动容器定位到 store 记住的当前章节（`scrollToSection(s.cur)`）：此前重挂载后容器回到顶部，但锚点仍高亮上次的章节，出现「高亮在世界书、画面在总览」的不一致。
+- 试一句输入框删到最后一个字会弹回默认例句：根因输入框 `value` 用 `s.loreText || 默认例句` 兜底，空串时被回退成例句；改为 `value` 直接取 `s.loreText`（允许为空，空时显示 placeholder），移除下方示例句子行与相关词条；进入世界书时输入为空不再自动用示例句试跑（只清掉旧结果），带着已有测试句重开/切卡时才自动复测，提交空句会清空旧结果并提示先输入测试文本。
 
 ### 验证
 

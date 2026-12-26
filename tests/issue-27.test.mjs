@@ -168,17 +168,42 @@ store.setSessionId('sess-27');
 store.setDraftFromHost(DRAFT, { rev: 2 });
 store.setCurrentGroupId('g27');
 await tick();
+function simInputOf(tr) {
+  return flatten(tr).filter((n) => n.type === 'input' && n.props && n.props.placeholder === 'workshop.lore.simPlaceholder')[0];
+}
 store.setPanel(true);
 store.setCur(2);
 run(render().effects);
 await tick(); await tick();
+let tree0 = redraw();
+const inp0 = simInputOf(tree0);
+check('②a 打开世界书页且试一句为空：不自动用示例句试跑；输入框初始为空；示例句子行已移除',
+  calls.filter((c) => c.endpoint === 'cc_lorePreview').length === 0
+    && !!inp0 && inp0.props.value === ''
+    && !flatten(tree0).some((n) => n.children && n.children[0] === 'workshop.lore.sampleRow')
+    && !flatten(tree0).some((n) => n.type === 'button' && typeof n.children[0] === 'string' && n.children[0].includes('值班到几点')),
+  JSON.stringify({ calls: calls.filter((c) => c.endpoint === 'cc_lorePreview').length, value: inp0 && inp0.props.value }));
+inp0.props.onChange({ target: { value: '今天值班到几点？' } });
+const inp1 = simInputOf(redraw());
+inp1.props.onChange({ target: { value: '' } });
+const inp2 = simInputOf(redraw());
+check('②a2 输入框删到最后一个字后保持为空字符串（不回退成默认例句）',
+  inp1 && inp1.props.value === '今天值班到几点？' && inp2 && inp2.props.value === '',
+  JSON.stringify({ typed: inp1 && inp1.props.value, cleared: inp2 && inp2.props.value }));
+// 关闭 → 带着已有测试句重开：effect 在 scope 变化时自动调用 cc_lorePreview
+store.setPanel(false);
+run(render().effects);
+store.setLoreText('今天值班到几点？');
+store.setPanel(true);
+run(render().effects);
+await tick(); await tick();
 const loreCallsAtOpen = calls.filter((c) => c.endpoint === 'cc_lorePreview');
-check('②a 打开世界书页（cur=2）自动调用 cc_lorePreview：带草稿条目、当前组共享书条目与 token_budget',
-  loreCallsAtOpen.length >= 1
+check('②a3 关闭后带着已有测试句重开世界书页（cur=2）自动调用 cc_lorePreview：带草稿条目、当前组共享书条目、token_budget 与测试句',
+  loreCallsAtOpen.length >= 1 && loreCallsAtOpen[0].payload.args.text === '今天值班到几点？'
     && Array.isArray(loreCallsAtOpen[0].payload.args.cardEntries) && loreCallsAtOpen[0].payload.args.cardEntries.length === 4
     && Array.isArray(loreCallsAtOpen[0].payload.args.sharedEntries) && loreCallsAtOpen[0].payload.args.sharedEntries.length === 2
     && loreCallsAtOpen[0].payload.args.tokenBudget === 480,
-  loreCallsAtOpen.length ? JSON.stringify({ card: loreCallsAtOpen[0].payload.args.cardEntries.length, shared: loreCallsAtOpen[0].payload.args.sharedEntries.length, budget: loreCallsAtOpen[0].payload.args.tokenBudget }) : 'no call');
+  loreCallsAtOpen.length ? JSON.stringify({ text: loreCallsAtOpen[0].payload.args.text, card: loreCallsAtOpen[0].payload.args.cardEntries.length, shared: loreCallsAtOpen[0].payload.args.sharedEntries.length, budget: loreCallsAtOpen[0].payload.args.tokenBudget }) : 'no call');
 
 await store.runLorePreview('今天值班到几点？');
 await tick(); await tick();
@@ -266,12 +291,15 @@ check('②h 空测试句不调用宿主，loreError 给出「请先输入一句�
   String(store.getSnapshot().loreError));
 
 const finalClient = readRepo('lib/client.js');
-check('②j 真机走查回归：worstNear 用 {pct} 传参、条目 meta 共享书计数走词表、自动试一句用 scope ref + resetDiff 防止滚动/轮询冲掉命中 diff',
+check('②j 真机走查回归：worstNear 用 {pct}、共享书计数走词表、自动试一句用 scope ref + resetDiff、输入框值不再 || 默认例句且示例行已移除',
   finalClient.includes('t("workshop.lore.worstNear",{pct:String(lore.worst.pct)})')
     && !finalClient.includes('t("workshop.lore.worstNear",{n:String(lore.worst.pct)})')
     && finalClient.includes('t("workshop.lore.sharedCount"') && !/String\(bookEntries\.length\) \+ " shared"/.test(finalClient)
     && finalClient.includes('var loreScopeRef = React.useRef("")')
-    && finalClient.includes('store.runLorePreview(s.loreText || t("workshop.lore.sample1"), true)')
+    && finalClient.includes('store.runLorePreview(s.loreText, true)')
+    && finalClient.includes('if(!s.loreText){ try{ store.clearLoreResult(); }catch(e){} return; }')
+    && finalClient.includes('var text = s.loreText || ""') && finalClient.includes('clearLoreResult:clearLoreResult')
+    && !finalClient.includes('workshop.lore.sampleRow') && !finalClient.includes('workshop.lore.sample1')
     && /\}, \[s\.panelOpen, s\.cur, s\.currentLibraryId, s\.currentSessionId\]\);/.test(finalClient),
   '');
 // —— 主题字段（#32）与重建产物同步 ——
