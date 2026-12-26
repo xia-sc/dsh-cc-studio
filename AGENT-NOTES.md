@@ -88,6 +88,10 @@ tests/fixtures/      L2 组合快照（由 npm run fixture:dump 生成）
 - 告警降噪（0.44.0 / Issue #26）：无 `expectedRev` 的被动 rev 漂移不进 `warnings`，放 `res.revDrift = { from, to, synced:true, message }`；`expectedRev` 不符仍是 `staleRev` 硬拒绝。ST Main Prompt 覆盖说明不再每次 `cc_validate` push warning（保留在 `cc_patch_character` 的 `system_prompt` 参数与 README）。
 - 版本 / 诊断（0.44.0 / Issue #21）：`shared.js` 的 `readInstalledVersion()` 每次读盘，`HOST_BUILD` 模块加载时读取；`buildInfoOf/buildInfoPayload` 生成 `{build,diskVersion,needsReload,platform,node}`，`ping` 回包带 `buildInfo`。客户端 `refreshBuildInfo` 调 `ping`，工坊标题 / 胶囊显示 `v<build>`、needsReload 时提示重启；`copyDiagnostics` 生成脱敏文本（不要往里面加卡名/正文/会话 id/绝对路径）。dispatch.js 有 935 行尺寸上限，别往里堆新 helper——放 `shared.js`。
 
+- canon 指纹（0.45.0 / Issue #24）：新写入用 v2 语义指纹（`v2-` 前缀，content 先 stripDecorators）；`legacyCanonFingerprint`（旧算法，无前缀）只用于存量 fp 兼容；`canonFpFresh` 接受「v2 相同或旧 fp 按旧算法仍一致」；`applyCanon` 在旧 fp 且旧算法仍一致（卡未变）时升级为 v2，否则保留旧 fp 继续报 stale。别把 enabled / name 移出指纹。
+- priority（0.45.0 / Issue #23）：手动条目默认不写 priority（工具 add / host dispatch 两处 / 客户端 addEntry）；`cc_update_lorebook_entry` 的 `removePriority:true`（`priority:null` 也按移除，优先于数字）删除字段；工坊卡片有 `data-cc-remove-priority` 按钮；别让 `priority:5` 默认值回来。
+- 旧卡泛词（0.45.0 / Issue #20）：`cc_patch_world` 重建旧自动条目默认用 `dimKeys` 清所有 `isDimKey` 默认泛词、保留手工词，不再补回维度名兜底（只有 hadPrev=false 的全新维度或 `legacyLoreFallback:true` 才补）；纯泛词条目 keys 可空并在 warnings 说明；`migrateLegacyLore:true` 原地清理并返回 `migration {cleaned,kept,restored}`；新 / 迁移自动条目带 `extensions.cc_auto_version:2`。`group-layer.js` 的 `auditGenericKeys` 只在 `cc_lint_lorebook` 用（generic-key-risk，warn，不阻塞校验），停用条目不报；别把它塞进 validate / group-check 改变既有计数。
+
 ## D. 五维单一存储（lib/world-consts.js + lib/group-layer.js）
 
 `worldEntryOf` / `worldOfData` / `setWorldDim` / `leadingDecorators` / `pruneWorldMirror` 是**唯一实现**（0.30.0 收读、0.31.0 收写）。
