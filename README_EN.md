@@ -8,7 +8,7 @@ A DSH (DeepSeek Harness) plugin: a capsule above the composer opens a fullscreen
 
 | Item | Value |
 | --- | --- |
-| Package / version | `@xia-sc/dsh-cc-studio` `0.42.5` |
+| Package / version | `@xia-sc/dsh-cc-studio` `0.42.6` |
 | Compatibility | DSH `>=0.4.0-alpha.1 <0.5.0-0` (`engines.dsh`, incl. Desktop), Node `>=22`, **zero runtime dependencies**; see [Compatibility & permissions](#compatibility--permissions) |
 | Storage | `<DSH_HOME>/cc-library/` (cards), `cc-drafts/` (session drafts + creation lock + backups), `cc-groups/` (relationship groups), `cc-books/` (group shared lorebook); `DSH_HOME` defaults to `~/.dsh` |
 | Docs | This file; read [AGENTS.md](./AGENTS.md) before changing code; history in [CHANGELOG.md](./CHANGELOG.md) |
@@ -163,6 +163,7 @@ npm test    # all test files, serial; must be green
 
 Full history: [CHANGELOG.md](./CHANGELOG.md) (0.12.0 onwards).
 
+- `0.42.6` **GitHub issue #18 fixed**: the yellow banner above a blank draft now uses neutral wording (a new draft, after deleting the current card, or possibly a new session after host restart) instead of implying a host restart after an intentional deletion; it now points to Saved Characters on the **left** (the actual layout) instead of the wrong right side. Chinese and English copy updated together.
 - `0.42.5` **GitHub issues #16 / #17 fixed**: auto lorebook entries from `cc_patch_world`, the optional time-anchor entry and the canon entry no longer write `priority` by default (SillyTavern ignores it and trims by order; only an explicit `loreFlags[dim].priority` writes it — the AgnAI-compatible field stays for manual entries; old auto entries / canon entries drop it on rebuild / refresh). Rebuilding an old card now also cleans the stale per-dimension generic keys (Chinese dimension names / English aliases) that earlier versions appended: passing `loreKeys` cleans all dimension defaults while keeping real manual keys; without `loreKeys` the old fallback still adds this dimension's defaults.
 - `0.42.4` **Compatibility window widened again: `0.3.0-rc.5` supported alongside `0.4.0-alpha.1`**: the declared range is now `>=0.3.0-rc.5 <0.5.0-0`, with `0.3.0-rc.5: compatible` added to `dshReleases`. The same preset row set (aligned to 0.4.0-alpha.1, without the workflow rows and `workflowEngine` isolate) was verified on rc.5 with no `broken` preset and a full passing e2e smoke. Support for 0.3.x can be dropped once the first 0.4.0 RC ships (tracked in ROADMAP 4.7).
 - `0.42.3` **Card-deletion cascade refactor**: deletion side effects (delete library entry → invalidate fingerprint → clear the source draft and persist it / release the lock → demote relation nodes to orphans → return one authoritative result) now live in a single orchestration in `lib/card-deletion.js`; the tool half and host half only inject their runtime actions, and tool-side deletion now also orphans relation nodes. The host delete response carries the authoritative draft snapshot; the client consumes `draftCleared` and the snapshot instead of guessing from local `currentLibraryId`, calling `clearDraft(true)`, or pushing a second empty draft. Deleting unrelated cards preserves local unsaved edits and the draft lock; the orphan-draft hint copy matches the new semantics.

@@ -194,7 +194,7 @@
       "workshop.export.creatorNotes":"creator_notes / 多语言",
       "workshop.export.creationDate":"creation_date",
       "workshop.export.modificationDate":"modification_date（导出自动刷新）",
-      "workshop.draft.fresh":"⚠️ 当前会话是全新空白草稿（无历史存档，可能是 host 重启后的新会话）。在工坊或对话中继续编辑前，请确认这是预期中的新建；如需继续旧卡请去右侧“已存角色”载入。",
+      "workshop.draft.fresh":"⚠️ 当前是空白新草稿（新建或删除当前卡后，也可能是 host 重启后的新会话）。在工坊或对话中继续编辑前，请确认这是预期中的新建；如需继续旧卡请从左侧「已存角色」载入。",
       "workshop.draft.recovered":"已从磁盘自动恢复草稿（host 重启后恢复），creation_date={date}。可继续编辑，下次写入后此提示消失。",
       "workshop.slot.mismatch":"⚠ 草稿槽不一致：本次读到的是 `{got}` 槽，而当前会话是 `{want}`。为防止把别的槽画成你的草稿，本次内容未渲染；下一次轮询会按当前会话重新读取。",
       "workshop.slot.recover":"发现另一份已落盘草稿：{name}（{n} 条 lore，槽 {key}）。如果这就是本会话此前写入的内容，可一键迁入当前会话槽 —— 内容没有丢，只是被写进了另一把 key。",

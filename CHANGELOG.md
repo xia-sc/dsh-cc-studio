@@ -4,6 +4,27 @@
 
 格式：最新版本按「新增 / 修复」写；更早的小节按现象 → 根因 → 修法 → 生效方式。
 
+## 0.42.6
+
+**修复 GitHub issue #18：空草稿顶部横幅指错「已存角色」方向，并把主动删卡归因成 host 重启**
+
+### 修复
+
+- **Issue #18：空草稿横幅写着「去右侧『已存角色』」且猜测是 host 重启**
+  - 现象：删除当前来源卡后回到空草稿，顶部黄色横幅提示「去右侧『已存角色』载入」，但工坊的「已存角色」列表实际在左侧；同时把删卡后的空草稿说成「可能是 host 重启后的新会话」，与主区域「从左侧『已存角色』里载入」自相矛盾，也容易让人误以为数据丢失或会话异常。
+  - 根因：`workshop.draft.fresh` 的中英文案写死方向为「右侧 / on the right」，原因只写「无历史存档 / possibly a new session after host restart」；删除当前来源卡后宿主置 `isNew:true`（`recovered:false`），客户端 `isNew` 横幅直接使用这条文案。
+  - 修法：中英文 `workshop.draft.fresh` 改为中性表述 —— 「当前是空白新草稿（新建或删除当前卡后，也可能是 host 重启后的新会话）……从左侧「已存角色」载入」，英文同步为 "after creating a new card or deleting the current one, or possibly a new session after host restart ... on the left"。
+  - 影响：删卡后与新建空白草稿时，横幅不再暗示一定是 host 重启，指引方向与左侧「已存角色」列表一致。
+
+### 验证
+
+- 新增 `tests/issue-18.test.mjs`（已登记 `npm test`）：锁定中英文案同时覆盖新建 / 删除当前卡 / host 重启三类原因，方向为「左侧 / left」，旧的「右侧 / on the right」「无历史存档」不再出现；回归检查 `isNew` 分支仍渲染 `workshop.draft.fresh`、`recovered` 提示保持独立，以及 `lib/client.js` 产物与源同步。
+- `npm test` 全量通过；`npm run build:client` 已重建 `lib/client.js`。
+
+### 生效方式
+
+只改客户端文案源码（`src/client/020-s2.1-i18n-zh.js`、`src/client/021-s2.2-i18n-en.js`）并重建 `lib/client.js`，同时更新 `lib/agent.js` 的 `BUILD` 与 README / README_EN 版本号；没有改宿主端点与预设。升级插件后**刷新页面**即可看到新横幅；工具侧的 `build` 标识随重启更新。
+
 ## 0.42.5
 
 **修复两个 GitHub issue（#16 / #17）：自动条目与设定铁律不再写 `priority`；旧卡重建自动清洗本维泛词 keys**

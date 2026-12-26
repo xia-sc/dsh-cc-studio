@@ -8,7 +8,7 @@ DSH（DeepSeek Harness）插件：输入框上方的胶囊 → 全屏融合工�
 
 | 项目 | 值 |
 | --- | --- |
-| 包名 / 版本 | `@xia-sc/dsh-cc-studio` `0.42.5` |
+| 包名 / 版本 | `@xia-sc/dsh-cc-studio` `0.42.6` |
 | 兼容 | DSH `>=0.4.0-alpha.1 <0.5.0-0`（`engines.dsh`，含桌面版）、Node `>=22`、**零运行依赖**；逐版本实测见 [兼容与权限](#兼容与权限) |
 | 落盘 | `<DSH_HOME>/cc-library/`（角色卡）、`cc-drafts/`（会话草稿 + 创作锁 + 备份）、`cc-groups/`（关系分组）、`cc-books/`（组共享世界书）；`DSH_HOME` 默认 `~/.dsh` |
 | 文档 | 用户文档＝本文件；改代码前读 [AGENTS.md](./AGENTS.md)；历史 [CHANGELOG.md](./CHANGELOG.md) |
@@ -164,6 +164,7 @@ npm test    # 全部测试文件串行；全绿才算过
 
 完整见 [CHANGELOG.md](./CHANGELOG.md)（保留 0.12.0 起）。
 
+- `0.42.6` **修复 GitHub issue #18**：空草稿顶部黄色横幅改为中性表述（新建 / 删除当前卡后 / 也可能是 host 重启后的新会话），不再把主动删卡暗示成 host 重启；「已存角色」指引方向由错误的「右侧」改为实际布局的「左侧」，中英文同步。
 - `0.42.5` **修复 GitHub issue #16 / #17**：`cc_patch_world` 自动条目、时间锚定「时间锚定」与设定铁律「设定铁律」默认**不再写 `priority`**（SillyTavern 不读它，按 token_budget 裁剪只看 order；只有 `loreFlags[dim].priority` 显式传入才写，AgnAI 兼容字段留给手动条目；旧自动条目 / 旧铁律在重建 / 刷新时顺手清掉）。`cc_patch_world` 重建旧卡时自动清洗旧版**本维**自动追加的中文维度名 / 英文别名（显式传 `loreKeys` 时清掉所有维度默认词，手工实体词保留；不传 `loreKeys` 时仍按旧兜底补本维默认词）。
 - `0.42.4` **兼容窗口回调：支持 `0.3.0-rc.5`，同时保留 `0.4.0-alpha.1`**：声明范围改为 `>=0.3.0-rc.5 <0.5.0-0`，`dshReleases` 补 `0.3.0-rc.5: compatible`。同一份预设行集（按 0.4.0-alpha.1 对齐、不含 workflow 两行与 workflowEngine isolate）在 rc.5 上验证不 broken、e2e 全通。等 0.4.0 首个 RC 发布后即可移除 0.3.x 支持（ROADMAP 4.7 已记待办）。
 - `0.42.3` **删卡级联重构**：删卡副作用（删库卡 → 失效指纹 → 清空来源草稿并落盘/释放锁 → 关系节点降级 orphan → 返回权威结果）收进 `lib/card-deletion.js` 的唯一编排，工具与宿主各只注入自己的运行时动作；工具删卡也补齐关系节点降级。宿主删除回包直接带权威草稿快照，客户端删除后只消费 `draftCleared` 与快照，不再用本地 `currentLibraryId` 猜要不要清、不再 `clearDraft(true)` 或二次推空卡；删无关卡保留本地未推送编辑与草稿锁；孤儿草稿提示文案同步新语义。
