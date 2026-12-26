@@ -89,3 +89,10 @@
         set({ lastMsg: t("diag.copyFailed") });
         return Promise.resolve(false);
       }
+      /** 0.47.0（Issue #32）：工坊亮 / 暗主题（Soft UI Evolution）。纯本地偏好，不写宿主。 */
+      function setTheme(v){
+        var next = v === "dark" ? "dark" : "light";
+        try{ localStorage.setItem("dsh-cc-studio-theme", next); }catch(e){}
+        set({theme: next});
+      }
+      function toggleTheme(){ setTheme(state.theme === "dark" ? "light" : "dark"); }

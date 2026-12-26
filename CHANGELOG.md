@@ -4,6 +4,33 @@
 
 格式：最新版本按「新增 / 修复」写；更早的小节按现象 → 根因 → 修法 → 生效方式。
 
+## 0.47.0
+
+**B4 批次（世界书 UI、可访问性与新拟态风格重构）：修复 GitHub issues #27 / #32 —— 世界书页「试一句」与常驻 token 可视化、a11y / i18n 打磨、Soft UI Evolution 新拟态界面**
+
+### 新增 / 修复
+
+- **Issue #27：工坊世界书页内置「试一句」触发模拟与常驻 token 开销可视化**
+  - 现象/根因：此前只有工具层 `cc_simulate_trigger` / `cc_lint_lorebook` 能测触发与预算，工坊 UI 里改完 keys 看不到「这句话会命中什么、花多少 token」；泛词误触发只能靠工具反复模拟才暴露。
+  - 修法（宿主）：新增只读端点 `cc_lorePreview`（`lib/host/lore-preview.js`，对象展开并入 `ENDPOINTS`）：接收 `text` + `cardEntries` + `sharedEntries` + `tokenBudget`，复用 `lib/group-layer.js` 的 `lorebookTokens` / `lorebookMetrics` / `worstCaseTrigger` / `auditLoreEntries` / `auditGenericKeys` 口径，返回命中条目（常驻 / 按 key / `use_regex`、来源 card / shared、逐条 token）、命中 token 与预算 over / near 标记、常驻成本来源（按 token 降序）、最坏情况、泛词风险与无 keys 死条目；不读写任何数据文件。
+  - 修法（客户端）：世界书页改为「指标 + 试一句 + 常驻开销 + 条目编辑」：三项指标（每轮固定常驻 / 最坏情况 / 当前试一句）、试一句输入 + 示例 + 命中结果（常驻与触发分组、预算条、与上次命中 diff）、常驻开销环形占比与成本来源、泛词 / 死条目提示；条目内联编辑触发词（× 移除、输入实体词回车或 + 添加）与启停开关，修改后自动重跑上一次测试句并显示新增 / 消失条目 diff；进入世界书页（或切卡 / 宿主草稿 rev 变化）自动跑一次试一句；空文本不调宿主并提示；旧宿主无端点时提示重启 dsh。
+  - 生效方式：重启 dsh（新端点）+ 刷新页面（客户端）。
+- **Issue #32：可访问性与国际化一致性打磨**
+  - 现象/根因：图标按钮缺少可读名称、对话框没有焦点捕获 / Esc / 焦点归还、状态变化无 aria-live、部分状态色对比度不足；文案混用「左侧 / 右侧」等方向性措辞，布局调整后容易失效。
+  - 修法（a11y）：工坊根对话框补 `role=dialog` / `aria-modal` / `aria-label` 与可聚焦面板；打开时焦点移入面板，关闭后焦点回到胶囊（`data-cc-capsule`）；Tab 在主面板内循环，Esc 逐层关闭（子弹窗 → 工坊）；子弹窗（分组管理 / 导出 / 模型修 / 关系编辑 / 输入弹框 / 世界观与文本大框）统一挂 `data-cc-submodal` + `trapModalKey`（Esc 关闭 + Tab 循环）并自动聚焦内部控件，关闭后焦点回到触发元素；底部动作栏的 `lastMsg`（保存 / 校验 / 删除 toast 等）放进 `role=status aria-live=polite` 区域，试一句结果区 `aria-live=polite`、错误 `role=alert`；纯图标按钮（⛶ 大框、« 折叠、⋯ 菜单、关闭、分组、导出关闭）与搜索框 / 弹窗输入补齐 `aria-label`；状态色改用通过 AA 对比度的 token（亮 / 暗主题关键文字与背景色对均 ≥ 4.5:1）。
+  - 修法（i18n）：新增世界书 / 主题 / aria 词条中英同步（键集与占位符一致）；空草稿横幅、删除摘要 / toast、导出提示、分组 / 关系提示与工具文案去掉「左侧 / 右侧 / on the left / on the right」，改用「已存角色」列表 / 「最近删除」等中性表述；同步更新 issue-18 / issue-29 断言与文案快照。
+  - 生效方式：刷新页面（客户端）；工具文案改动需重启 dsh。
+- **新拟态界面重构（Soft UI Evolution，随 B4 一起落地）**
+  - 现象/根因：旧界面以硬边框 + 扁平底色为主，视觉层级弱；按确认过的 H5 原型重构为新拟态风格。
+  - 修法：在客户端注入 `.cc-scope` 主题样式（亮 / 暗两套 token；把旧内联样式引用的 `--dsw-alias-*` 重映射到新 token），重写 S5.1 样式表（柔和双层阴影、14–26px 圆角、靛蓝主色 `#4F52E8` / 暗色 `#5A5EF2`、凹陷输入与凸起卡片）；布局调整：动作按钮从顶部锚点栏移到主区底部固定动作栏（带保存状态 / `lastMsg` 状态区），锚点栏改为胶囊分段并加 navigation 语义，左栏搜索 / 卡片 / 最近删除样式统一，胶囊同步新拟态；工坊头部新增亮 / 暗主题切换（localStorage 持久化 `dsh-cc-studio-theme`，默认亮色）；保留七章节单页与现有交互语义。
+  - 生效方式：刷新页面。
+- **范围说明**：真实 Electron / 读屏真机冒烟仍未纳入 `npm test`（沿用 §4.1 不引入 Playwright 依赖的倾向）；本次 a11y 以源码守卫 + 渲染断言 + WCAG 对比度计算覆盖，真机键盘 / 读屏流程需人工或后续单独 workflow 验证。词表仍为 zh / en 双表 + 键集 / 占位符守卫（未做单键表重构）；标点 / 引号风格只做了本轮触及文案的统一。
+
+### 验证
+
+- 新增 `tests/issue-27.test.mjs`（17 项：宿主 `cc_lorePreview` 口径 / 预算阈值 / 泛词与死条目 / 只读 + 客户端自动试一句 / 删触发词 / 加实体词 / 停用条目自动复测与 diff / 空文本 / 主题切换）与 `tests/issue-32.test.mjs`（23 项：词表键集与占位符、去方向词、a11y 接线、亮暗 AA 对比度、旧低对比色清退、主题持久化），均登记 `npm test`。
+- 更新受影响断言：`issue-18` / `issue-29`（中性方向措辞 + 文案快照）、`issue-23`（条目卡片源码位置移到 076）、`export-entry` / `nav-highlight`（新拟态主按钮与选中态样式判据）。
+- `npm test` 全量通过；`npm run build:client` 已重建 `lib/client.js`（32 源文件），build-parity / i18n-parity / size-budget / privacy-scrub 通过；预设未改，无需重生成 L2 快照。
 ## 0.46.0
 
 **B3 批次（删除安全与回归）：修复 GitHub issues #22 / #30 / #29 —— 删除前影响摘要、删除前自动快照与恢复、删除级联补测、UI 文案回归**

@@ -8,7 +8,7 @@ DSH（DeepSeek Harness）插件：输入框上方的胶囊 → 全屏融合工�
 
 | 项目 | 值 |
 | --- | --- |
-| 包名 / 版本 | `@xia-sc/dsh-cc-studio` `0.46.0` |
+| 包名 / 版本 | `@xia-sc/dsh-cc-studio` `0.47.0` |
 | 兼容 | DSH `>=0.4.0-alpha.1 <0.5.0-0`（`engines.dsh`，含桌面版）、Node `>=22`、**零运行依赖**；逐版本实测见 [兼容与权限](#兼容与权限) |
 | 落盘 | `<DSH_HOME>/cc-library/`（角色卡）、`cc-drafts/`（会话草稿 + 创作锁 + 备份）、`cc-groups/`（关系分组）、`cc-books/`（组共享世界书）；`DSH_HOME` 默认 `~/.dsh` |
 | 文档 | 用户文档＝本文件；改代码前读 [AGENTS.md](./AGENTS.md)；历史 [CHANGELOG.md](./CHANGELOG.md) |
@@ -168,6 +168,7 @@ npm test    # 全部测试文件串行；全绿才算过
 
 完整见 [CHANGELOG.md](./CHANGELOG.md)（保留 0.12.0 起）。
 
+- `0.47.0` **B4 批次：修复 GitHub issues #27 / #32 + 新拟态界面重构**：工坊世界书页内置「试一句」触发模拟（常驻 / 按 key 命中、token 与预算、常驻开销与最坏情况、泛词 / 死条目提示；改触发词自动复测并显示命中 diff）；可访问性（对话框焦点捕获 / Esc / 焦点归还、aria-live、图标按钮 aria-label、亮暗主题 AA 对比度）与 i18n 打磨（中英词表键集 / 占位符一致、去方向性措辞）；界面按 Soft UI Evolution 新拟态重构（底部固定动作栏、胶囊锚点、亮 / 暗主题切换）。
 - `0.46.0` **B3 批次：修复 GitHub issues #22 / #30 / #29**：删除前展示影响摘要（卡名 / 库 id / 世界书 / 分组与共享书 / 关系节点与边 / 当前草稿 / 删后剩余），删除前自动写入可恢复快照（写失败中止删除），工坊左栏「最近删除」可按快照恢复（同 id 不覆盖、关系节点重挂）；补删除级联集成测试（分组 / 关系 / 共享书 / 卡间隔离 / 空库 / 锁 / 恢复）；新增 zh+en 文案快照与删除流程断言（Electron 真机 E2E 仍未纳入）。
 - `0.45.0` **B2 批次：修复 GitHub issues #24 / #23 / #20 / #31**：canon 指纹升级为 v2 语义指纹（只改装饰器 / keys / constant / 顺序不再 stale，旧 fp 兼容迁移）；手动条目不再默认写 priority、`cc_update_lorebook_entry` 支持 `removePriority:true`、工坊卡片带移除按钮；旧卡自动条目重建默认清洗维度名 / 英文别名泛词并保留手工实体词（`legacyLoreFallback:true` 恢复旧兜底，`migrateLegacyLore:true` 原地迁移），`cc_lint_lorebook` 新增 `generic-key-risk`；新增 JSON/PNG/CHARX 导出→回导 round-trip golden 测试。
 - `0.44.0` **B1 批次：修复 GitHub issues #26 / #21 / #19**：revDrift 改为结构化中性同步信息、ST Main Prompt 覆盖说明不再每次校验刷 warning；工坊标题与胶囊显示当前 build、检测到磁盘版本较新时提示重启、设置页可复制脱敏诊断信息；工具 `message` 不再复述 `workflow.next`，同一状态重复调用时 `workflow.next` 回 1 行短指引（`workflow.code` / `nextBrief` / `nextAbbreviated`），`verbose:true` 可取完整指引与 `workflow.metrics`。

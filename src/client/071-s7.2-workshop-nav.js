@@ -108,3 +108,18 @@
       }
       // 折叠区：主区底部那几块「阅读辅助」（实时 CCv3 预览 / CBS 速查 / 融合说明）。
       // 默认全部收起 —— 它们不常看，收起来只占一行标题，阅读区因此能拿到整幅宽度。
+
+      /** 0.47.0（Issue #32）：子弹窗键盘契约 —— Esc 关闭 + Tab 在弹窗内循环。挂到带 data-cc-submodal 的遮罩上。 */
+      function trapModalKey(ev, onClose){
+        if(!ev) return;
+        if(ev.key === "Escape"){ if(ev.stopPropagation) ev.stopPropagation(); if(ev.preventDefault) ev.preventDefault(); if(onClose) onClose(); return; }
+        if(ev.key !== "Tab") return;
+        var root = ev.currentTarget; if(!root || !root.querySelectorAll) return;
+        var nodes = root.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+        var list = []; for(var i=0;i<nodes.length;i++){ var n=nodes[i]; if(n.offsetParent !== null || (n.getClientRects && n.getClientRects().length)) list.push(n); }
+        if(!list.length) return;
+        var first=list[0], last=list[list.length-1];
+        var active = (typeof document !== "undefined" && document.activeElement) ? document.activeElement : ev.target;
+        if(ev.shiftKey && (active === first || active === root)){ if(ev.preventDefault) ev.preventDefault(); try{ last.focus(); }catch(e){} }
+        else if(!ev.shiftKey && active === last){ if(ev.preventDefault) ev.preventDefault(); try{ first.focus(); }catch(e){} }
+      }

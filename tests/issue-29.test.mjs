@@ -5,7 +5,7 @@
  *   · 关键文案快照：tests/fixtures/ui-copy-snapshot.json 逐字钉住 zh / en 两表里的
  *     空草稿横幅（三态 + 方向词）、删除确认（通用兜底 + 影响摘要各段）、删除/恢复 toast、按钮文案；
  *     任何一句改错都会在 diff 里点名具体 key 与期望 / 实际字符串。
- *   · 方向词 / 语义检查：横幅中文说「左侧」、英文说 on the left；确认摘要写清自动快照可恢复、
+ *   · 方向词 / 语义检查：横幅与关键提示使用中性措辞（不依赖左右方向词）；确认摘要写清自动快照可恢复、
  *     节点降级 orphan 保留、边保留、取消不改动；旧宿主兜底仍用不可撤销的通用文案。
  *   · 行为：用真实词表驱动客户端 store，验证取消零改动、确认前拿到影响摘要并渲染成完整确认文案、
  *     删除成功后 toast / 快照列表刷新、从「最近删除」恢复后库与 toast 正确；zh 与 en 各跑一遍。
@@ -56,9 +56,9 @@ check('①d 快照确实覆盖四类文案：横幅、删除确认/摘要、删�
     .every((k) => snapKeys.includes(k)), '');
 
 // —— ② 方向词 / 语义断言（不只快照，改坏含义也要挡） ——
-check('②a 空草稿横幅：中文说「左侧」不说「右侧」，英文说 on the left 不说 on the right',
-  /左侧/.test(zh['workshop.draft.fresh']) && !/右侧/.test(zh['workshop.draft.fresh'])
-    && /on the left/i.test(en['workshop.draft.fresh']) && !/on the right/i.test(en['workshop.draft.fresh']), '');
+check('②a 0.47.0 去方向词：横幅中文/英文都不再依赖「左侧 / on the left」等布局方向措辞',
+  !/左侧|右侧/.test(zh['workshop.draft.fresh']) && /已存角色/.test(zh['workshop.draft.fresh'])
+    && !/on the left|on the right/i.test(en['workshop.draft.fresh']) && /Saved Characters/i.test(en['workshop.draft.fresh']), '');
 check('②b 横幅覆盖三种来源：新建 / 删除当前卡 / host 重启，并指引去「已存角色」载入',
   /新建/.test(zh['workshop.draft.fresh']) && /删除当前卡/.test(zh['workshop.draft.fresh'])
     && /host 重启/.test(zh['workshop.draft.fresh']) && /已存角色/.test(zh['workshop.draft.fresh'])
@@ -199,7 +199,7 @@ async function boot({ locale = 'zh', preview = PREVIEW, confirmResult = true, se
   const wantParts = ['确定删除已存角色「甲卡」（库 id：lib-1）？', '· 世界书：2 条', '· 分组 / 共享书：灯塔组（共享书 3 条，保留）',
     '· 人物关系：涉及 1 个节点、2 条边（节点降级为 orphan 并保留、边保留）',
     '· 当前草稿：正是这张卡 —— 删除后当前草稿会清空为空白草稿并释放草稿锁',
-    '删除前会自动保存一份可恢复快照，可在左侧「最近删除」里恢复；点取消不会改动任何内容。',
+    '删除前会自动保存一份可恢复快照，可在「最近删除」里恢复；点取消不会改动任何内容。',
     '删除后角色库剩余：1 张'];
   const missingParts = wantParts.filter((p) => !msg.includes(p));
   const previewIdx = calls.findIndex((c) => c.endpoint === 'cc_deletePreview');
@@ -234,7 +234,7 @@ async function boot({ locale = 'zh', preview = PREVIEW, confirmResult = true, se
     '· Groups / shared book: 灯塔组 (shared book: 3 entries, kept)',
     '· Relationships: 1 node(s), 2 edge(s) involved (nodes are demoted to orphans and kept; edges are kept)',
     '· Current draft: this card — the draft will be cleared to a blank draft and its lock released',
-    'A restorable snapshot is saved before deletion; restore it from "Recently deleted" on the left. Cancel changes nothing.',
+    'A restorable snapshot is saved before deletion; restore it from "Recently deleted". Cancel changes nothing.',
     'Saved characters remaining after deletion: 1'];
   const missingParts = wantParts.filter((p) => !msg.includes(p));
   const s = store.getSnapshot();

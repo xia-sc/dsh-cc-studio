@@ -22,7 +22,7 @@
         var write = opts.onChange || function(v){ store.updateDraft(function(d){ d[key]=v; }); };
         var tools=[];
         if(opts.tools) tools=tools.concat(opts.tools);
-        if(opts.bigBox!==false) tools.push(h("button",{key:"bigbox", type:"button", style: ro? Object.assign({}, S.iconBtn, {opacity:0.4, cursor:"default"}) : S.iconBtn, title:t("action.expand"), disabled: ro, onMouseDown:stopFocusSteal,
+        if(opts.bigBox!==false) tools.push(h("button",{key:"bigbox", type:"button", style: ro? Object.assign({}, S.iconBtn, {opacity:0.4, cursor:"default"}) : S.iconBtn, title:t("action.expand"), "aria-label":t("action.expand"), disabled: ro, onMouseDown:stopFocusSteal,
           onClick:function(){
             if(ro) return;                    // 只读：大框也不开（大框里同样改不了，开了只会让人以为能写）
             var snapshot=s.draft.data[key];   // 「取消」回滚用
@@ -59,14 +59,14 @@
                   h("div",{style:S.fieldLabel},
                     h("span",{style:{fontSize:11, fontWeight:600, color:"var(--dsw-alias-label-secondary)"}}, label),
                     h("div",{style:S.fieldTools},
-                      h("button",{type:"button", style: readOnly? Object.assign({}, S.iconBtn, {opacity:0.4, cursor:"default"}) : S.iconBtn, title:t("action.expand"), disabled:readOnly, onMouseDown:stopFocusSteal,
+                      h("button",{type:"button", style: readOnly? Object.assign({}, S.iconBtn, {opacity:0.4, cursor:"default"}) : S.iconBtn, title:t("action.expand"), "aria-label":t("action.expand"), disabled:readOnly, onMouseDown:stopFocusSteal,
                         onClick:function(){
                           if(readOnly) return;
                           store.setEditingText(label, String(text==null? "": text),
                             function(v){ store.updateDraft(function(d){ d[key]=setGreetingAt(d[key], i, v); }); },
                             function(){ store.updateDraft(function(d){ d[key]=setGreetingAt(d[key], i, text); }); });
                         }}, "⛶"),
-                      h("button",{type:"button", style:Object.assign({}, S.iconBtn, {color:"#e8a6a6"}), disabled:readOnly, onMouseDown:stopFocusSteal,
+                      h("button",{type:"button", style:Object.assign({}, S.iconBtn, {color:"var(--cc-danger-ink)"}), disabled:readOnly, onMouseDown:stopFocusSteal,
                         onClick:function(){ if(readOnly) return; store.updateDraft(function(d){ d[key]=removeGreetingAt(d[key], i); }); }}, t("common.delete")))
                   ),
                   h("textarea",{"data-cc-ref":key+"["+i+"]", style:S.readText, value:String(text==null? "": text), readOnly:readOnly, placeholder:t("workshop.field.empty"),
@@ -97,7 +97,7 @@
         ];
       }
       function stateDot(state){
-        return { color: state==="ok" ? "#a6e8c8" : (state==="partial" ? "#ffc46b" : "var(--dsw-alias-label-secondary)"),
+        return { color: state==="ok" ? "var(--cc-ok-ink)" : (state==="partial" ? "var(--cc-warn-ink)" : "var(--dsw-alias-label-secondary)"),
           text: state==="ok" ? "✓" : (state==="partial" ? "◐" : "○") };
       }
       /**

@@ -32,6 +32,7 @@
         updateDraft(function(d){
           d.character_book.entries.push({ enabled:true, insertion_order:d.character_book.entries.length, use_regex:false, constant:false, name:t("store.newEntryName"), keys:[t("store.newEntryKey")], content:t("store.newEntryContent"), id: Date.now() });
         });
+        if(state.loreResult) runLorePreview(state.loreText || t("workshop.lore.sample1"));
       }
       function setLibraryQuery(v){ set({libraryQuery: String(v).slice(0,40)}); }
       // ———————————————— 0.8.0 人物关系图谱 / 群聊分组 ————————————————
@@ -91,7 +92,7 @@
         set({bookBusy:"load"});
         try{
           var res = await rpc("cc_getBook", {groupId: gid});
-          if(res && res.ok && res.value) set({book: res.value});
+          if(res && res.ok && res.value){ set({book: res.value}); if(state.loreResult) runLorePreview(state.loreText || t("workshop.lore.sample1")); }
           else set({book:null, lastMsg:String((res && res.error && res.error.message) || "")});
         }catch(e){ set({lastMsg:String(e && e.message || e)}); }
         set({bookBusy:null});
@@ -181,3 +182,92 @@
         set({bookBusy:null});
       }
       /** 文本类导出物（JSON / 世界书）：宿主返回 {filename,mime,content}，客户端只负责下载。 */
+      // ———————————————— 0.47.0（Issue #27）世界书「试一句」+ 自动复测 ————————————————
+      // 纯计算交给宿主 cc_lorePreview（复用 lib/group-layer.js 的 token / 触发 / lint 口径）；
+      // 这里只负责收集草稿条目 + 当前组共享书、防止过期响应覆盖新结果、以及计算与上次的命中 diff。
+      var _loreSeq = 0;
+      function loreHitKey(h){ return String(h && (h.id != null ? h.id : h.name)) + "|" + String((h && h.source) || "card"); }
+      function lorePayload(){
+        var d = (state.draft && state.draft.data) || {};
+        var book = d.character_book || {};
+        function slim(e){ return { id:e && e.id, name:e && e.name, keys:Array.isArray(e && e.keys)?e.keys:[], content:e && e.content, constant:!!(e && e.constant), enabled:!(e && e.enabled === false), use_regex:!!(e && e.use_regex) }; }
+        return { cardEntries:(Array.isArray(book.entries)?book.entries:[]).map(slim),
+          sharedEntries:((state.book && state.book.book && state.book.book.data && Array.isArray(state.book.book.data.entries)) ? state.book.book.data.entries : (state.book && state.book.data && Array.isArray(state.book.data.entries) ? state.book.data.entries : [])).map(slim),
+          tokenBudget: Number(book.token_budget)||0 };
+      }
+      function setLoreText(v){ set({loreText:String(v==null?"":v).slice(0,200)}); }
+      function runLorePreview(text){
+        var next = (text === undefined || text === null) ? String(state.loreText||"") : String(text);
+        next = next.trim().slice(0,200);
+        if(next !== state.loreText) set({loreText:next});
+        var seq = ++_loreSeq;
+        if(!next){ set({loreBusy:false, loreError:t("workshop.lore.needText"), loreDiff:null}); return Promise.resolve(false); }
+        var payload = lorePayload(); payload.text = next;
+        set({loreBusy:true, loreError:null});
+        return rpc("cc_lorePreview", payload).then(function(res){
+          if(seq !== _loreSeq) return false;
+          if(!res || !res.ok || !res.value){
+            var code = (res && res.error && res.error.details && res.error.details.code) || "";
+            var msg = (res && res.error && res.error.message) ? String(res.error.message) : "";
+            if(code === "unknown-endpoint") msg = t("workshop.lore.needRestart");
+            else if(!msg) msg = t("workshop.lore.errPreview");
+            set({loreBusy:false, loreError:msg});
+            return false;
+          }
+          var nextRes = res.value;
+          var prev = state.loreResult;
+          var diff = null;
+          if(prev){
+            var prevMap = {}, nextMap = {};
+            (prev.hits||[]).forEach(function(h){ prevMap[loreHitKey(h)] = h; });
+            (nextRes.hits||[]).forEach(function(h){ nextMap[loreHitKey(h)] = h; });
+            var added = [], removed = [];
+            (nextRes.hits||[]).forEach(function(h){ if(!prevMap[loreHitKey(h)]) added.push({ name:h.name, source:h.source, constant:!!h.constant }); });
+            (prev.hits||[]).forEach(function(h){ if(!nextMap[loreHitKey(h)]) removed.push({ name:h.name, source:h.source, constant:!!h.constant }); });
+            diff = { prevCount: prev.hitCount, prevTokens: prev.tokens, added: added, removed: removed };
+          }
+          set({loreBusy:false, loreResult:nextRes, loreDiff:diff, loreError:null});
+          return true;
+        }).catch(function(e){
+          if(seq !== _loreSeq) return false;
+          set({loreBusy:false, loreError:String((e && e.message) || e) || t("workshop.lore.errPreview")});
+          return false;
+        });
+      }
+      /** 修改草稿里的世界书条目后自动重跑上一次的试一句；返回是否真的改动。 */
+      function editLoreEntry(entryId, mut){
+        if(isReadOnly()) return false;
+        var before = JSON.stringify((state.draft.data.character_book||{}).entries||[]);
+        updateDraft(function(d){
+          var list = d.character_book && Array.isArray(d.character_book.entries) ? d.character_book.entries : [];
+          var f = list.filter(function(x){ return String(x && x.id) === String(entryId); })[0];
+          if(f) mut(f);
+        });
+        var after = JSON.stringify((state.draft.data.character_book||{}).entries||[]);
+        if(after === before) return false;
+        if(state.loreResult) runLorePreview(state.loreText || t("workshop.lore.sample1"));
+        return true;
+      }
+      function setEntryEnabled(entryId, enabled){ return editLoreEntry(entryId, function(f){ f.enabled = !!enabled; }); }
+      function addLoreKey(entryId, key){
+        var k = String(key == null ? "" : key).trim().slice(0,100);
+        if(!k) return false;
+        return editLoreEntry(entryId, function(f){
+          var keys = Array.isArray(f.keys) ? f.keys : [];
+          if(keys.some(function(x){ return String(x).toLowerCase() === k.toLowerCase(); })) return;
+          keys.push(k); f.keys = keys;
+        });
+      }
+      function removeLoreKey(entryId, key){
+        return editLoreEntry(entryId, function(f){
+          var keys = Array.isArray(f.keys) ? f.keys : [];
+          var nextK = keys.filter(function(x){ return String(x) !== String(key); });
+          if(nextK.length === keys.length) return;
+          f.keys = nextK;
+        });
+      }
+      function removeLoreEntry(entryId){
+        if(isReadOnly()) return;
+        updateDraft(function(d){ d.character_book.entries = (d.character_book.entries||[]).filter(function(x){ return String(x && x.id) !== String(entryId); }); });
+        if(state.loreResult) runLorePreview(state.loreText || t("workshop.lore.sample1"));
+      }

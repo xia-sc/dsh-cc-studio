@@ -97,7 +97,7 @@
           h("div",{style:{fontSize:11, color:"var(--dsw-alias-label-secondary)", marginTop:8, lineHeight:1.6}},
             "🔖 "+t("settings.log.buildInfo")+": "+(buildInfo && buildInfo.build ? "v"+buildInfo.build : "—")
               +(buildInfo && buildInfo.diskVersion ? " · "+t("diag.diskVersion")+" v"+buildInfo.diskVersion : "")),
-          (buildInfo && buildInfo.needsReload) ? h("div",{style:{fontSize:11, color:"#e8a643", marginTop:4, lineHeight:1.6}}, t("build.stale").replace("{disk}", String(buildInfo.diskVersion || "?")).replace("{build}", String(buildInfo.build || "?"))) : null,
+          (buildInfo && buildInfo.needsReload) ? h("div",{style:{fontSize:11, color:"var(--cc-warn-ink)", marginTop:4, lineHeight:1.6}}, t("build.stale").replace("{disk}", String(buildInfo.diskVersion || "?")).replace("{build}", String(buildInfo.build || "?"))) : null,
           h("div",{style:{marginTop:10, display:"flex", gap:8, alignItems:"center", flexWrap:"wrap"}},
             store && store.copyDiagnostics ? h("button",{style:Object.assign({}, S.btnGhost, {padding:"6px 10px", fontSize:12, border:"1px solid var(--dsw-alias-border-l1)"}), onClick:function(){ store.copyDiagnostics(); }}, t("settings.log.copyDiag")) : null,
             store && store.exportLogs ? h("button",{style:Object.assign({}, S.btn, {padding:"6px 10px", fontSize:12}), disabled: !!(snap && snap.busy==="exportLogs"), onClick:function(){ store.exportLogs(); }}, t("settings.log.export")) : null,
