@@ -26,7 +26,7 @@
           h("span",{style:{overflow:"hidden", textOverflow:"ellipsis"}}, text),
           h("span",{style:{color:"var(--dsw-alias-label-secondary)", fontSize:11}}, "— "+(s.panelOpen? t("capsule.expanded"): t("capsule.collapseHint")))
         ),
-        h("span",{style:{fontSize:11, color:"var(--dsw-alias-label-secondary)", marginLeft:8}}, loreText+" · "+draft.data.name)
+        h("span",{style:{fontSize:11, color:"var(--dsw-alias-label-secondary)", marginLeft:8}}, loreText+" · "+draft.data.name+((s.buildInfo && s.buildInfo.build)? " · v"+s.buildInfo.build : ""))
       );
     }
 

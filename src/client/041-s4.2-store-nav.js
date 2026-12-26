@@ -68,7 +68,7 @@
           return false;
         }).catch(function(e){ set({lastMsg:String(e && e.message || e)}); return false; });
       }
-      function setPanel(o){ set({panelOpen: !!o}); }
+      function setPanel(o){ set({panelOpen: !!o}); if(o && typeof refreshBuildInfo==="function"){ try{ refreshBuildInfo(); }catch(e){} } }
       function setSideExpanded(v){ set({sideExpanded: !!v}); }
       // 原 trigger()/triggered 已删除：trigger() 无任何调用点；而 triggered 的唯一写入者是 setIsCcMode，
       // 写值恒等于 isCcMode，因此渲染条件里的 !s.triggered 是冗余项（删除前后行为完全一致）。
