@@ -8,7 +8,7 @@ DSH（DeepSeek Harness）插件：输入框上方的胶囊 → 全屏融合工�
 
 | 项目 | 值 |
 | --- | --- |
-| 包名 / 版本 | `@xia-sc/dsh-cc-studio` `0.43.0` |
+| 包名 / 版本 | `@xia-sc/dsh-cc-studio` `0.43.1` |
 | 兼容 | DSH `>=0.4.0-alpha.1 <0.5.0-0`（`engines.dsh`，含桌面版）、Node `>=22`、**零运行依赖**；逐版本实测见 [兼容与权限](#兼容与权限) |
 | 落盘 | `<DSH_HOME>/cc-library/`（角色卡）、`cc-drafts/`（会话草稿 + 创作锁 + 备份）、`cc-groups/`（关系分组）、`cc-books/`（组共享世界书）；`DSH_HOME` 默认 `~/.dsh` |
 | 文档 | 用户文档＝本文件；改代码前读 [AGENTS.md](./AGENTS.md)；历史 [CHANGELOG.md](./CHANGELOG.md) |
@@ -164,6 +164,7 @@ npm test    # 全部测试文件串行；全绿才算过
 
 完整见 [CHANGELOG.md](./CHANGELOG.md)（保留 0.12.0 起）。
 
+- `0.43.1` **修复 GitHub issue #28**：`cc_get_card({ digest: true })` 默认返回每条条目的全部 `keys`（不再固定截断到 6 个），新增可选 `keysLimit` 控制上限；`keysTotal` / `keysTruncated` 仍如实标出总数与是否截断，正文继续只给 `chars`。
 - `0.43.0` **修复 GitHub issue #25**：世界书「结构完成」与「共创」拆分 —— 自动条目 + 用户确认的 `loreKeys` 在合计 ≥5 条时即可直接校验，不再被标 `partial` 或催补手动共创条目；`workflow` 新增 `structuralReady` / `coCreationPending` / `loreGaps` / `coCreationHint`，缺 constant / `@@decorator` / 泛词 keys / 超预算只作准确提示（不阻塞）；persona、工具描述、`cc_patch_greetings` 的 warning 与客户端进度徽章同步。
 - `0.42.6` **修复 GitHub issue #18**：空草稿顶部黄色横幅改为中性表述（新建 / 删除当前卡后 / 也可能是 host 重启后的新会话），不再把主动删卡暗示成 host 重启；「已存角色」指引方向由错误的「右侧」改为实际布局的「左侧」，中英文同步。
 - `0.42.5` **修复 GitHub issue #16 / #17**：`cc_patch_world` 自动条目、时间锚定「时间锚定」与设定铁律「设定铁律」默认**不再写 `priority`**（SillyTavern 不读它，按 token_budget 裁剪只看 order；只有 `loreFlags[dim].priority` 显式传入才写，AgnAI 兼容字段留给手动条目；旧自动条目 / 旧铁律在重建 / 刷新时顺手清掉）。`cc_patch_world` 重建旧卡时自动清洗旧版**本维**自动追加的中文维度名 / 英文别名（显式传 `loreKeys` 时清掉所有维度默认词，手工实体词保留；不传 `loreKeys` 时仍按旧兜底补本维默认词）。
