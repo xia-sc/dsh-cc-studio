@@ -192,7 +192,18 @@
               h("button",{style:Object.assign({}, S.btnGhost, {border:"1px solid var(--dsw-alias-border-l1)", background:"transparent", color:"var(--dsw-alias-label-secondary)", borderRadius:8, padding:"4px 6px", fontSize:11, cursor:"pointer"}), onClick:function(){ store.toggleLibraryCollapsed(); }, title:t("workshop.library.collapse")}, "«"))),
           h("div",{style:{padding:"8px", borderBottom:"1px solid var(--dsw-alias-border-l1)"}},
             h("input",{placeholder:t("workshop.library.searchPlaceholder"), style:{width:"100%", boxSizing:"border-box", maxWidth:"100%", background:"var(--dsw-alias-bg-base)", border:"1px solid var(--dsw-alias-border-l1)", borderRadius:8, color:"var(--dsw-alias-label-primary)", padding:"6px 8px", fontSize:12}, value:s.libraryQuery, onChange:function(e){ store.setLibraryQuery(e.target.value); }})),
-          h("div",{style:S.libraryList}, renderFlatList()));
+          h("div",{style:S.libraryList}, renderFlatList()),
+          (function(){
+            var ds = s.deletedSnapshots || [];
+            if(!ds.length) return null;
+            return h("div",{"data-cc-deleted-list":"1", style:{padding:"8px", borderTop:"1px solid var(--dsw-alias-border-l1)", flexShrink:0}},
+              h("div",{style:{fontSize:11, fontWeight:600, color:"var(--dsw-alias-label-secondary)", marginBottom:4}}, t("workshop.library.deletedTitle")+" ("+ds.length+")"),
+              ds.slice(0,5).map(function(sn){
+                return h("div",{key:String(sn.snapshotId||""), style:{display:"flex", alignItems:"center", justifyContent:"space-between", gap:6, padding:"2px 0"}},
+                  h("span",{style:{fontSize:11, color:"var(--dsw-alias-label-secondary)", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap"}, title:String(sn.name||"")}, String(sn.name||"?")+" · "+String(sn.entries||0)),
+                  h("button",{type:"button", style:Object.assign({}, S.btnGhost, {padding:"2px 6px", fontSize:11, border:"1px solid var(--dsw-alias-border-l1)"}), disabled:!!s.libraryBusy, "data-cc-restore":String(sn.snapshotId||""), onClick:function(){ store.restoreDeleted(sn.snapshotId); }}, t("workshop.library.restoreDeleted")));
+              }));
+          })());
       }
       /**
        * 0.39.0：分组管理弹层。入口在左栏头部「分组」。

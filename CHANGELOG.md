@@ -4,6 +4,30 @@
 
 格式：最新版本按「新增 / 修复」写；更早的小节按现象 → 根因 → 修法 → 生效方式。
 
+## 0.46.0
+
+**B3 批次（删除安全与回归）：修复 GitHub issues #22 / #30 / #29 —— 删除前影响摘要、删除前自动快照与恢复、删除级联补测、UI 文案回归**
+
+### 修复 / 新增
+
+- **Issue #22：删除前展示影响范围，并自动快照 / 可从「最近删除」恢复**
+  - 现象/根因：确认框只有「确定删除该角色？此操作不可撤销。」，确认前看不到连带影响；删卡不可恢复；级联规则只散落在工具说明里。
+  - 修法（影响摘要）：新增宿主端点 `cc_deletePreview`（纯只读）返回卡名 / 库 id / 世界书条数 / 所属分组与共享书条数 / 关系节点与边数量 / 是否当前草稿来源 / 删除后剩余。客户端 `deleteFromLibrary` 在确认前调用它，用 `confirmDestructiveText` 展示多行摘要；预检失败或旧宿主退回原通用确认文案，不阻塞删除。
+  - 修法（自动快照）：宿主 `cc_deleteFromLibrary` 与工具 `cc_delete_from_library` 删除前先写快照到 `<主根>/cc-library/deleted/<snapshotId>.json`（原库卡 entry + 受影响的卡节点清单，`.tmp` + rename 原子写）；快照写失败回 `snapshot-failed` 并中止删除，不无备份强删；级联失败时清理刚写的快照。快照保留原 entry 与分组归属（`meta.groupId`），不参与库列表。
+  - 修法（恢复）：新增宿主端点 `cc_listDeletedLibrary` / `cc_restoreDeletedLibrary`；客户端左栏「已存角色」下方新增「最近删除」区块（最多 5 条，带「恢复」按钮）。恢复按快照写回同 id 的库卡、失效指纹、按快照 `affected` 把原分组里 `cardId==null` 的节点重挂回该卡（清 `orphanOf`），并移除快照；库里已有同 id 时以 `already-exists` 拒绝、不覆盖。
+  - 级联规则（行为不变，文档明确）：删除只删库卡本身，并让该卡在关系图谱中的节点降级为 orphan（`cardId=null`，保留节点与全部边）；分组、组级共享世界书与其它卡都不删；删的是当前草稿来源卡时清空当前草稿并释放锁，否则草稿不动。回收站保留期 / 撤销入口不在本次范围（仍待另行拍板）。
+  - 生效方式：重启 dsh（宿主端点）+ 刷新页面（客户端）。
+- **Issue #30：删除级联场景补测**
+  - 新增 `tests/issue-30.test.mjs`：删除已入组且有关系节点 / 边的卡后，分组里该卡节点降级 orphan（`cardId=null`、`orphanOf` 记卡名）、其它卡与 NPC 节点和全部边保留、共享世界书保留、`cc_get_relations` / `cc_list_groups` / `cc_group_check` / `cc_get_shared_book` 自洽；删无关卡不影响其它卡草稿 / 锁 / 来源 / rev / workflow；删除当前来源卡（LLM 锁 active）清空草稿并释放锁；删除最后一张卡后的空库与再次保存；三份快照都在「最近删除」且可从快照恢复甲卡（关系节点重挂、边仍 3 条、`orphan` 清除）。
+- **Issue #29：删除流程与空草稿横幅的 UI 文案回归（zh + en）**
+  - 新增 `tests/fixtures/ui-copy-snapshot.json`（26 个关键键的中英文案快照）与 `tests/issue-29.test.mjs`：逐字钉住空草稿横幅（新建 / 删除当前卡 / host 重启三态，中文「左侧」、英文 on the left，不含反方向词）、通用删除确认与影响摘要各段、删除 / 恢复 toast、保存 / 校验 / 清空 / 删除按钮文案；另用真实词表驱动客户端 store，验证取消零改动、确认前摘要渲染（zh 与 en 各一遍）、预检失败退回通用文案、删除后 toast / 快照列表、从「最近删除」恢复，以及未入组 / 非当前草稿卡的摘要。
+  - 范围说明：本次只交付文案快照 / 断言与假 React 客户端流程；真实 Electron 真机 E2E 仍未纳入（§4.1 倾向不引入 Playwright 依赖，需另行拍板）。
+
+### 验证
+
+- 新增 `tests/issue-22.test.mjs`（20 项）、`tests/issue-30.test.mjs`（17 项）、`tests/issue-29.test.mjs`（20 项），均登记 `npm test`。
+- 既有删卡 / 客户端测试全部保持通过：`delete-current-card`、`delete-host-draft`、`delete-tool-draft`、`delete-cascade`、`library-dialogs`、`client-state`、`empty-state`、`empty-draft-write`、`i18n-parity`、`build-parity`、`sections`。
+- `npm test` 全量通过；`npm run build:client` 已重建 `lib/client.js`（32 源文件），build-parity / i18n-parity / size-budget 通过；为给新增模块腾 gzip 预算，压缩了若干旧文件的重复注释（行为不变）。预设未改，无需重生成 L2 快照。
 ## 0.45.0
 
 **B2 批次（世界书数据质量 + 导出验收）：修复 GitHub issues #24 / #23 / #20 / #31 —— canon 语义指纹、priority 可移除、旧卡泛词迁移与 lint、导出回导 golden 测试**

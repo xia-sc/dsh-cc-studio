@@ -57,6 +57,14 @@ return !!window.confirm(t(messageKey));
 }catch(e){ return false; }
 }
 
+    /** 0.46.0（Issue #22）：和 confirmDestructive 同一套「拿不到确认框一律当没确认」规则，但允许传动态文案（删除影响摘要）。 */
+    function confirmDestructiveText(message, t){
+      try{
+        if(typeof window === "undefined" || typeof window.confirm !== "function") return false;
+        return !!window.confirm(String(message));
+      }catch(e){ return false; }
+    }
+
     // 键盘焦点判定：只有 :focus-visible（键盘 Tab 进来）才画焦点环；鼠标点出来的焦点不画。
     // 老浏览器没有 :focus-visible 时按「有焦点」处理 —— 宁可多画一环，不可让键盘用户失去位置感。
     function isFocusVisible(e){
