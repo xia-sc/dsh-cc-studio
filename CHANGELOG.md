@@ -4,6 +4,28 @@
 
 格式：最新版本按「新增 / 修复」写；更早的小节按现象 → 根因 → 修法 → 生效方式。
 
+## 0.43.1
+
+**修复 GitHub issue #28：`cc_get_card` 的 digest 默认返回全部 keys，新增可选 `keysLimit`**
+
+### 修复
+
+- **Issue #28：7+ 个 keys 的条目在 digest 里只显示前 6 个（`keysTruncated:true`），排查泛词误触发时得回退完整 `character_book`**
+  - 现象：`cc_get_card({ digest: true })` 对每条条目的 `keys` 固定 `slice(0, 6)`；一个 9 keys 的条目摘要只显示前 6 个，后面的泛词仍会命中但摘要看不到，只能改用 `fields:["character_book"]` 拉回全部正文。
+  - 根因：0.19.0 为防止摘要超长把 keys 硬截到 6 个，没有留调用方控制入口；而 keys 通常很短，正是排查触发问题时最需要完整看到的信息。
+  - 修法：digest 默认返回每条条目的**全部 keys**（保持原顺序）；新增可选 `keysLimit` 参数（仅 `digest:true` 时生效，正整数）供调用方限制每条上限；`keysTotal` 始终为实际总数，`keysTruncated` 仅在本次确实截断时为 true。字段正文仍按原逻辑只截前 120 字、条目只给 `chars` 长度，摘要仍不返回完整 draft。
+  - 影响：摘要里即可核对全部触发词，不再必须回退到完整 `character_book`；条目正文仍不会进入摘要。未传 `keysLimit` 时 digest 响应体积只会因 keys 本身略增（keys 一般很短）。
+
+### 验证
+
+- 新增 `tests/issue-28.test.mjs`（已登记 `npm test`，12 项）：9 keys 条目默认全量返回且顺序不变、`keysTotal=9 / keysTruncated=false`、正文不进 `fieldBrief` 且体积仍小；`keysLimit` 为 1 / 3 / 9 / 20 时截断与边界正确；空 keys 条目；非 digest 模式不受 `keysLimit` 影响；schema / 描述 / 源码守卫。
+- 更新 `tests/canon.test.mjs` ⑰a：原「keys 截断到 6 个」断言改为「默认返回全部 8 个 keys、不截断」。
+- `npm test` 全量通过。
+
+### 生效方式
+
+只改运行时工具半（`lib/tools/character.js`、`lib/agent.js` 的 `BUILD`）、版本与文档（`package.json`、`README.md` / `README_EN.md`、`CHANGELOG.md`、`ROADMAP.md`、`AGENT-NOTES.md`）；没有改宿主、客户端或预设。升级插件后**重启 dsh** 生效。
+
 ## 0.43.0
 
 **修复 GitHub issue #25：世界书「结构完成」与「共创」拆分 —— 自动条目结构达标即可直接校验**

@@ -348,15 +348,16 @@ const call = (n, a) => tools.get(n).execute(a || {}, exec);
     /typeof meta\.rev === "number"[\s\S]{0,80}beforeRev !== meta\.rev/.test(src), '');
 }
 
-// ── ⑰ 反馈 9：fieldBrief 的 keys 截断要标出总数 ───────────────────
+// ── ⑰ 反馈 9 → Issue #28（0.43.1）：fieldBrief 默认返回全部 keys，截断（keysLimit）仍标出总数 ──
 {
   await call('cc_add_lorebook_entries', { entries: [
     { name: '多触发词条目', keys: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'], content: '@@depth 4\n多触发词条目的正文。' },
   ] });
   const r = await call('cc_get_card', { digest: true });
   const e = (r.fieldBrief.book.entries || []).find(x => x.name === '多触发词条目');
-  check('⑰a keys 截断带 keysTotal / keysTruncated（模型不会以为只有 6 个）',
-    !!e && e.keysTotal === 8 && e.keysTruncated === true && e.keys.length === 6,
+  check('⑰a Issue #28：digest 默认返回全部 keys（不再固定截断到 6 个），keysTotal / keysTruncated 仍如实标出',
+    !!e && e.keysTotal === 8 && e.keysTruncated === false && e.keys.length === 8
+      && e.keys.join(',') === 'a,b,c,d,e,f,g,h',
     JSON.stringify(e && { keys: e.keys.length, total: e.keysTotal, trunc: e.keysTruncated }));
 }
 
