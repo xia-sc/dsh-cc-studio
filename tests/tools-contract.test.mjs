@@ -348,12 +348,15 @@ onDisk.draft.data.name = '被外部换掉的卡';
 writeFileSync(dfPath, JSON.stringify(onDisk, null, 2), 'utf8');
 
 r = await call('cc_get_card');
-check('⑨d 发现草稿被外部换过：以盘为准重载 + 明确提示（P0-6 的核心，第二轮就是在这里误伤了江晚）',
-  r.cardName === '被外部换掉的卡' && (r.warnings || []).some(w => /已被外部修改/.test(w)),
-  JSON.stringify({ cardName: r.cardName, warnings: r.warnings }));
+check('⑨d 发现草稿被外部换过：以盘为准重载，并给结构化 revDrift 中性同步信息（Issue #26：不再写进 warnings）',
+  r.cardName === '被外部换掉的卡' && !!r.revDrift && r.revDrift.synced === true
+    && r.revDrift.to === r.revDrift.from + 1 && /已同步/.test(String(r.revDrift.message || ''))
+    && !(r.warnings || []).some(w => /已被外部修改|⚠️/.test(w)),
+  JSON.stringify({ cardName: r.cardName, revDrift: r.revDrift, warnings: r.warnings }));
 const again = await call('cc_get_card');
-check('⑨e 该提示只出现一次（读后即清，不每次调用都刷）',
-  !(again.warnings || []).some(w => /已被外部修改/.test(w)), JSON.stringify(again.warnings));
+check('⑨e 该同步信息只出现一次（读后即清，不每次调用都刷；again 无 revDrift）',
+  !again.revDrift && !(again.warnings || []).some(w => /已被外部修改/.test(w)),
+  JSON.stringify({ revDrift: again.revDrift, warnings: again.warnings }));
 
 const revNow = (await call('cc_get_card')).draftStatus.rev;
 r = await call('cc_patch_character', { nickname: 'CAS', expectedRev: revNow - 1 });
@@ -442,8 +445,10 @@ const bumpDisk = (mutate) => {
 };
 bumpDisk(d => { d.data.nickname = '工坊改的'; });
 r = await call('cc_patch_character', { nickname: '漂移后写入' });   // 故意不传 expectedRev
-check('⑩f S1：不传 expectedRev 也会报出 rev 漂移（revDrift + 提示），弱模型也有兜底',
-  r.revDrift && r.revDrift.to === r.revDrift.from + 1 && (r.warnings || []).some(w => /已被外部修改/.test(w)),
+check('⑩f S1：不传 expectedRev 也会给出 rev 漂移（结构化 revDrift + 中性同步说明，弱模型也有兜底；Issue #26 不再当 warning）',
+  !!r.revDrift && r.revDrift.synced === true && r.revDrift.to === r.revDrift.from + 1
+    && /已同步/.test(String(r.revDrift.message || ''))
+    && !(r.warnings || []).some(w => /已被外部修改|⚠️/.test(w)),
   JSON.stringify({ revDrift: r.revDrift, warnings: (r.warnings || []).map(w => String(w).slice(0, 34)) }));
 
 // N4：空改动不消耗版本号

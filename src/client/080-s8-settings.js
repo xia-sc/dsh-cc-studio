@@ -22,9 +22,10 @@
       // 0.28.0：诊断日志（等级 / 目录 / 导出）。日志落盘在宿主，客户端只负责上报与触发导出。
       var logLevel = snap && snap.logLevel ? String(snap.logLevel) : "info";
       var logInfo = snap ? snap.logInfo : null;
-      // 进设置页时顺手拉一次日志目录/大小（失败静默：拿不到就显示「—」）。
+      var buildInfo = snap ? snap.buildInfo : null;
+      // 进设置页时顺手拉一次日志目录/大小与 build 信息（失败静默：拿不到就显示「—」）。
       React.useEffect(function(){
-        try{ if(store && store.refreshLogInfo) store.refreshLogInfo(); }catch(e){}
+        try{ if(store && store.refreshLogInfo) store.refreshLogInfo(); if(store && store.refreshBuildInfo) store.refreshBuildInfo(true); }catch(e){}
       }, []);
       function ToggleRow(label, desc, value, setter){
         return h("div",{style:{display:"flex", alignItems:"center", justifyContent:"space-between", padding:"8px 0", borderTop:"1px solid var(--dsw-alias-border-l1)", gap:12}},
@@ -93,9 +94,15 @@
             h("span",null, tr("settings.log.size", { n: logInfo && typeof logInfo.bytes==="number" ? logInfo.bytes : 0 })),
             store && store.refreshLogInfo ? h("button",{style:Object.assign({}, S.btnGhost, {padding:"2px 8px", fontSize:11, border:"1px solid var(--dsw-alias-border-l1)"}), onClick:function(){ store.refreshLogInfo(); }}, t("settings.log.refresh")) : null
           ),
+          h("div",{style:{fontSize:11, color:"var(--dsw-alias-label-secondary)", marginTop:8, lineHeight:1.6}},
+            "🔖 "+t("settings.log.buildInfo")+": "+(buildInfo && buildInfo.build ? "v"+buildInfo.build : "—")
+              +(buildInfo && buildInfo.diskVersion ? " · "+t("diag.diskVersion")+" v"+buildInfo.diskVersion : "")),
+          (buildInfo && buildInfo.needsReload) ? h("div",{style:{fontSize:11, color:"#e8a643", marginTop:4, lineHeight:1.6}}, t("build.stale").replace("{disk}", String(buildInfo.diskVersion || "?")).replace("{build}", String(buildInfo.build || "?"))) : null,
           h("div",{style:{marginTop:10, display:"flex", gap:8, alignItems:"center", flexWrap:"wrap"}},
+            store && store.copyDiagnostics ? h("button",{style:Object.assign({}, S.btnGhost, {padding:"6px 10px", fontSize:12, border:"1px solid var(--dsw-alias-border-l1)"}), onClick:function(){ store.copyDiagnostics(); }}, t("settings.log.copyDiag")) : null,
             store && store.exportLogs ? h("button",{style:Object.assign({}, S.btn, {padding:"6px 10px", fontSize:12}), disabled: !!(snap && snap.busy==="exportLogs"), onClick:function(){ store.exportLogs(); }}, t("settings.log.export")) : null,
-            h("span",{style:{fontSize:11, color:"var(--dsw-alias-label-secondary)"}}, t("settings.log.exportHint"))
+            h("span",{style:{fontSize:11, color:"var(--dsw-alias-label-secondary)"}}, t("settings.log.exportHint")),
+            (snap && snap.lastMsg) ? h("span",{style:{fontSize:11, color:"var(--dsw-alias-label-primary)"}}, String(snap.lastMsg)) : null
           )
         ),
         h("div",{style:{marginTop:12, background:"var(--dsw-alias-bg-layer-1)", border:"1px solid var(--dsw-alias-border-l1)", borderRadius:12, padding:12}},

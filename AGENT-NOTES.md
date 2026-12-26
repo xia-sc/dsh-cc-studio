@@ -84,6 +84,10 @@ tests/fixtures/      L2 组合快照（由 npm run fixture:dump 生成）
 - `cc_validate` 的 `canon` 参数（0.19.0）：显式传了就用它（`source:model`，写世界书「设定铁律」条目）；没传且卡里没有就 `deriveCanonDraft` 兜底（`source:derived`，**不**写世界书条目）；两者都会把铁律注入 `depth_prompt` / `post_history_instructions` 并写 `system_prompt` 指引。`cc_get_card({digest:true})` 是核对一致性时的小体积入口（整份 draft 会被 pruner 裁剪）；0.43.1 起 keys 默认全量返回，仅显式 `keysLimit` 才按条截断（正文仍只给 `chars`）。
 - 两半的解析/截断必须一致（如 `GREETING_MAX = 10`），共享同一份草稿文件与同一套落盘根。
 
+- 精简返回（0.44.0 / Issue #19）：`message` 只报本次操作状态，不再拼接 `workflow.next`；`workflowFor` 用 `draftMeta.guideSig` 记忆状态签名，首次 / 变化给完整 `next`，同签名重复只给 `nextBrief` + `nextAbbreviated:true`；`workflow.code` 是机器可读下一步（patch_character / patch_world / add_lorebook / patch_greetings / validate / release_draft / done）。`verbose:true` 强制完整 `next`（cc_get_card 新增，patch_character / patch_world / patch_greetings 原有，透传 workflowFor）；`tool-envelope` 默认删除 `workflow.metrics`、`verbose:true` 保留。完整门禁文案仍只在首调 / 状态变化时出现——confirmation-gate 的逐字断言取首次完整 next，别把 nextBrief 当门禁全文。
+- 告警降噪（0.44.0 / Issue #26）：无 `expectedRev` 的被动 rev 漂移不进 `warnings`，放 `res.revDrift = { from, to, synced:true, message }`；`expectedRev` 不符仍是 `staleRev` 硬拒绝。ST Main Prompt 覆盖说明不再每次 `cc_validate` push warning（保留在 `cc_patch_character` 的 `system_prompt` 参数与 README）。
+- 版本 / 诊断（0.44.0 / Issue #21）：`shared.js` 的 `readInstalledVersion()` 每次读盘，`HOST_BUILD` 模块加载时读取；`buildInfoOf/buildInfoPayload` 生成 `{build,diskVersion,needsReload,platform,node}`，`ping` 回包带 `buildInfo`。客户端 `refreshBuildInfo` 调 `ping`，工坊标题 / 胶囊显示 `v<build>`、needsReload 时提示重启；`copyDiagnostics` 生成脱敏文本（不要往里面加卡名/正文/会话 id/绝对路径）。dispatch.js 有 935 行尺寸上限，别往里堆新 helper——放 `shared.js`。
+
 ## D. 五维单一存储（lib/world-consts.js + lib/group-layer.js）
 
 `worldEntryOf` / `worldOfData` / `setWorldDim` / `leadingDecorators` / `pruneWorldMirror` 是**唯一实现**（0.30.0 收读、0.31.0 收写）。

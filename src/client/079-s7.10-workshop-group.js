@@ -66,7 +66,8 @@
           h("div",{style:S.head},
             h("div",{style:{display:"flex", gap:12, alignItems:"center", flexWrap:"wrap"}},
               h("strong",null, "🎭 "+t("panel.title")),
-              h("span",{style:S.badge}, t("panel.badge")),
+              h("span",{style:S.badge}, t("panel.badge") + ((s.buildInfo && s.buildInfo.build) ? " · v" + s.buildInfo.build : "")),
+              (s.buildInfo && s.buildInfo.needsReload) ? h("span",{style:{fontSize:11, color:"#e8a643"}, "data-cc-stale-build":"1"}, t("build.stale").replace("{disk}", String(s.buildInfo.diskVersion || "?")).replace("{build}", String(s.buildInfo.build || "?"))) : null,
             ),
             // 工具条右侧只留关闭：这里原本还有一枚「⬇ 导出 JSON」（与导出页里的「⬇ JSON」重复，0.4.1 归一）。
             // 关闭做成 ✕ 图标按钮：不再占「收起」两个字的宽度，悬停给红底 —— 红色是「离开 / 收起」的通用暗示，

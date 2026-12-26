@@ -49,3 +49,43 @@
       }
       /** 测试 / 页面隐藏时用：立刻把队列推给宿主。 */
       function flushLogsToHost(){ return flushLogsNow(); }
+
+      // ———————————————— 版本与诊断信息（0.44.0 / Issue #21）————————————————
+      /** 拉宿主运行 build / 磁盘已装版本 / 是否需要重启；5 秒节流，失败静默（旧界面照常可用）。 */
+      var _buildAt = 0;
+      function refreshBuildInfo(force){
+        var now = Date.now();
+        if(!force && _buildAt && now - _buildAt < 5000) return Promise.resolve(state.buildInfo);
+        _buildAt = now;
+        return rpc("ping", {}).then(function(res){
+          if(res && res.ok && res.value && res.value.buildInfo){
+            var bi = res.value.buildInfo;
+            var prev = state.buildInfo;
+            if(!prev || prev.build !== bi.build || prev.diskVersion !== bi.diskVersion || prev.needsReload !== bi.needsReload || prev.platform !== bi.platform) set({ buildInfo: bi });
+          }
+          return state.buildInfo;
+        }).catch(function(){ return null; });
+      }
+      function buildDiagnosticText(){
+        var bi = state.buildInfo || {};
+        var lines = [ t("diag.title"),
+          t("diag.build") + ": " + (bi.build || "—"),
+          t("diag.diskVersion") + ": " + (bi.diskVersion || "—"),
+          t("diag.needsReload") + ": " + (bi.needsReload ? t("diag.yes") : t("diag.no")),
+          t("diag.platform") + ": " + (bi.platform || "—") + (bi.node ? " / " + bi.node : ""),
+          t("diag.mode") + ": " + (state.isCcMode ? t("diag.modeCc") : t("diag.modeNormal")),
+          t("diag.dataDirs") + ": <DSH_HOME>/cc-drafts · <DSH_HOME>/cc-library · <DSH_HOME>/cc-groups · <DSH_HOME>/cc-books",
+          t("diag.footer") ];
+        return lines.join("\n");
+      }
+      /** 复制脱敏诊断信息（不含卡名 / 正文 / 会话 id / 本机绝对路径）。 */
+      function copyDiagnostics(){
+        var text = buildDiagnosticText();
+        try{
+          if(typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.writeText === "function"){
+            return navigator.clipboard.writeText(text).then(function(){ set({ lastMsg: t("diag.copied") }); return true; }, function(){ set({ lastMsg: t("diag.copyFailed") }); return false; });
+          }
+        }catch(e){}
+        set({ lastMsg: t("diag.copyFailed") });
+        return Promise.resolve(false);
+      }

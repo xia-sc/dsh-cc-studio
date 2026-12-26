@@ -4,6 +4,34 @@
 
 格式：最新版本按「新增 / 修复」写；更早的小节按现象 → 根因 → 修法 → 生效方式。
 
+## 0.44.0
+
+**B1 批次（反馈与诊断）：修复 GitHub issues #26 / #21 / #19 —— 告警降噪、展示 build 与脱敏诊断信息、精简工具返回体**
+
+### 修复 / 新增
+
+- **Issue #26：降低 revDrift / ST Main Prompt 覆盖等提示的告警噪音**
+  - 现象：工坊正常保存 / 删除 / 载入后，下一次工具调用会用 `⚠️ 草稿已被外部修改…` warning 提示已自动同步；每次 `cc_validate` 都对默认模板的 system_prompt 提示会替换 ST Main Prompt。
+  - 修法：无 `expectedRev` 的被动 rev 漂移改放结构化 `revDrift = { from, to, synced:true, message }`（中性文案「已同步最新草稿（rev X → Y，当前卡片「…」）」），不再塞进 `warnings`；`expectedRev` 不符仍以 `staleRev` 硬拒绝，fresh / recovered / 首次上锁等可能丢内容的提示保持原样。ST Main Prompt 覆盖说明不再每次 validate 刷 warning（保留在 `cc_patch_character` 的 `system_prompt` 参数描述与 README / README_EN 的时间锚定说明里）。
+- **Issue #21：工坊 / 胶囊展示当前 build，提示已安装新版本未重载，提供复制诊断信息**
+  - 宿主 `ping` 回包附带 `buildInfo = { build, diskVersion, needsReload, platform, node }`：`build` 是模块加载时锁定的运行版本（`lib/host/shared.js` 的 `HOST_BUILD`），`diskVersion` 每次读盘 `package.json`；两者不同则 `needsReload:true`。
+  - 客户端 store 新增 `buildInfo`、`refreshBuildInfo()`（打开工坊 / 检查 CC 模式 / 进设置页时调 `ping`，失败静默）、`copyDiagnostics()`；工坊标题徽章与胶囊右侧显示 `v<build>`；检测到新版本时工坊标题栏与设置页显示重启提示。设置页诊断日志区新增「复制诊断信息」按钮，文本脱敏（不含卡名、正文、会话 id、本机绝对路径）。
+- **Issue #19：精简工具返回体，降低重复 workflow 提示噪音**（工具语义、校验严格度、workflow 推进规则不变）
+  - `message` 只保留本次操作状态摘要，不再拼接 `workflow.next`（`cc_get_card` 的进度句也不再带下一步全文）。
+  - 同一「状态签名」（`code / done / readyToValidate / releaseRequired / state / loreGaps / coCreationPending`）再次返回时，`workflow.next` 换成 1 行 `nextBrief`（仍点名下一条工具）并标 `nextAbbreviated:true`；首次 / 签名变化给完整 `next`。`workflow` 新增 machine-readable `code`（`patch_character` / `patch_world` / `add_lorebook` / `patch_greetings` / `validate` / `release_draft` / `done`）。
+  - `verbose:true` 强制完整 `next`：`cc_get_card` 新增 `verbose` 参数，`cc_patch_character` / `cc_patch_world` / `cc_patch_greetings` 原有 `verbose` 同步透传。`workflow.metrics`（约 300 字符纯数字明细）默认在 `tool-envelope` 剥离、`verbose:true` 时保留；`canonDigest` 与 `loreGaps` 等照旧保留。
+  - 实测：同一串 11 次典型调用（新卡 → 角色 → 五维 → 补条目 → 改条目 → 问候语 → 校验 → 读回）的 JSON 体积由 33,917 字符降至 27,607 字符（约 −18.6%），写类单次约 −17%～−32%；`tests/issue-19.test.mjs` 设有 30,000 字符棘轮。
+
+### 验证
+
+- 新增 `tests/issue-26.test.mjs`（8 项）、`tests/issue-21.test.mjs`（9 项）、`tests/issue-19.test.mjs`（21 项），均登记进 `npm test`。
+- 更新受影响断言：`tools-contract`（revDrift 结构化）、`time-anchor` ④b（Main Prompt 不再常驻 warning）、`shared-book` ⑬a（metrics 仅 verbose）、`issues-11-15`（message 不再复述 next）。
+- `npm test` 全量通过；`npm run build:client` 已重建 `lib/client.js`（32 个源文件），`build-parity` / `i18n-parity` / `size-budget` 通过；预设未改，无需重生成 L2 快照。
+
+### 生效方式
+
+改了运行时工具半（`lib/agent.js` 的 `BUILD`、`lib/agent-workflow.js`、`lib/tool-envelope.js`、`lib/agent-runtime.js`、`lib/tools/analysis.js` / `character.js` / `world.js` / `library.js`）、宿主半（`lib/host/shared.js`、`lib/host/dispatch.js`）与客户端源码（重建 `lib/client.js`）；没有改预设。升级插件后**重启 dsh** 生效，客户端刷新页面即可看到新 build / 诊断按钮。
+
 ## 0.43.1
 
 **修复 GitHub issue #28：`cc_get_card` 的 digest 默认返回全部 keys，新增可选 `keysLimit`**

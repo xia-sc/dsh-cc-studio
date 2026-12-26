@@ -8,7 +8,7 @@ A DSH (DeepSeek Harness) plugin: a capsule above the composer opens a fullscreen
 
 | Item | Value |
 | --- | --- |
-| Package / version | `@xia-sc/dsh-cc-studio` `0.43.1` |
+| Package / version | `@xia-sc/dsh-cc-studio` `0.44.0` |
 | Compatibility | DSH `>=0.4.0-alpha.1 <0.5.0-0` (`engines.dsh`, incl. Desktop), Node `>=22`, **zero runtime dependencies**; see [Compatibility & permissions](#compatibility--permissions) |
 | Storage | `<DSH_HOME>/cc-library/` (cards), `cc-drafts/` (session drafts + creation lock + backups), `cc-groups/` (relationship groups), `cc-books/` (group shared lorebook); `DSH_HOME` defaults to `~/.dsh` |
 | Docs | This file; read [AGENTS.md](./AGENTS.md) before changing code; history in [CHANGELOG.md](./CHANGELOG.md) |
@@ -73,6 +73,8 @@ dsh plugin --profile web remove @xia-sc/dsh-cc-studio        # uninstall
 ### CC Mode (33 model tools)
 
 Pre-writing confirmation (**check** whether the name, gender and other basic facts are stated → **ask**: if any is missing, stop and use DSH's `ask_user_question` card — **one question at a time**, concrete suggested options first (the recommended one first), free text also accepted; after one answer ask the next; before everything is confirmed no card is written, no write tool is called and no draft is output → **user permission**: a missing item may be set only when the user explicitly says “free to decide / you set it” for that item, per item; “whatever / skip” is not permission → **generate**: stated facts are used verbatim, unmentioned other settings are asked first and never filled in) plus a six-step workflow with co-creation rules (each step asks first, also one question at a time via the card; a structurally complete lorebook means ≥5 entries in total — a card whose auto-generated entries already meet that can go straight to validation, while co-creation, missing constant / decorator and generic trigger keys are advisory hints only). Each reply carries one `workflow.next` + `workflow.state` + `message`, plus `build`.
+
+Tool responses are lean by default (0.44.0): `message` only reports the current operation; when the workflow state repeats, `workflow.next` shrinks to a one-line `nextBrief` (`workflow.code` carries the machine-readable next action, `nextAbbreviated:true`). The first call or a state change gives the full guidance; pass `verbose:true` to get the full `next` and `workflow.metrics`. The workshop header and capsule show the running `build` (`v0.44.0`); the Diagnostics section in settings has a one-click, redacted "Copy diagnostics" button. **Restart dsh after upgrading the plugin**: if a newer version is on disk while the running build is older, the workshop header / settings show a restart notice. A client-only change only needs a page refresh.
 
 | Group | Tools |
 | --- | --- |
@@ -163,6 +165,7 @@ npm test    # all test files, serial; must be green
 
 Full history: [CHANGELOG.md](./CHANGELOG.md) (0.12.0 onwards).
 
+- `0.44.0` **B1 batch: GitHub issues #26 / #21 / #19 fixed**: passive rev drift is now a neutral structured sync notice and the ST Main Prompt note is no longer a per-validate warning; the workshop header and capsule show the running build, a stale-on-disk notice points to a restart, and settings can copy redacted diagnostics; tool `message` no longer repeats `workflow.next`, repeated same-state calls return a one-line `nextBrief` (`workflow.code` / `nextAbbreviated`), and `verbose:true` returns the full guidance plus `workflow.metrics`.
 - `0.43.1` **GitHub issue #28 fixed**: `cc_get_card({ digest: true })` now returns all `keys` of each entry by default (no longer truncated to 6), with an optional `keysLimit` cap; `keysTotal` / `keysTruncated` still report the real total and whether the list was truncated, and entry bodies are still omitted (only `chars`).
 - `0.43.0` **GitHub issue #25 fixed**: the workflow now separates "structurally complete lorebook" from "co-creation" — auto-generated entries plus user-confirmed `loreKeys` can go straight to validation once the total is ≥5 entries, without a `partial` label or a push to add manual co-creation entries. `workflow` exposes `structuralReady` / `coCreationPending` / `loreGaps` / `coCreationHint`; missing constant / `@@decorator` / generic trigger keys / budget overruns are accurate non-blocking hints. Persona, tool descriptions, the `cc_patch_greetings` warning and the client progress badge follow the same rule.
 - `0.42.6` **GitHub issue #18 fixed**: the yellow banner above a blank draft now uses neutral wording (a new draft, after deleting the current card, or possibly a new session after host restart) instead of implying a host restart after an intentional deletion; it now points to Saved Characters on the **left** (the actual layout) instead of the wrong right side. Chinese and English copy updated together.

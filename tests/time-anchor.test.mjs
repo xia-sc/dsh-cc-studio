@@ -149,8 +149,8 @@ const call = (n, a) => tools.get(n).execute(a || {}, exec);
   const ok = await call('cc_validate');
   check('④a 时间锚定齐全 + 其它必填齐 → valid=true',
     ok.valid === true, JSON.stringify(ok.errors));
-  check('④b validate 给出「system_prompt 会替换 ST Main Prompt」的提示',
-    (ok.warnings || []).some(w => /Main Prompt/.test(String(w))),
+  check('④b Issue #26：默认模板不再每次校验都刷「system_prompt 替换 ST Main Prompt」warning（说明保留在参数描述与 README）',
+    !(ok.warnings || []).some(w => /Main Prompt/.test(String(w))),
     JSON.stringify((ok.warnings || []).map(w => String(w).slice(0, 30))));
   check('④e validate 说明「时间锚定」条目在 ST 里要手动 Import Card Lore（卡内书不会被自动转成世界书）',
     (ok.warnings || []).some(w => /Import Card Lore/.test(String(w))),

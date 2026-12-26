@@ -59,6 +59,7 @@
           if(seq !== _ccSeq) return false;                          // 已经有更新的一次查询
           if((state.currentSessionId||null) !== key) return false;   // 已经切走了
           if(!res || !res.ok) return false;                          // 查询失败：保持现状，不写假结论
+          try{ refreshBuildInfo(); }catch(e){}                       // 0.44.0（Issue #21）：顺手刷新 build / 是否需要重启
           return applyCcVerdict(key, !!(res.value && res.value.isCc), "host");
         }).catch(function(){ return false; });
       }
