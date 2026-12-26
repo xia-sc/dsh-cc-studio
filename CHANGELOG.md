@@ -4,6 +4,36 @@
 
 格式：最新版本按「新增 / 修复」写；更早的小节按现象 → 根因 → 修法 → 生效方式。
 
+## 0.45.0
+
+**B2 批次（世界书数据质量 + 导出验收）：修复 GitHub issues #24 / #23 / #20 / #31 —— canon 语义指纹、priority 可移除、旧卡泛词迁移与 lint、导出回导 golden 测试**
+
+### 修复 / 新增
+
+- **Issue #24：canon 指纹只覆盖语义内容，旧 fp 兼容迁移**
+  - 现象/根因：旧 `canonFingerprint` 把条目 `content` 原文（含 `@@depth / @@position / @@activate` 装饰器行）计入指纹，只改装饰器或注入形态就报 `canon-stale`。
+  - 修法：v2 语义指纹对 content 先 `stripDecorators`（装饰器行不计入；keys / constant 字段 / 插入顺序本就不计入；enabled / name 仍计入；排除「设定铁律」条目），新写入带 `v2-` 前缀。新增 `legacyCanonFingerprint` / `canonFpFresh`：存量旧 `fp`（`f…`）仍按旧算法比对，升级不集体 stale；`applyCanon` 在旧 fp 与旧算法仍逐字一致（卡未变）时顺手升级到 v2，对不上（卡真改过）保留旧 fp 继续报 stale。真改条目正文 / 五维仍触发 `canon-stale` warning。
+- **Issue #23：手动条目 priority 默认不再写，并支持移除**
+  - 手动条目新建不再默认写 `priority:5`：`cc_add_lorebook_entries`、宿主 `cc_patchDraft` 的 `lorebookEntry` / `lorebookEntries` 两处、客户端「＋新增条目」都不再带默认值；只有显式传数字 `priority` 才写（AgnAI 兼容）。
+  - `cc_update_lorebook_entry` 新增 `removePriority:true`（同时接受 `priority:null`）删除字段；与数字 priority 同传时以移除为准；不传数字保持原值。工坊世界书条目卡片在条目带 `priority` 时显示「移除 priority」按钮（中英词表同步）。
+  - 结果：干净卡 / 旧卡兜底清理后 `cc_lint_lorebook` 的 `st-priority-unsupported` info 可归零；显式保留 priority 的老用户行为不变。
+- **Issue #20：旧卡泛词自动迁移 + 泛词风险 lint**
+  - `cc_patch_world` 重建旧自动条目（不传 `loreKeys`）时默认清洗所有维度默认泛词（中文维度名 + 英文别名 + 跨维默认词），保留手工实体词；纯泛词的旧条目变成 `keys: []` 并在返回中 warning 说明（不再静默补回维度名兜底，后续重建也保持空 keys）；返回 `migration { cleaned, kept, restored }` 明细。全新生成的维度（没有旧自动条目）仍按旧兜底写维度名 / 英文别名；`legacyLoreFallback:true` 可恢复旧兜底语义。
+  - 新增 `cc_patch_world({ migrateLegacyLore:true })`：不重建条目，只就地清旧自动条目的默认泛词 keys（保留手工实体词），返回 `migration { cleaned, kept, restored }`；手动条目不动。新 / 迁移的自动条目带 `extensions.cc_auto_version: 2`。
+  - `cc_lint_lorebook` 新增 `generic-key-risk` 警告：任何启用条目的 keys 里混入过宽词（日常 / 值班 / 年表 / 势力 / 地理 / 力量体系 / daily / power / timeline / faction / factions / geography）即点名条目与具体词（哪怕还有实体词），建议改具体实体名；停用条目不报；只影响 lint，不阻塞校验。
+- **Issue #31：JSON / PNG / CHARX 导出→回导 round-trip golden 测试**
+  - 新增去匿名化 fixture `tests/fixtures/export-roundtrip-card.json` 与 `tests/issue-31.test.mjs`：经宿主真实导出 / 导入端点，把 JSON / PNG / CHARX 实际写到临时文件再读回、校验结构（PNG 签名与 IHDR/IEND、zip 含 card.json），回导后逐项比对四件套、问候语、system/post、tags、depth_prompt / cc_canon / cc_validation、世界书元信息与每条 entries 的 keys / content（含装饰器）/ constant / enabled / insertion_order / use_regex / extensions；另验默认 SillyTavern 目标 PNG 的 chara+ccv3 双块可回导，以及导出不改源草稿。纯测试，零子进程。
+
+### 验证
+
+- 新增 `tests/issue-24.test.mjs`（21 项）、`tests/issue-23.test.mjs`（12 项）、`tests/issue-20.test.mjs`（16 项）、`tests/issue-31.test.mjs`（14 项），均登记 `npm test`。
+- 更新受影响断言：`issues-16-17`（旧卡重建迁移语义）、`issues-11-15`（lint 新增 generic-key-risk 警告）、`tools-contract`（update_lorebook_entry 参数清单含 removePriority）；`canon` / `world-lore-sync` / `shared-book` 等既有测试保持通过。
+- `npm test` 全量通过；`npm run build:client` 已重建 `lib/client.js`（32 源文件），build-parity / i18n-parity / size-budget 通过；预设未改，无需重生成 L2 快照。
+
+### 生效方式
+
+改了运行时工具半（`lib/consistency.js`、`lib/group-layer.js`、`lib/tools/world.js`、`lib/tools/analysis.js`、`lib/agent.js` 的 `BUILD`）、宿主半（`lib/host/dispatch.js`）与客户端源码（`src/client/047…` / `077…` / i18n 两表，重建 `lib/client.js`）；没有改预设。升级插件后**重启 dsh** 生效，客户端刷新页面即可看到新按钮。
+
 ## 0.44.0
 
 **B1 批次（反馈与诊断）：修复 GitHub issues #26 / #21 / #19 —— 告警降噪、展示 build 与脱敏诊断信息、精简工具返回体**

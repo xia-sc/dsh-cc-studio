@@ -49,6 +49,7 @@ const draftOf = async () => (await call('cc_get_card')).draft;
 const ENTRIES = (d) => d.data.character_book.entries;
 const byName = (d, name) => ENTRIES(d).find(e => e.name === name);
 const hasPrio = (e) => Object.prototype.hasOwnProperty.call(e, 'priority');
+const ownOf = (dim) => ({ timeline: ['年表', 'timeline'], factions: ['势力', 'faction'], geo: ['地理', 'geography'], power: ['力量体系', 'power'], daily: ['日常', 'daily'] })[dim];
 
 async function fillCharacter() {
   await call('cc_patch_character', {
@@ -222,9 +223,9 @@ patchDraftOnDisk(x => {
 r = await call('cc_patch_world', { geo: '旧校舍与天台。', autoLorebook: true });
 d = await draftOf();
 const geo = byName(d, '地理');
-check('② Issue #16：旧卡重建（不传 loreKeys）保留真正手工词（旧校舍/天台/广播室），清掉旧乱入的泛词并只留本维默认兜底',
+check('② Issue #20：旧卡重建（不传 loreKeys）保留真正手工词（旧校舍/天台/广播室），清掉本维旧泛词且不再补回维度名兜底',
   geo && geo.keys.includes('旧校舍') && geo.keys.includes('天台') && geo.keys.includes('广播室')
-    && geo.keys.filter(k => ['地理', 'geography'].includes(k)).length === 2
+    && !geo.keys.includes('地理') && !geo.keys.includes('geography')
     && !geo.keys.includes('日常') && !geo.keys.includes('daily'),
   JSON.stringify(geo && geo.keys));
 
@@ -243,16 +244,12 @@ patchDraftOnDisk(x => {
 r = await call('cc_patch_world', { autoLorebook: true });
 d = await draftOf();
 const noNewKeys = ENTRIES(d).filter(e => e.cc_auto || (e.extensions && e.extensions.cc_auto));
-const ownOf = (dim) => ({ timeline: ['年表', 'timeline'], factions: ['势力', 'faction'], geo: ['地理', 'geography'], power: ['力量体系', 'power'], daily: ['日常', 'daily'] })[dim];
-// 注：不传 loreKeys 时其它维度的默认词（如 年表/日常）会在旧 keys 里留作「可能是手工交叉触发词」，本轮只清洗本维泛词。
-// 所以这里断言：本维默认兜底词仍在、且每条 auto 条目本维的默认泛词恰好只在兜底位置出现（不被跨维旧 dump 撑大）。
-check('② Issue #16：旧卡重建不传 loreKeys：每条 auto 保留本维中文名/英文别名兜底，且旧跨维泛词不再被当成「人工词」重复堆叠',
-  noNewKeys.every(e => {
-    const own = ownOf(e.extensions.cc_world_ref);
-    return own.every(k => e.keys.includes(k)) && e.keys.length <= 24
-      && e.keys.filter(k => own.includes(k)).length === own.length;
-  }),
-  JSON.stringify(noNewKeys.map(e => ({ n: e.name, keys: e.keys }))));
+// 0.45.0（Issue #20）：不传 loreKeys 重建旧卡时，旧自动条目里的维度名/英文别名（含跨维默认词）都清掉，
+// 手工实体词（LORE_KEYS）保留；不再补回维度名兜底（只有全新生成的维度或 legacyLoreFallback:true 才兜底）。
+check('② Issue #20：旧卡重建不传 loreKeys：每条 auto 只保留手工实体词，旧泛词/跨维默认词全部清掉且不再补维度名兜底',
+  noNewKeys.length === 5 && noNewKeys.every(e => JSON.stringify(e.keys) === JSON.stringify(LORE_KEYS[e.extensions.cc_world_ref]))
+    && !!r.migration && Array.isArray(r.migration.cleaned) && r.migration.cleaned.length >= 1,
+  JSON.stringify({ keys: noNewKeys.map(e => ({ n: e.name, keys: e.keys })), migration: r.migration }));
 // 显式 loreKeys 清洗后（上面第一种情形）：旧泛词句不再命中任何非常驻条目；原句常见命中（旧版 4-5 条）已收敛为常驻 1 条
 await call('cc_new_card', { confirm: true });
 await fillCharacter();

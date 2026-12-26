@@ -198,6 +198,7 @@
       "workshop.lore.title":"世界书 Lorebook",
       "workshop.lore.empty":"还没有条目",
       "workshop.lore.addHint":"CC 模式下由 LLM 通过工具自动添加",
+      "workshop.lore.removePriority":"移除 priority",
       "workshop.lore.enabled":"enabled",
       "workshop.lore.delete":"删除",
       "workshop.lore.constant":"constant",
