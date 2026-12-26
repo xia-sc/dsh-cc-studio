@@ -11,7 +11,7 @@
 | 4 | 工程债：测试护栏 / persona 预算 / 客户端体积（观察） | 工程 | 中 | 高 | 4.2 已收口（0.33.0）、4.4 已定规范；4.1 待拍板、4.3/4.5 观察 |
 | 4.6 | 隔离实测模式：禁用旧根回退 | 工程 | 中（测试安全） | 低 | **已完成（0.37.0）** |
 | 4.7 | 兼容窗口：0.3.0-rc.5 + 0.4.0-alpha.1 | 兼容 | 中（稳定版多数用户） | 低 | **已开（0.42.4）**；待 0.4.0 首个 RC 发布后移除 0.3.x 支持 |
-| 5 | GitHub issues #19–#32（0.42.6 实测反馈） | 体验 / 正确性 / 安全 / 护栏 | 高（P0：正确性与误触发） | 中–高（分项看 §5） | **已激活：12 条为 GitHub `Todo`；#25（0.43.0）/ #28（0.43.1）已完成；开工一项才迁一个分支（见 §5）** |
+| 5 | GitHub issues #19–#32（0.42.6 实测反馈） | 体验 / 正确性 / 安全 / 护栏 | 高（P0：正确性与误触发） | 中–高（分项看 §5） | **已激活：12 条为 GitHub `Todo`，按 B1–B4 四批推进；一批一分支一 PR（见 §5.5）** |
 
 ---
 
@@ -146,25 +146,25 @@
 > 对全部 14 条 open issue（均为 0.42.6 实测反馈派生的 enhancement）的轻重缓急评估。
 > **已完成并发布**：#25（0.43.0，PR #33 已合入，GitHub Release `v0.43.0`；分支已删）—— 已从待办表 / §5.2 / §5.4 移除，详见 `CHANGELOG.md` 0.43.0。
 > **已完成并发布**：#28（0.43.1，PR #34 已合入，GitHub Release `v0.43.1`；分支已删）—— 已从待办表 / §5.2 / §5.3 移除，详见 `CHANGELOG.md` 0.43.1。
-> **状态快照（2026-12-26）**：14 条都已从 GitHub `Backlog` 激活为 `Todo`；#25 已完成（PR #33 已合并，`Done`）；#28 已完成（PR #34 已合并，`Done`）；其余 12 条仍为 `Todo`。
-> **流转与分支纪律**：开工一项，才把对应 issue 改成 `In progress`，并**从最新 `master` 只迁出这一项的任务分支** `issue/<编号>-<短名>`；提 PR 后改 `In review`，合入后改 `Done` 并删掉本节对应条目。**不预先批量迁分支 —— 做一项迁一个**（用户 2026-12-26 明确要求）。状态只是工作流阶段，轻重看下面的档位。
+> **状态快照（2026-12-26）**：14 条都已从 GitHub `Backlog` 激活为 `Todo`；#25 已完成（PR #33 已合并，`Done`）；#28 已完成（PR #34 已合并，`Done`）；其余 12 条仍为 `Todo`，已按批次分好（§5.5）。
+> **流转与分支纪律（2026-12-26 更新：按批次合并，不再一条 issue 一个分支/PR）**：把相关任务合成「批次」，**一个批次一个分支（`batch/<短名>`）、一个 PR、一次发布**。开工某批时，把该批所有 issue 从 `Todo` 改 `In progress`，从最新 `master` 只迁出该批的**一个**分支；PR 创建后该批 issue 改 `In review`，合入发布后改 `Done` 并删掉本节对应条目与该批分支。**不预先迁分支，也不给单项再另开分支**；批与批串行（上一批合入后再开下一批），避免同一文件多处并发改动。批次内按 §5.3 的次序分多个 commit 推进；某条主线若因拍板 / 风险暂缓，可保留它为 `Todo`、把已完成的小项先随批交付，不拖住整批。
 
 ### 5.1 分级总表
 
-| 档位 | Issue | 判断 | 成本 | 建议分支名（开工时再迁） |
+| 档位 | Issue | 判断 | 成本 | 所属批次（见 §5.5） |
 | --- | --- | --- | --- | --- |
-| **P0** | [#20 旧卡迁移 + 泛词 lint](https://github.com/xia-sc/dsh-cc-studio/issues/20) | 旧卡重建仍被兜底补回维度名泛词，普通用户不知道要传 `loreKeys`；误触发真实发生 | 中 | `issue/20-legacy-lore-migration` |
-| **P0** | [#19 精简工具返回体](https://github.com/xia-sc/dsh-cc-studio/issues/19) | 几十次调用里 `next` 在 `message` / `workflow.next` 各出现一遍；累计上下文成本最大，但不得动前置确认门禁 | 中高 | `issue/19-trim-tool-returns` |
-| **P1** | [#24 canon 指纹范围 / 一键确认](https://github.com/xia-sc/dsh-cc-studio/issues/24) | 真问题比 issue 描述小；`canonFingerprint` 未剥装饰器，修法清楚但要兼容存量 `fp` | 低 | `issue/24-canon-fingerprint-scope` |
-| **P1** | [#26 告警降噪](https://github.com/xia-sc/dsh-cc-studio/issues/26) | 正常 UI 同步、默认模板说明一直以 warning 出现，稀释真异常 | 低–中 | `issue/26-reduce-warning-noise` |
-| **P1** | [#23 移除手动条目 priority 入口](https://github.com/xia-sc/dsh-cc-studio/issues/23) | 范围比 issue 大：新建手动条目仍默认写 `priority:5`（三处） | 中低 | `issue/23-remove-manual-priority` |
-| **P1** | [#21 展示当前 build](https://github.com/xia-sc/dsh-cc-studio/issues/21) | 反复踩「修了但还在跑旧 build」；显示 build 很便宜，版本探测待实测 | 低 | `issue/21-show-build-version` |
-| **P1** | [#22 删除前影响摘要 + 快照/恢复](https://github.com/xia-sc/dsh-cc-studio/issues/22) | 数据安全；先做删前摘要 + 自动快照，回收站/撤销拆后 | 中–高 | `issue/22-delete-impact-and-snapshot` |
-| **P1** | [#30 删除级联补测试](https://github.com/xia-sc/dsh-cc-studio/issues/30) | 主链路已有多组测试，缺分组/共享书/空库/锁等集成场景；做 #22 时顺手 | 中低 | `issue/30-delete-cascade-tests` |
-| **P2** | [#27 世界书页「试一句」+ token 可视化](https://github.com/xia-sc/dsh-cc-studio/issues/27) | 对不调工具的普通用户价值最高，成本最大；防客户端抄第二份触发/预算实现 | 高 | `issue/27-lorebook-trigger-preview` |
-| **P2** | [#31 导出→回导 round-trip golden](https://github.com/xia-sc/dsh-cc-studio/issues/31) | 导出是核心价值，缺真实文件闭环；已有各格式结构测试 | 中 | `issue/31-export-roundtrip-golden` |
-| **P2** | [#29 UI 文案与删除流程 E2E](https://github.com/xia-sc/dsh-cc-studio/issues/29) | 拆两半：文案断言便宜可先做；真 Electron E2E 与 §4.1 的倾向冲突 | 中低 / 高 | `issue/29-ui-copy-regression` |
-| **P3** | [#32 可访问性与 i18n 打磨](https://github.com/xia-sc/dsh-cc-studio/issues/32) | 范围最大、普通用户痛感最低；i18n 键集对齐已有测试；先薅低成本子项 | 高 | `issue/32-a11y-i18n-polish` |
+| **P0** | [#20 旧卡迁移 + 泛词 lint](https://github.com/xia-sc/dsh-cc-studio/issues/20) | 旧卡重建仍被兜底补回维度名泛词，普通用户不知道要传 `loreKeys`；误触发真实发生 | 中 | **B2 世界书数据质量** |
+| **P0** | [#19 精简工具返回体](https://github.com/xia-sc/dsh-cc-studio/issues/19) | 几十次调用里 `next` 在 `message` / `workflow.next` 各出现一遍；累计上下文成本最大，但不得动前置确认门禁 | 中高 | **B1 反馈与诊断** |
+| **P1** | [#24 canon 指纹范围 / 一键确认](https://github.com/xia-sc/dsh-cc-studio/issues/24) | 真问题比 issue 描述小；`canonFingerprint` 未剥装饰器，修法清楚但要兼容存量 `fp` | 低 | **B2 世界书数据质量** |
+| **P1** | [#26 告警降噪](https://github.com/xia-sc/dsh-cc-studio/issues/26) | 正常 UI 同步、默认模板说明一直以 warning 出现，稀释真异常 | 低–中 | **B1 反馈与诊断** |
+| **P1** | [#23 移除手动条目 priority 入口](https://github.com/xia-sc/dsh-cc-studio/issues/23) | 范围比 issue 大：新建手动条目仍默认写 `priority:5`（三处） | 中低 | **B2 世界书数据质量** |
+| **P1** | [#21 展示当前 build](https://github.com/xia-sc/dsh-cc-studio/issues/21) | 反复踩「修了但还在跑旧 build」；显示 build 很便宜，版本探测待实测 | 低 | **B1 反馈与诊断** |
+| **P1** | [#22 删除前影响摘要 + 快照/恢复](https://github.com/xia-sc/dsh-cc-studio/issues/22) | 数据安全；先做删前摘要 + 自动快照，回收站/撤销拆后 | 中–高 | **B3 删除安全** |
+| **P1** | [#30 删除级联补测试](https://github.com/xia-sc/dsh-cc-studio/issues/30) | 主链路已有多组测试，缺分组/共享书/空库/锁等集成场景；做 #22 时顺手 | 中低 | **B3 删除安全** |
+| **P2** | [#27 世界书页「试一句」+ token 可视化](https://github.com/xia-sc/dsh-cc-studio/issues/27) | 对不调工具的普通用户价值最高，成本最大；防客户端抄第二份触发/预算实现 | 高 | **B4 世界书页 UI 与打磨** |
+| **P2** | [#31 导出→回导 round-trip golden](https://github.com/xia-sc/dsh-cc-studio/issues/31) | 导出是核心价值，缺真实文件闭环；已有各格式结构测试 | 中 | **B2 世界书数据质量** |
+| **P2** | [#29 UI 文案与删除流程 E2E](https://github.com/xia-sc/dsh-cc-studio/issues/29) | 拆两半：文案断言便宜可先做；真 Electron E2E 与 §4.1 的倾向冲突 | 中低 / 高 | **B3 删除安全** |
+| **P3** | [#32 可访问性与 i18n 打磨](https://github.com/xia-sc/dsh-cc-studio/issues/32) | 范围最大、普通用户痛感最低；i18n 键集对齐已有测试；先薅低成本子项 | 高 | **B4 世界书页 UI 与打磨** |
 
 ### 5.2 逐项要点（开工时照此拆）
 
@@ -192,19 +192,30 @@
 
 - **#32 可访问性与国际化一致性打磨** — 可拆：低成本子项随时可做（纯图标按钮加 `aria-label`、对话框 Esc 取消与焦点回退、保存 / 删除 / 校验结果 `aria-live`、把「左侧 / 右侧」等方向性文案改中性、图标按钮与状态文字对比度）；大项后置（完整 Tab 键盘流程审计、读屏 / 无障碍树真机冒烟、全量文案单键表重构）。`tests/i18n-parity.test.mjs` 已保证 zh / en 键集相等，新增文案仍要两边同时加。
 
-### 5.3 建议执行顺序
+### 5.3 建议执行顺序（按批次，一批一分支一 PR）
 
-1. **第一批（小而确定，快速降噪）**：#26（措辞版）→ #24（带指纹版本化）→ #21（只显示 build）；#28 已于 0.43.1 完成。
-2. **第二批（核心写卡正确性与体验）**：#20（先 lint + 显式迁移）→ #19（先去重、不删门禁）；#25 已于 0.43.0 完成。
-3. **第三批（数据安全与护栏）**：#23 → #22（删前摘要 + 自动快照）→ #30 → #31。
-4. **第四批（用户可见能力）**：#27。
-5. **最后 / 视反馈**：#22 的回收站 / 撤销、#29 的 Electron E2E（需重新拍板）、#32 的完整 a11y 审计。
+1. **B1 `batch/feedback-clarity`（反馈与诊断）**：#26（告警降噪·措辞版）→ #21（只显示 build + 诊断信息）→ #19（精简工具返回体）。先小后大：前两项先把「什么该是 warning、用户怎么确认当前版本」定下来，#19 重排返回文案时只改一遍。建议版本 0.44.0（#19 动返回契约）；若 #19 需要拆期，可把 #26 + #21 作为 0.43.2 提前发，把 #19 留在下一批。
+2. **B2 `batch/worldbook-quality`（世界书数据质量 + 导出验收）**：#24（canon 指纹剥装饰器 + 版本兼容）→ #23（priority 默认不写 + 可移除）→ #20（先拍板默认语义；先 lint + 显式迁移，自动迁移最后）→ #31（导出→回导 golden 锁定 entries 字段 / canon 指纹）。建议版本 0.45.0。
+3. **B3 `batch/delete-safety`（删除安全与回归）**：#22（先删前影响摘要 + 删除前自动快照 / 恢复）→ #30（分组 / 关系 / 共享书 / 空库 / 锁的级联测试）→ #29 的文案快照与删除流程断言部分（Electron E2E 仍待拍板，默认不做）。建议版本 0.46.0。
+4. **B4 `batch/lorebook-ui-polish`（工坊世界书页 + 打磨）**：#27（试一句 / 常驻 token 可视化）→ #32（随 #27 的 UI 一起落低成本 a11y / i18n 子项；完整 Tab 审计 / 读屏冒烟视收尾再定）。建议版本 0.47.0。
+5. **批外 / 视反馈**：#22 的回收站 / 撤销、#29 的 Electron E2E、#32 的完整读屏 / Tab 审计（都不随批硬做，需另行拍板）。
 
 ### 5.4 动手前需拍板
 
 1. **#20 的默认语义**：「不传 `loreKeys` 仍补本维维度名 / 英文别名」是 0.42.5 明确保留的兜底；自动迁移会改用户旧卡 keys，是否接受改默认、必须有哪些开关与备份。
 2. **#21 / #29 的既有决策与平台事实**：#21 跨版本探测是否值得做（先实测 dsh 升级方式，且不重开插件更新检查）；#29 是否引入 Electron E2E 依赖（与 §4.1 倾向冲突）。
 3. **#24 的指纹算法变更**：要不要版本化兼容存量旧 `fp`（否则旧卡升级后首次校验集体 stale）；`enabled` / `name` 是否继续参与指纹。
+
+### 5.5 批次与分支（2026-12-26 起：一批一分支、一 PR、一发布）
+
+| 批次 | 分支（开工时从最新 `master` 迁，当前均未迁） | 合并的 issue | 为什么放一起 | 建议版本 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| **B1** 反馈与诊断 | `batch/feedback-clarity` | #26、#21、#19 | 都是模型 / 用户「看到的反馈与诊断」：告警级别与 revDrift 措辞、当前 build 可见性、工具返回体去重精简；改 `lib/tools/analysis.js` / `agent-runtime.js` / `tool-envelope.js` / `agent-workflow.js` 与客户端、宿主少量接入 | 0.44.0 | 待开工（全部 Todo） |
+| **B2** 世界书数据质量 + 导出验收 | `batch/worldbook-quality` | #24、#23、#20、#31 | 都围绕世界书条目的字段与元数据：装饰器 / keys / priority / canon 指纹；#31 的 round-trip golden 正好用导出回导锁定这些字段的最终形态（纯测试，不单独发版） | 0.45.0 | 待开工（全部 Todo） |
+| **B3** 删除安全与回归 | `batch/delete-safety` | #22、#30、#29 | #22 的删前影响摘要 / 自动快照是主线，#30 的级联测试与 #29 的删除确认框 / 空草稿 / toast 文案快照直接为它护航；确认框与级联规则一次改到位 | 0.46.0 | 待开工（全部 Todo） |
+| **B4** 世界书页 UI 与打磨 | `batch/lorebook-ui-polish` | #27、#32 | 都在客户端 UI 与文案层；#27 新增的试一句 / token 面板顺手按 #32 的低成本子项（aria-label、Esc / 焦点、aria-live、去方向性文案、i18n 键表）实现，避免同一片界面改两轮 | 0.47.0 | 待开工（全部 Todo） |
+
+> **合并原则**：只合并**同主题、同一片代码 / 验收闭环**的任务；不把 #19、#20、#22、#27 四条大主线互相硬塞。B1 与 B2 都会改 `lib/tools/world.js` 的提示文案与测试，所以批与批串行（上一批合入后再开下一批），避免同文件并发冲突与二次回归。**#22 的回收站 / 撤销、#29 的 Electron E2E、#32 的完整读屏 / Tab 审计**仍是「视反馈 / 需重新拍板」项，不随批硬做。纯测试类 #31 搭 B2 的验收车，不单独开分支 / 发版。批次内每条 issue 仍须有自己的回归测试、验收说明与 CHANGELOG 记录；PR 描述里逐条写 `Closes #…`，合入时一起关闭、一起改 `Done`。
 
 ---
 
