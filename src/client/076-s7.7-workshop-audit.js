@@ -312,7 +312,7 @@
           ? metricBox(t("workshop.lore.constantLabel"), String(lore.constant.tokens), "/ " + budget + " tok · " + lore.constant.pct + "%", lore.constant.pct, lore.constant.overBudget ? "over" : "", t("workshop.lore.constantNote",{ n:String(lore.constant.count), pct:String(lore.constant.pct) }))
           : metricBox(t("workshop.lore.constantLabel"), "—", "", null, "", t("workshop.lore.metricEmpty"));
         var mWorst = lore
-          ? metricBox(t("workshop.lore.worstLabel"), String(lore.worst.tokens), "/ " + budget + " tok · " + lore.worst.pct + "%", lore.worst.pct, loreTone(lore.worst.overBudget, lore.worst.nearBudget), lore.worst.overBudget ? t("workshop.lore.worstOver",{n:String(lore.worst.tokens - budget)}) : lore.worst.nearBudget ? t("workshop.lore.worstNear",{n:String(lore.worst.pct)}) : t("workshop.lore.worstOk"))
+          ? metricBox(t("workshop.lore.worstLabel"), String(lore.worst.tokens), "/ " + budget + " tok · " + lore.worst.pct + "%", lore.worst.pct, loreTone(lore.worst.overBudget, lore.worst.nearBudget), lore.worst.overBudget ? t("workshop.lore.worstOver",{n:String(lore.worst.tokens - budget)}) : lore.worst.nearBudget ? t("workshop.lore.worstNear",{pct:String(lore.worst.pct)}) : t("workshop.lore.worstOk"))
           : metricBox(t("workshop.lore.worstLabel"), "—", "", null, "", t("workshop.lore.costHint"));
         var mSim = lore
           ? metricBox(t("workshop.lore.simLabel"), String(lore.tokens), "/ " + budget + " tok · " + lore.pct + "%", lore.pct, loreTone(lore.overBudget, lore.nearBudget), t("workshop.lore.simMetricNote",{ n:String(lore.hitCount), c:String((lore.hits||[]).filter(function(h){return h.constant;}).length), t:String((lore.hits||[]).filter(function(h){return !h.constant;}).length) }))
@@ -376,13 +376,13 @@
                 h("strong",{style:{fontSize:12.5, fontWeight:800, color:"var(--cc-text)"}}, String(lore.worst.tokens) + " / " + budget + " tok")),
               loreBar(lore.worst.pct, loreTone(lore.worst.overBudget, lore.worst.nearBudget)),
               h("p",{style:{margin:"7px 0 0", fontSize:11.5, fontWeight:500, lineHeight:1.55, color: lore.worst.overBudget ? "var(--cc-danger-ink)" : "var(--cc-text-2)"}},
-                lore.worst.overBudget ? t("workshop.lore.worstOver",{n:String(lore.worst.tokens - budget)}) : lore.worst.nearBudget ? t("workshop.lore.worstNear",{n:String(lore.worst.pct)}) : t("workshop.lore.worstOk"))))
+                lore.worst.overBudget ? t("workshop.lore.worstOver",{n:String(lore.worst.tokens - budget)}) : lore.worst.nearBudget ? t("workshop.lore.worstNear",{pct:String(lore.worst.pct)}) : t("workshop.lore.worstOk"))))
             : h("div",{style:{fontSize:12, fontWeight:500, color:"var(--cc-text-2)", marginTop:8}}, err || t("workshop.lore.metricEmpty")));
 
         var entriesCard = h("div",{style:Object.assign({}, S.readCard, {marginTop:12, marginBottom:0, padding:"16px 18px"})},
           h("div",{style:{display:"flex", alignItems:"center", justifyContent:"space-between", gap:8, flexWrap:"wrap", marginBottom:4}},
             h("div",{style:Object.assign({}, S.secSubTitle, {marginBottom:0})}, t("workshop.lore.entriesTitle") + " · " + t("common.entries",{n:String(entries.length)})),
-            h("span",{style:S.badge}, "scan_depth " + String(book.scan_depth == null ? "" : book.scan_depth) + " · token_budget " + String(book.token_budget == null ? "" : book.token_budget) + " · " + String(bookEntries.length) + " shared")),
+            h("span",{style:S.badge}, "scan_depth " + String(book.scan_depth == null ? "" : book.scan_depth) + " · token_budget " + String(book.token_budget == null ? "" : book.token_budget) + " · " + t("workshop.lore.sharedCount",{n:String(bookEntries.length)}))),
           h("div",{style:S.readHint}, t("workshop.lore.entriesHint")),
           entries.length ? entries.map(function(e, ei){ return loreEntryRow(e, ei, lore, readOnly); }) : h("div",{style:S.readHint}, t("workshop.lore.empty")),
           h("div",{style:{display:"flex", gap:8, marginTop:10, flexWrap:"wrap", alignItems:"center"}},

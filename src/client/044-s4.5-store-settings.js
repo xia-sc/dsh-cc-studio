@@ -93,6 +93,9 @@
       function setTheme(v){
         var next = v === "dark" ? "dark" : "light";
         try{ localStorage.setItem("dsh-cc-studio-theme", next); }catch(e){}
+        // 0.47.0：同时写到 documentElement（CSS 以 html[data-cc-theme="dark"] .cc-scope 为准），
+        // 这样即便胶囊与工坊不在同一个 store 实例里，切换主题后所有 .cc-scope 元素也会一起变色。
+        try{ if(typeof document !== "undefined" && document.documentElement && document.documentElement.dataset) document.documentElement.dataset.ccTheme = next; }catch(e){}
         set({theme: next});
       }
       function toggleTheme(){ setTheme(state.theme === "dark" ? "light" : "dark"); }

@@ -46,6 +46,7 @@
       var autoValidateKeyRef = React.useRef("");
       var panelElRef = React.useRef(null);
       var panelWasOpenRef = React.useRef(false);
+      var loreScopeRef = React.useRef("");
       var subPrevRef = React.useRef("");
       var subTriggerRef = React.useRef(null);
       React.useEffect(function(){
@@ -70,9 +71,15 @@
       // 0.47.0（Issue #27）：世界书页打开（或切卡 / 宿主草稿 rev 变化）时自动跑一次「试一句」，
       // 用户不用先点按钮就能看到命中与常驻开销；失败只进 loreError，不污染 lastMsg。
       React.useEffect(function(){
-        if(!s.panelOpen || s.cur !== 2) return;
-        store.runLorePreview(s.loreText || t("workshop.lore.sample1"));
-      }, [s.panelOpen, s.cur, s.currentLibraryId, s.currentSessionId, s.draftStatus && s.draftStatus.rev]);
+        if(!s.panelOpen){ loreScopeRef.current = ""; return; }
+        if(s.cur !== 2) return;
+        var scope = String(s.currentSessionId || "") + "|" + String(s.currentLibraryId || "");
+        if(loreScopeRef.current === scope) return;
+        loreScopeRef.current = scope;
+        // 首次进入世界书 / 切卡 / 切会话时重跑，并清掉上一份草稿留下的 diff；
+        // 不随滚动高亮回切或轮询 rev 反复重跑（否则用户刚改完 key 的命中 diff 会被冲成「命中无变化」）。
+        store.runLorePreview(s.loreText || t("workshop.lore.sample1"), true);
+      }, [s.panelOpen, s.cur, s.currentLibraryId, s.currentSessionId]);
       // 0.24.0：选中正文一段文字 → 浮出「✨ 让模型改」。
       // 只认 #cc-scroller 内的选区（工坊正文），且至少 4 个字 —— 单击、拖动滚动条、
       // 选中卡片标题这种都不该弹。mouseup 管鼠标，keyup 管 Shift+方向键。
@@ -199,6 +206,8 @@
         if(s.panelOpen && !was){
           var el = panelElRef.current;
           if(el && typeof el.focus === "function"){ try{ el.focus({preventScroll:true}); }catch(e){ try{ el.focus(); }catch(e2){} } }
+          // 工坊重新挂载时滚动容器回到顶部；把内容滚到 store 记住的章节，避免「高亮在世界书、画面在总览」。
+          try{ scrollToSection(Number(s.cur) || 0); }catch(e){}
         } else if(!s.panelOpen && was){
           var cap = document.querySelector && document.querySelector("[data-cc-capsule]");
           if(cap && typeof cap.focus === "function"){ try{ cap.focus(); }catch(e){} }

@@ -23,7 +23,7 @@ process.env.CC_NO_LEGACY_ROOTS = '1';
 const host = await import('../lib/index.js');
 const { estimateTokens } = await import('../lib/group-layer.js');
 const { loreEndpoints } = await import('../lib/host/lore-preview.js');
-const { check, finish, loadClient, installClientRpc } = await import('./harness.mjs');
+const { check, finish, loadClient, installClientRpc, readRepo } = await import('./harness.mjs');
 
 let route = null;
 await host.apply({
@@ -265,6 +265,15 @@ check('②h 空测试句不调用宿主，loreError 给出「请先输入一句�
     && store.getSnapshot().loreError === 'workshop.lore.needText',
   String(store.getSnapshot().loreError));
 
+const finalClient = readRepo('lib/client.js');
+check('②j 真机走查回归：worstNear 用 {pct} 传参、条目 meta 共享书计数走词表、自动试一句用 scope ref + resetDiff 防止滚动/轮询冲掉命中 diff',
+  finalClient.includes('t("workshop.lore.worstNear",{pct:String(lore.worst.pct)})')
+    && !finalClient.includes('t("workshop.lore.worstNear",{n:String(lore.worst.pct)})')
+    && finalClient.includes('t("workshop.lore.sharedCount"') && !/String\(bookEntries\.length\) \+ " shared"/.test(finalClient)
+    && finalClient.includes('var loreScopeRef = React.useRef("")')
+    && finalClient.includes('store.runLorePreview(s.loreText || t("workshop.lore.sample1"), true)')
+    && /\}, \[s\.panelOpen, s\.cur, s\.currentLibraryId, s\.currentSessionId\]\);/.test(finalClient),
+  '');
 // —— 主题字段（#32）与重建产物同步 ——
 store.toggleTheme();
 const darkState = store.getSnapshot().theme;

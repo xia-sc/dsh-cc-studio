@@ -582,4 +582,5 @@
       "theme.toLight":"切换到亮色主题","theme.darkShort":"暗色",
       "theme.lightShort":"亮色",
       "workshop.lore.noHits":"这句话一条也没触发。若用户很可能这么说，说明触发词需要改成具体实体名。",
+      "workshop.lore.sharedCount":"共享书 {n} 条",
     };

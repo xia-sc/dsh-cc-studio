@@ -196,7 +196,7 @@
           tokenBudget: Number(book.token_budget)||0 };
       }
       function setLoreText(v){ set({loreText:String(v==null?"":v).slice(0,200)}); }
-      function runLorePreview(text){
+      function runLorePreview(text, resetDiff){
         var next = (text === undefined || text === null) ? String(state.loreText||"") : String(text);
         next = next.trim().slice(0,200);
         if(next !== state.loreText) set({loreText:next});
@@ -215,7 +215,7 @@
             return false;
           }
           var nextRes = res.value;
-          var prev = state.loreResult;
+          var prev = resetDiff ? null : state.loreResult;
           var diff = null;
           if(prev){
             var prevMap = {}, nextMap = {};

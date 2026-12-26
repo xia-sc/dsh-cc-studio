@@ -575,6 +575,7 @@
       "theme.toLight":"Switch to light theme","theme.darkShort":"Dark",
       "theme.lightShort":"Light",
       "workshop.lore.noHits":"Nothing fired for this sentence. If users are likely to say it, make the keys specific entity names.",
+      "workshop.lore.sharedCount":"{n} shared",
     };
     // —— 0.24.3：草稿「未保存」判定（纯函数，测试可单独提取）——
     // 为什么不用 rev：前端拿不到草稿文件里的 rev（draftStatus 只有 isNew/recovered/creation_date），

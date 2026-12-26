@@ -26,6 +26,13 @@
   - 生效方式：刷新页面。
 - **范围说明**：真实 Electron / 读屏真机冒烟仍未纳入 `npm test`（沿用 §4.1 不引入 Playwright 依赖的倾向）；本次 a11y 以源码守卫 + 渲染断言 + WCAG 对比度计算覆盖，真机键盘 / 读屏流程需人工或后续单独 workflow 验证。词表仍为 zh / en 双表 + 键集 / 占位符守卫（未做单键表重构）；标点 / 引号风格只做了本轮触及文案的统一。
 
+### 真机走查修复（2026-12-27，DSH 桌面端 v0.47.0）
+
+- 走查发现并修复：`worstNear` 提示把 `{pct}` 传成了 `{n}` 导致界面漏出字面量（指标与常驻开销两处）；条目区 meta 的共享书计数残留英文 `0 shared`，改走 `workshop.lore.sharedCount` 词表（共享书 {n} 条）。
+- 自动试一句改为「进入世界书 / 切卡 / 切会话」时只跑一次并清空上一份草稿的 diff（`loreScopeRef` + `runLorePreview(text, resetDiff)`）：此前滚动回切锚点、轮询 rev 变化都会重跑，把用户刚改完触发词的命中 diff（如 4→3 条、− 日常）冲成「命中无变化」。
+- 暗色主题改由 `html[data-cc-theme="dark"] .cc-scope` 全局驱动，`setTheme` / `ensureNeumoTheme` 同步写 `documentElement`：修复工坊切到暗色后输入框胶囊仍停在亮色的问题（胶囊与工坊不保证同一个 store 实例）。
+- 重新打开工坊时把滚动容器定位到 store 记住的当前章节（`scrollToSection(s.cur)`）：此前重挂载后容器回到顶部，但锚点仍高亮上次的章节，出现「高亮在世界书、画面在总览」的不一致。
+
 ### 验证
 
 - 新增 `tests/issue-27.test.mjs`（17 项：宿主 `cc_lorePreview` 口径 / 预算阈值 / 泛词与死条目 / 只读 + 客户端自动试一句 / 删触发词 / 加实体词 / 停用条目自动复测与 diff / 空文本 / 主题切换）与 `tests/issue-32.test.mjs`（23 项：词表键集与占位符、去方向词、a11y 接线、亮暗 AA 对比度、旧低对比色清退、主题持久化），均登记 `npm test`。

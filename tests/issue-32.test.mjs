@@ -174,6 +174,12 @@ check('⑤c 旧低对比硬编码状态色（#e8a6a6 / #a6e8c8 / #ffc46b / #e8a6
   !/#e8a6a6|#a6e8c8|#ffc46b|#e8a643/i.test(uiSrc),
   (uiSrc.match(/#e8a6a6|#a6e8c8|#ffc46b|#e8a643/gi) || []).join(','));
 
+check('⑥ 真机走查回归：暗色主题由 html[data-cc-theme] 全局驱动（胶囊与工坊同步）；ensureNeumoTheme 初始化 + setTheme 同步写 documentElement；重开工坊滚回当前章节',
+  /html\[data-cc-theme=\\"dark\\"\] \.cc-scope\{/.test(styleSrc)
+    && /if\(root && root\.dataset && !root\.dataset\.ccTheme\)/.test(styleSrc) && /root\.dataset\.ccTheme = saved === "dark" \? "dark" : "light"/.test(styleSrc)
+    && /document\.documentElement\.dataset\.ccTheme = next/.test(readRepo('src/client/044-s4.5-store-settings.js'))
+    && /scrollToSection\(Number\(s\.cur\) \|\| 0\)/.test(coreSrc),
+  '');
 // —— ⑥ 主题偏好 / 样式与构建产物 ——
 check('⑥a 主题偏好持久化到 localStorage（dsh-cc-studio-theme），初始从本地读取（非写死深色）',
   /localStorage\.setItem\("dsh-cc-studio-theme", next\)/.test(readRepo('src/client/044-s4.5-store-settings.js'))

@@ -83,7 +83,7 @@
       "  --dsw-alias-state-success-primary:var(--cc-accent); --dsw-alias-state-error-primary:var(--cc-danger); --dsw-alias-brand-primary:var(--cc-primary);",
       "  color:var(--cc-text); font-family:'Plus Jakarta Sans','Noto Sans SC','Microsoft YaHei UI','Segoe UI',system-ui,-apple-system,sans-serif; -webkit-font-smoothing:antialiased;",
       "}",
-      ".cc-scope[data-cc-theme=\"dark\"]{",
+      "html[data-cc-theme=\"dark\"] .cc-scope{",
       "  --cc-bg:#171A26; --cc-surface-hi:#2B3046; --cc-surface-lo:#1B1F2E; --cc-surface:#232739;",
       "  --cc-text:#ECEEF8; --cc-text-2:#B4BBD2; --cc-text-3:#9FA7C2;",
       "  --cc-primary:#5A5EF2; --cc-primary-hi:#6F73FF; --cc-primary-soft:#2C315A; --cc-primary-ink:#C3C5FF; --cc-on-primary:#FFFFFF;",
@@ -113,7 +113,13 @@
     ];
     function ensureNeumoTheme(){
       try{
-        if(typeof document === "undefined" || !document.head || document.getElementById("cc-studio-neumo")) return;
+        if(typeof document === "undefined") return;
+        var root = document.documentElement;
+        if(root && root.dataset && !root.dataset.ccTheme){
+          var saved = null; try{ saved = localStorage.getItem("dsh-cc-studio-theme"); }catch(e0){}
+          root.dataset.ccTheme = saved === "dark" ? "dark" : "light";
+        }
+        if(!document.head || document.getElementById("cc-studio-neumo")) return;
         var st = document.createElement("style"); st.id = "cc-studio-neumo"; st.textContent = NEUMO_CSS_LINES.join("\n");
         document.head.appendChild(st);
       }catch(e){}
