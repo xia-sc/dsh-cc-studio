@@ -8,7 +8,7 @@ DSH（DeepSeek Harness）插件：输入框上方的胶囊 → 全屏融合工�
 
 | 项目 | 值 |
 | --- | --- |
-| 包名 / 版本 | `@xia-sc/dsh-cc-studio` `0.42.6` |
+| 包名 / 版本 | `@xia-sc/dsh-cc-studio` `0.43.0` |
 | 兼容 | DSH `>=0.4.0-alpha.1 <0.5.0-0`（`engines.dsh`，含桌面版）、Node `>=22`、**零运行依赖**；逐版本实测见 [兼容与权限](#兼容与权限) |
 | 落盘 | `<DSH_HOME>/cc-library/`（角色卡）、`cc-drafts/`（会话草稿 + 创作锁 + 备份）、`cc-groups/`（关系分组）、`cc-books/`（组共享世界书）；`DSH_HOME` 默认 `~/.dsh` |
 | 文档 | 用户文档＝本文件；改代码前读 [AGENTS.md](./AGENTS.md)；历史 [CHANGELOG.md](./CHANGELOG.md) |
@@ -72,11 +72,11 @@ dsh plugin --profile web remove @xia-sc/dsh-cc-studio        # 卸载
 
 ### CC 模式（模型侧 33 个 Tool）
 
-写卡前置确认（**检查**姓名、性别等基础信息是否写明 → **询问**：缺任一项就停下，用 DSH 的 `ask_user_question` 卡片**一次只问一项**，先给具体建议选项（推荐项在前），也接受自由输入；你答完一项再问下一项，全部确认前不写卡、不调写工具、不输出草稿 → **用户授权**：只有明确说“自由发挥/由你设定”某项才可代设，按项生效，“随便/跳过”不算授权 → **再生成**：写明内容原样使用，未提及的其他设定先问不补写）+ 6 步工作流（其余设定每步先问偏好，同样逐项用卡片确认；世界书完成态 = ≥5 条且至少 1 条共创）。每次返回只有一份 `workflow.next` + `workflow.state` + `message`，另有 `build` 标明版本。
+写卡前置确认（**检查**姓名、性别等基础信息是否写明 → **询问**：缺任一项就停下，用 DSH 的 `ask_user_question` 卡片**一次只问一项**，先给具体建议选项（推荐项在前），也接受自由输入；你答完一项再问下一项，全部确认前不写卡、不调写工具、不输出草稿 → **用户授权**：只有明确说“自由发挥/由你设定”某项才可代设，按项生效，“随便/跳过”不算授权 → **再生成**：写明内容原样使用，未提及的其他设定先问不补写）+ 6 步工作流（其余设定每步先问偏好，同样逐项用卡片确认；世界书结构完成 = 合计 ≥5 条，自动条目结构达标即可直接校验；共创与 constant / 装饰器 / 泛词等缺项只作提示）。每次返回只有一份 `workflow.next` + `workflow.state` + `message`，另有 `build` 标明版本。
 
 | 分类 | 工具 |
 | --- | --- |
-| 工作流（必调） | `cc_get_card` / `cc_patch_character` / `cc_patch_world` / `cc_add_lorebook_entries` / `cc_patch_greetings` / `cc_validate` |
+| 工作流（按顺序，第 4 步按需） | `cc_get_card` / `cc_patch_character` / `cc_patch_world` / `cc_add_lorebook_entries` / `cc_patch_greetings` / `cc_validate` |
 | 创作收口 | `cc_release_draft` —— 校验通过 = 创作完成，必须调用以交还草稿编辑权 |
 | 世界书质量 | `cc_simulate_trigger` / `cc_lint_lorebook` / `cc_patch_book_meta` |
 | 条目管理 | `cc_update_lorebook_entry` / `cc_delete_lorebook_entries` |
@@ -164,6 +164,7 @@ npm test    # 全部测试文件串行；全绿才算过
 
 完整见 [CHANGELOG.md](./CHANGELOG.md)（保留 0.12.0 起）。
 
+- `0.43.0` **修复 GitHub issue #25**：世界书「结构完成」与「共创」拆分 —— 自动条目 + 用户确认的 `loreKeys` 在合计 ≥5 条时即可直接校验，不再被标 `partial` 或催补手动共创条目；`workflow` 新增 `structuralReady` / `coCreationPending` / `loreGaps` / `coCreationHint`，缺 constant / `@@decorator` / 泛词 keys / 超预算只作准确提示（不阻塞）；persona、工具描述、`cc_patch_greetings` 的 warning 与客户端进度徽章同步。
 - `0.42.6` **修复 GitHub issue #18**：空草稿顶部黄色横幅改为中性表述（新建 / 删除当前卡后 / 也可能是 host 重启后的新会话），不再把主动删卡暗示成 host 重启；「已存角色」指引方向由错误的「右侧」改为实际布局的「左侧」，中英文同步。
 - `0.42.5` **修复 GitHub issue #16 / #17**：`cc_patch_world` 自动条目、时间锚定「时间锚定」与设定铁律「设定铁律」默认**不再写 `priority`**（SillyTavern 不读它，按 token_budget 裁剪只看 order；只有 `loreFlags[dim].priority` 显式传入才写，AgnAI 兼容字段留给手动条目；旧自动条目 / 旧铁律在重建 / 刷新时顺手清掉）。`cc_patch_world` 重建旧卡时自动清洗旧版**本维**自动追加的中文维度名 / 英文别名（显式传 `loreKeys` 时清掉所有维度默认词，手工实体词保留；不传 `loreKeys` 时仍按旧兜底补本维默认词）。
 - `0.42.4` **兼容窗口回调：支持 `0.3.0-rc.5`，同时保留 `0.4.0-alpha.1`**：声明范围改为 `>=0.3.0-rc.5 <0.5.0-0`，`dshReleases` 补 `0.3.0-rc.5: compatible`。同一份预设行集（按 0.4.0-alpha.1 对齐、不含 workflow 两行与 workflowEngine isolate）在 rc.5 上验证不 broken、e2e 全通。等 0.4.0 首个 RC 发布后即可移除 0.3.x 支持（ROADMAP 4.7 已记待办）。

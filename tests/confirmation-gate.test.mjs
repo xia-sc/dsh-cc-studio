@@ -190,14 +190,18 @@ check('world 的 next：用 ask_user_question 逐项问、一次只问一项，�
 check('world 的 next：未提及且未授权的不补写、不凑数；写明内容照原样用；基础信息未确认先回到前置确认',
   ['未提及且未授权的不得补写、不凑数', '照原样用', '不得改写、替换或补充', '若姓名、性别等基础信息尚未经用户写明或授权，先回到前置确认'].every((s) => step3Next.includes(s)), '');
 
-r = await call('cc_patch_world', {
+// 0.43.0（Issue #25）：自动条目满 5 条时结构已完成（step 5 → 问候语），不再停在第 4 步催手动条目。
+// 这里先用 autoLorebook:false 让世界书为空，才能测到「结构未齐 → 第 4 步」的确认门禁文案；随后重建自动条目。
+const FIVE_DIMS = {
   timeline: '测试纪元年表只用于验证流程提示。', factions: '测试势力只用于验证流程提示。',
   geo: '测试地点只用于验证流程提示。', power: '测试力量体系只用于验证流程提示。',
   daily: '测试日常只用于验证流程提示。',
-});
+};
+r = await call('cc_patch_world', Object.assign({ autoLorebook: false }, FIVE_DIMS));
 const step4Next = String((r.workflow && r.workflow.next) || '');
-check('五维齐、只有自动条目时 workflow.next 指向 cc_add_lorebook_entries（先确认后写入）',
-  r.workflow.step === 4 && r.workflow.manualLoreCount === 0 && step4Next.includes('cc_add_lorebook_entries'), step4Next.slice(0, 100));
+check('五维齐、世界书结构未齐（0 条）时 workflow.next 指向 cc_add_lorebook_entries（先确认后写入），并给出准确缺项',
+  r.workflow.step === 4 && r.workflow.structuralReady === false && r.workflow.manualLoreCount === 0
+    && step4Next.includes('cc_add_lorebook_entries') && step4Next.includes('还差 5 条'), step4Next.slice(0, 120));
 check('lore 的 next：用 ask_user_question 逐项问、一次只问一项，先给建议选项并接受自由输入',
   ['ask_user_question', '一次只问一项', '先给具体建议选项', '(Recommended)', '自由输入', '逐项问用户想补哪些条目/触发词/常驻偏好'].every((s) => step4Next.includes(s)), '');
 check('lore 的 next：等用户明确回答/授权；未授权不得补写或为凑条数编造；写明内容照原样用',
@@ -205,8 +209,15 @@ check('lore 的 next：等用户明确回答/授权；未授权不得补写或�
 
 r = await call('cc_validate', {});
 check('validate 的世界书缺口提示也用 ask_user_question 逐项问用户、先获明确授权再补，不诱导直接编造',
-  Array.isArray(r.errors) && r.errors.some((e) => e.includes('世界书只有自动条目') && e.includes('ask_user_question') && e.includes('逐项问用户') && e.includes('不得自行编造')),
+  Array.isArray(r.errors) && r.errors.some((e) => e.includes('世界书未齐') && e.includes('还差 5 条') && e.includes('ask_user_question') && e.includes('逐项问用户') && e.includes('不得自行编造')),
   (r.errors || []).find((e) => e.includes('世界书')) || '');
+
+// 重建自动条目：5 条（含装饰器与常驻条目）→ 结构达标，直接进入第 5 步；手动共创只作提示。
+r = await call('cc_patch_world', Object.assign({ autoLorebook: true }, FIVE_DIMS));
+check('自动条目补齐到 5 条后 structuralReady=true、直接进入第 5 步（共创只作提示，不阻塞）',
+  r.workflow.step === 5 && r.workflow.structuralReady === true && r.workflow.state.lore === 'ok'
+    && r.workflow.coCreationPending === true && String(r.workflow.next).includes('cc_patch_greetings'),
+  JSON.stringify({ step: r.workflow.step, structuralReady: r.workflow.structuralReady, coCreationPending: r.workflow.coCreationPending }));
 
 r = await call('cc_add_lorebook_entries', {
   entries: [{ name: '前置确认测试条目', keys: ['前置确认测试'], content: '@@depth 4\n仅用于验证流程提示的测试条目。' }],

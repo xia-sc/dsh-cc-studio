@@ -75,7 +75,7 @@ tests/fixtures/      L2 组合快照（由 npm run fixture:dump 生成）
 ## C. 预设半细节（lib/agent.js + lib/tools/*）
 
 - `inject` = `["tools","agents"]`，注册 33 个 Tool。**返回契约**：顶层只放 `workflow`（`next`/`hint`/`step`/`state`/计数）+ `message` + 可选 `warnings[]`，不许出现 `next`/`hint`/`notice`/`warning` 副本（测试会判失败）。
-- 世界书完成态 = ≥5 条且至少 1 条共创（`cc_auto` 条目不算）。
+- 世界书「结构完成」= 合计（卡内 + 共享书）≥5 条（`workflow.structuralReady` / `state.lore=ok`，与 `cc_validate` 硬门槛同口径）；**共创不再阻塞**：`coCreationPending`（无用户手动条目、且自动条目也没采用实体触发词）只作提示（0.43.0 / Issue #25）。插件注入的「设定铁律」「时间锚定」不算用户共创；`loreGaps` 给准确缺项（条数 / constant / `@@decorator` / 泛词 keys / 预算），非阻塞项不拦流程。
 - 写类返回必须带 `cardName` / `cardId` / `draftStatus.sessionKey`；`rev` 在草稿文件里（跨进程唯一真相），盘上 rev 变化要 `revDrift` 重载，`expectedRev` 不符直接拒绝；空改动不落盘、不涨 rev。
 - 返回前统一 `sanitizeJson()`（任何嵌套 `undefined` / `NaN` / `-0` 会让整次调用失败）；`changed` 用 `assignIfChanged()`。
 - **写卡前置确认门禁（0.41.0；0.41.1 改逐项询问）**：persona 最前（最高优先级）+ `cc_get_card` / `cc_patch_character` / `cc_patch_world` / `cc_add_lorebook_entries` / `cc_patch_greetings` 的 description + `lib/agent-workflow.js` 的 `workflow.next` 三处一致，别只改一处。询问一律用 DSH 当前提供的 `ask_user_question`（`@deepseek-ai/dsh-tool-ask-user`；0.3.0-rc.4 的 Host Tool 列表与安装包源码核对，CC 预设里 `tool-ask-user` 行是默认阻塞式；Web 卡片支持选项 + 自定义输入，回答返回 `answers[].selected` 与可选 `custom`；推荐选项放第一并标 `(Recommended)`）。**一次调用 `questions` 只放 1 个问题、只聚焦一项**，先给模型的具体建议选项（不是空泛的是/否），接受 `selected` 与 `custom`（照用户原文）；答完一项再问下一项，全部确认前不写卡/不调写工具/不自行设定填写/不输出草稿；选项只是待确认建议，未回答前不写入或当默认值；跳过/取消不算回答或授权，也不自动重问。旧规则“随便/跳过也要推断补全”与旧清单式措辞（逐条列出缺什么 / 只输出询问）不得回流；若 DSH 改名或改 schema，先核对安装树（当前 0.3.0-rc.4）再同步提示词与测试。persona 预算 1550 → 1900（0.41.0）→ 2160（0.41.1，当前 2121）；`tests/confirmation-gate.test.mjs` 钉住这些文案与实际 `workflow.next`。这是提示词约束，不是从对话推断授权的硬拦截。

@@ -120,19 +120,23 @@ r = await call('cc_get_card');
 check('②b 角色齐 → step=3', r.workflow.step === 3 && r.workflow.state.character === 'ok', String(r.workflow.step));
 
 r = await call('cc_patch_world', { timeline: '十年前那场大火之后，学校就没有再招过新生。', factions: '夜巡与学生会', geo: '旧校舍、广播室、天台', power: '遗忘会沉淀为异常', daily: '晚自习后走廊很安静' });
-check('②c 五维齐 + autoLorebook 生成条目后，step **仍是 4**（自动条目不顶替第 4 步共创）',
-  r.workflow.step === 4 && r.workflow.loreCount === 5 && r.workflow.manualLoreCount === 0,
-  'step=' + r.workflow.step + ' lore=' + r.workflow.loreCount + ' manual=' + r.workflow.manualLoreCount);
-check('②d 此时 next 明确要求继续第 4 步共创', /cc_add_lorebook_entries/.test(r.workflow.next), r.workflow.next.slice(0, 60));
+check('②c 五维齐 + autoLorebook 生成 5 条后结构已达标，直接进入第 5 步（Issue #25：不再被共创拖着标 partial）',
+  r.workflow.step === 5 && r.workflow.loreCount === 5 && r.workflow.manualLoreCount === 0
+    && r.workflow.structuralReady === true && r.workflow.state.lore === 'ok' && r.workflow.coCreationPending === true,
+  'step=' + r.workflow.step + ' lore=' + r.workflow.loreCount + ' manual=' + r.workflow.manualLoreCount + ' state=' + JSON.stringify(r.workflow.state));
+check('②d 此时 next 指向问候语步骤，不再要求为凑共创条数补 cc_add_lorebook_entries',
+  /cc_patch_greetings/.test(r.workflow.next) && !/cc_add_lorebook_entries/.test(r.workflow.next), r.workflow.next.slice(0, 80));
 
 r = await call('cc_validate');
-check('②e 只有自动条目时 validate 不通过，且 errors 点明「只有自动条目、未完成共创」',
-  r.valid === false && r.errors.some(e => /自动条目/.test(e)), JSON.stringify(r.errors));
+check('②e 只有自动条目、问候语未齐时 validate 失败，但 errors 不再把「未完成共创」当世界书缺口；共创只在 warnings 提示',
+  r.valid === false && !r.errors.some(e => /共创|世界书/.test(e)) && (r.warnings || []).some(w => /共创提示/.test(w)),
+  JSON.stringify({ errors: r.errors, advice: (r.warnings || []).filter(w => /共创/.test(w)) }));
 
 await call('cc_add_lorebook_entries', { entries: [{ name: '罐底的字', keys: ['红豆奶', '罐底'], content: '@@depth 4\n罐底有一行被刮掉的字。', constant: false }] });
 r = await call('cc_get_card');
-check('②f 补 1 条共创条目后 step=5（世界书完成态 = ≥5 条且 ≥1 条共创）',
-  r.workflow.step === 5 && r.workflow.manualLoreCount === 1, 'step=' + r.workflow.step + ' manual=' + r.workflow.manualLoreCount);
+check('②f 补 1 条手动条目后仍在第 5 步（结构早已达标），manualLoreCount=1 且 coCreationPending=false',
+  r.workflow.step === 5 && r.workflow.manualLoreCount === 1 && r.workflow.coCreationPending === false,
+  'step=' + r.workflow.step + ' manual=' + r.workflow.manualLoreCount + ' pending=' + r.workflow.coCreationPending);
 
 r = await call('cc_patch_greetings', { first_mes: '[时间：2026-11-09 17:30]\n黄昏的教室只剩下你们两个人。', alternate_greetings: ['早晨的值日表', '天台的夜巡'], group_only_greetings: ['白天的面具'] });
 check('②g 问候语齐 → step=6 且 readyToValidate=true', r.workflow.step === 6 && r.workflow.readyToValidate === true, 'step=' + r.workflow.step);

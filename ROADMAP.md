@@ -1,7 +1,7 @@
 # ROADMAP — 待办与决策记录
 
 > 0.21.0 发布后的一次评估记录，2026-12-26 追加 §5（GitHub issues #19–#32 分级）。**这里不是承诺清单**：每条都写清"现状（代码位置）→ 为什么值得做 → 落地方案 → 待拍板 / 待实测 → 成本"，做完就把它删掉或标成已完成。
-> 结论先放这里：插件已经不缺"能写什么"，缺的是"写完到底对不对"——第 1 条（导入后回读核对）已于 0.35.0 做完、第 2 条基础版于 0.38.0 做完；**当前先看 §5：P0 是 #25 / #20 / #19**。
+> 结论先放这里：插件已经不缺"能写什么"，缺的是"写完到底对不对"——第 1 条（导入后回读核对）已于 0.35.0 做完、第 2 条基础版于 0.38.0 做完；**当前先看 §5：P0 是 #20 / #19（#25 已在 0.43.0 完成）**。
 
 ## 优先级总览
 
@@ -11,7 +11,7 @@
 | 4 | 工程债：测试护栏 / persona 预算 / 客户端体积（观察） | 工程 | 中 | 高 | 4.2 已收口（0.33.0）、4.4 已定规范；4.1 待拍板、4.3/4.5 观察 |
 | 4.6 | 隔离实测模式：禁用旧根回退 | 工程 | 中（测试安全） | 低 | **已完成（0.37.0）** |
 | 4.7 | 兼容窗口：0.3.0-rc.5 + 0.4.0-alpha.1 | 兼容 | 中（稳定版多数用户） | 低 | **已开（0.42.4）**；待 0.4.0 首个 RC 发布后移除 0.3.x 支持 |
-| 5 | GitHub issues #19–#32（0.42.6 实测反馈） | 体验 / 正确性 / 安全 / 护栏 | 高（P0：正确性与误触发） | 中–高（分项看 §5） | **已激活：14 条均为 GitHub `Todo`；开工一项才迁一个分支（见 §5）** |
+| 5 | GitHub issues #19–#32（0.42.6 实测反馈） | 体验 / 正确性 / 安全 / 护栏 | 高（P0：正确性与误触发） | 中–高（分项看 §5） | **已激活：13 条为 GitHub `Todo`；#25 已完成（0.43.0）；开工一项才迁一个分支（见 §5）** |
 
 ---
 
@@ -144,14 +144,14 @@
 ## 5. GitHub issues #19–#32 分级（0.42.6 后评估，2026-12-26）
 
 > 对全部 14 条 open issue（均为 0.42.6 实测反馈派生的 enhancement）的轻重缓急评估。
-> **状态快照（2026-12-26）**：14 条都已从 GitHub `Backlog` 调到 `Todo`（已排期的待办）；`In progress` / `In review` 暂空。
+> **已完成**：#25（0.43.0，分支 `issue/25-workflow-structural-ready`）—— 已从待办表 / §5.2 / §5.4 移除，详见 `CHANGELOG.md` 0.43.0。
+> **状态快照（2026-12-26）**：14 条都已从 GitHub `Backlog` 激活为 `Todo`；#25 已实现并提 PR（`In review`，合入后 `Done`），其余 13 条仍为 `Todo`。
 > **流转与分支纪律**：开工一项，才把对应 issue 改成 `In progress`，并**从最新 `master` 只迁出这一项的任务分支** `issue/<编号>-<短名>`；提 PR 后改 `In review`，合入后改 `Done` 并删掉本节对应条目。**不预先批量迁分支 —— 做一项迁一个**（用户 2026-12-26 明确要求）。状态只是工作流阶段，轻重看下面的档位。
 
 ### 5.1 分级总表
 
 | 档位 | Issue | 判断 | 成本 | 建议分支名（开工时再迁） |
 | --- | --- | --- | --- | --- |
-| **P0** | [#25 拆分 structuralReady / coCreationPending](https://github.com/xia-sc/dsh-cc-studio/issues/25) | 结构已齐仍标 `partial`，会逼模型为「共创」凑无意义条目，与「未授权不得编造」冲突 | 中 | `issue/25-workflow-structural-ready` |
 | **P0** | [#20 旧卡迁移 + 泛词 lint](https://github.com/xia-sc/dsh-cc-studio/issues/20) | 旧卡重建仍被兜底补回维度名泛词，普通用户不知道要传 `loreKeys`；误触发真实发生 | 中 | `issue/20-legacy-lore-migration` |
 | **P0** | [#19 精简工具返回体](https://github.com/xia-sc/dsh-cc-studio/issues/19) | 几十次调用里 `next` 在 `message` / `workflow.next` 各出现一遍；累计上下文成本最大，但不得动前置确认门禁 | 中高 | `issue/19-trim-tool-returns` |
 | **P1** | [#24 canon 指纹范围 / 一键确认](https://github.com/xia-sc/dsh-cc-studio/issues/24) | 真问题比 issue 描述小；`canonFingerprint` 未剥装饰器，修法清楚但要兼容存量 `fp` | 低 | `issue/24-canon-fingerprint-scope` |
@@ -170,7 +170,6 @@
 
 **P0**
 
-- **#25 拆分 structuralReady 与 coCreationPending** — 现状：`lib/agent-workflow.js` 的 `loreState` 要求 `loreTotal >= 5 && manualLoreTotal >= 1`；`lib/tools/analysis.js` 的 `cc_validate` 把「只有自动条目」判 error；`manualLoreTotal === 0` 分支已不再说「合计≥5 条未满」（issue 引用的文案来自 `manualLoreTotal > 0` 分支或旧 build，先核对）。这是 0.5.0 有意定下的共创硬门槛（`lib/tool-contract.js` 注释），先拍板：保留门槛但把结构完成与共创欠账分开（`state` 不再标 `partial`、validate 放行、共创只作提示）；或把用户提供/确认的 `loreKeys` 计入共创；或保留门槛只修文案。改 `workflowStatus` / `next` / `progressHint`、`cc_validate` 的 errors 与工具 description，同步 `tests/tools-contract.test.mjs` 与门禁/工作流相关测试。
 - **#20 旧卡自动迁移与泛词风险 lint** — 现状：`lib/tools/world.js` 的 `dimKeys()` 在未显式传 `loreKeys` 时，清掉本维默认泛词后仍补回 `DIM_NAMES[dim]` / `DIM_EN[dim]`（0.42.5 有意保留的兜底）。分三步：① `cc_lint_lorebook` 加泛词 / 高误触发风险检查（纯提示、不动数据）；② 显式「迁移旧卡」工具或入口，输出 cleaned / kept / restored；③ 再谈版本化自动迁移（`schemaVersion` 或 `autoLoreVersion`，必须可关闭、可回退、改前有备份）。不要静默改用户旧卡的 keys。
 - **#19 精简工具返回体** — 现状：`lib/tools/character.js` / `world.js` / `library.js` 等把 `wf.next` 拼进 `message`，返回体同时又带 `workflow.next`；`lib/agent-workflow.js` 的 `next` 内嵌大段写卡前置确认规则。先做减法：`message` 不再复制 `next`；完整 `next` 只在步骤变化 / 首次给；长教程回工具 description 或文档；`verbose` 开关与 `canonDigest` 分级放第二步。**不得削弱写卡前置确认门禁**：persona、第 1/2/3/4/5 步工具 description、`workflow.next` 三处必须一致（`tests/confirmation-gate.test.mjs`、`tests/persona-budget.test.mjs`）。
 
@@ -197,17 +196,16 @@
 ### 5.3 建议执行顺序
 
 1. **第一批（小而确定，快速降噪）**：#28 → #26（措辞版）→ #24（带指纹版本化）→ #21（只显示 build）。
-2. **第二批（核心写卡正确性与体验）**：#25（先拍板口径）→ #20（先 lint + 显式迁移）→ #19（先去重、不删门禁）。
+2. **第二批（核心写卡正确性与体验）**：#20（先 lint + 显式迁移）→ #19（先去重、不删门禁）；#25 已于 0.43.0 完成。
 3. **第三批（数据安全与护栏）**：#23 → #22（删前摘要 + 自动快照）→ #30 → #31。
 4. **第四批（用户可见能力）**：#27。
 5. **最后 / 视反馈**：#22 的回收站 / 撤销、#29 的 Electron E2E（需重新拍板）、#32 的完整 a11y 审计。
 
 ### 5.4 动手前需拍板
 
-1. **#25 的共创口径**：0.5.0 定下的「手动条目 ≥ 1」硬门槛是否保留？保留时 `state.lore` 怎么标、`cc_validate` 是否放行；还是把用户提供 / 确认的 `loreKeys` 计为共创。
-2. **#20 的默认语义**：「不传 `loreKeys` 仍补本维维度名 / 英文别名」是 0.42.5 明确保留的兜底；自动迁移会改用户旧卡 keys，是否接受改默认、必须有哪些开关与备份。
-3. **#21 / #29 的既有决策与平台事实**：#21 跨版本探测是否值得做（先实测 dsh 升级方式，且不重开插件更新检查）；#29 是否引入 Electron E2E 依赖（与 §4.1 倾向冲突）。
-4. **#24 的指纹算法变更**：要不要版本化兼容存量旧 `fp`（否则旧卡升级后首次校验集体 stale）；`enabled` / `name` 是否继续参与指纹。
+1. **#20 的默认语义**：「不传 `loreKeys` 仍补本维维度名 / 英文别名」是 0.42.5 明确保留的兜底；自动迁移会改用户旧卡 keys，是否接受改默认、必须有哪些开关与备份。
+2. **#21 / #29 的既有决策与平台事实**：#21 跨版本探测是否值得做（先实测 dsh 升级方式，且不重开插件更新检查）；#29 是否引入 Electron E2E 依赖（与 §4.1 倾向冲突）。
+3. **#24 的指纹算法变更**：要不要版本化兼容存量旧 `fp`（否则旧卡升级后首次校验集体 stale）；`enabled` / `name` 是否继续参与指纹。
 
 ---
 

@@ -76,10 +76,11 @@
       }
       // 0.9.0 总览用的进度行：与工具半 workflow.state 同口径（三态），但纯客户端算 —— 省一次 RPC，
       // 也保证「左侧导航的徽章」和「总览页」永远一致（同一个函数算出来的）。
+      // 0.43.0（Issue #25）：世界书「完成」只看结构（与工具半 structuralReady 同为 ≥5 条）；
+      // 手动/共创条数不再是完成条件（工具半把它拆成 coCreationPending，只作提示）。
       function draftProgress(s2){
         var d = s2.draft.data;
         var entries = Array.isArray(d.character_book && d.character_book.entries) ? d.character_book.entries : [];
-        var manual = entries.filter(function(e){ return !(e && (e.cc_auto || (e.extensions && e.extensions.cc_auto))); }).length;
         var filled = function(v){ return String(v==null? "": v).trim().length > 0; };
         var charN = [d.name, d.description, d.personality, d.scenario].filter(filled).length;
         var worldN = ["timeline","factions","geo","power","daily"].filter(function(k){ return filled(s2.world[k]); }).length;
@@ -89,7 +90,7 @@
         return [
           { cur:1, title:t("step.char"), state: three(charN,4), note: charN+"/4" },
           { cur:0, title:t("step.world"), state: three(worldN,3), note: worldN+"/5" },
-          { cur:2, title:t("step.lore"), state: (entries.length>=5 && manual>=1) ? "ok" : (entries.length>0 ? "partial" : "missing"),
+          { cur:2, title:t("step.lore"), state: three(entries.length,5),
             note: t("common.entries",{n:String(entries.length)}) },
           { cur:6, title:t("step.greetings"), state: (firstOk && alt>=2 && grp>=1) ? "ok" : ((firstOk||alt||grp) ? "partial" : "missing"),
             note: (firstOk?1:0)+"+"+alt+"+"+grp },
