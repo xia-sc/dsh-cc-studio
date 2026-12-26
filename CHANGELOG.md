@@ -4,6 +4,33 @@
 
 格式：最新版本按「新增 / 修复」写；更早的小节按现象 → 根因 → 修法 → 生效方式。
 
+## 0.43.0
+
+**修复 GitHub issue #25：世界书「结构完成」与「共创」拆分 —— 自动条目结构达标即可直接校验**
+
+### 修复
+
+- **Issue #25：自动条目已满足结构仍被标 `partial`，并不断催模型补手动「共创」条目**
+  - 现象：`cc_patch_world({ autoLorebook: true, loreKeys })` 生成 5 条带实体触发词、装饰器与常驻条目的自动条目后，`workflow.state.lore` 仍是 `partial`（`step` 停在 4），`next` 要求继续 `cc_add_lorebook_entries` 凑「手动共创条目」；只有自动条目时 `cc_validate` 直接以「未完成共创」判失败，推动上层模型为达标编造内容，与写卡前置确认门禁冲突。
+  - 根因：`workflowStatus` 的 `loreState` 把「合计 ≥5 条」与「至少 1 条手动条目」绑在一起；`cc_validate` 把「只有自动条目」当 error；persona 第 4 步、`cc_add_lorebook_entries` 描述、`cc_patch_greetings` 的 warning 与客户端进度徽章都沿用了同一硬门槛。
+  - 修法：
+    - `lib/agent-workflow.js` 的 `workflowStatus` 新增 `structuralReady`（只看 validate 硬门槛：世界书合计 ≥5 条，与 `state.lore` 同义）、`coCreationPending`（没有用户参与的手动条目、且自动条目也没采用实体触发词时才为 true）、`loreGaps`（准确缺项：条数差额 / 缺 constant / 缺 `@@decorator` / 自动条目仍只有维度名或英文别名兜底 / 超出 `token_budget`）与 `coCreationHint`。插件自动注入的「设定铁律」「时间锚定」不算用户共创；用户提供或确认的 `loreKeys`（自动条目已采用非维度名触发词）计入共创口径。
+    - 世界书结构达标后流程直接进入第 5 步（问候语）→ 第 6 步（`cc_validate`）；`next` 不再要求为共创补条。结构不足时的第 4 步 `next` 与 `cc_patch_greetings` 的 warning 改为列出 `loreGaps` 的准确缺项（保留写卡前置确认门禁原文）；第 6 步 `next` 把缺 constant / 缺装饰器 / 泛词 keys / 超预算列为非阻塞缺项，共创仅作提示。
+    - `cc_validate`：只有 `structuralReady=false`（合计 <5 条）才报世界书 error，文案给出「卡内 + 共享书 = 合计、还差 N 条」；不再因「没有手动条目」判失败，改为 `warnings` 里的共创提示（不阻塞 valid）；顶层与 `workflow` 均回传 `structuralReady` / `coCreationPending`（顶层另带 `loreGaps`）。`constant` / `@@decorator` 仍按原 warning 级严格度提示，不升级为 error。
+    - persona 第 4 步、`cc_add_lorebook_entries` 与 `cc_patch_world` 的描述、`cc_patch_greetings` 的 warning、`lib/world-consts.js` / `lib/tool-contract.js` 的注释同步新口径；客户端 `draftProgress` 的世界书徽章改为只看条数三态（≥5 条即 `ok`），并重建 `lib/client.js`。
+  - 影响：自动条目 + 用户提供或确认的 `loreKeys` 即可完成并校验；纯自动（只有维度名兜底）或手动条目也会通过结构校验，共创与质量缺项以提示 / 警告形式给出，不再逼模型凑数。`manualLoreCount` / `manualLoreTotal` 计数仍保留（口径未变）。
+
+### 验证
+
+- 新增 `tests/issue-25.test.mjs`（已登记 `npm test`，28 项）：自动条目 + `loreKeys` 无手动条目时结构完成直接进入第 5/6 步并可 `cc_validate` 通过；纯自动条目时共创只提示且 validate 仍通过；五维仅 3 项时准确报「还差 2 条 / 缺 constant」并停在结构门槛；补结构后通过；缺 constant / `@@decorator` 时 `loreGaps` 与 warnings 准确提示且不阻塞；persona / 工具描述 / 客户端徽章（含重建产物）源码守卫。
+- 更新 `tests/tools-contract.test.mjs`、`tests/confirmation-gate.test.mjs`、`tests/issues-11-15.test.mjs` 中原按「在步骤 4 催手动共创条目」写的断言为新语义（第 4 步门禁用 `autoLorebook:false` 的空世界书场景验证）。
+- `npm test` 全量通过；`npm run build:client` 已重建 `lib/client.js`。
+- L2 快照复验：用本机 dsh 0.3.0-rc.5 重生成到临时文件比对，顶层 / 预设行集与包名同既有 fixture（锚 0.4.0-alpha.1）逐字一致，仅 generatedAt / dshVersion 不同；persona 文案改动不影响组合行集，故保留原 fixture 锚点。
+
+### 生效方式
+
+改了运行时工具半（`lib/agent.js` 的 `BUILD`、`lib/agent-workflow.js`、`lib/tools/analysis.js` / `character.js` / `world.js`）、预设声明（`presets/cc.patch.yml` 的 persona 文案）与客户端源码（重建 `lib/client.js`）。升级插件后**重启 dsh** 生效；客户端刷新页面即可看到进度徽章新口径。
+
 ## 0.42.6
 
 **修复 GitHub issue #18：空草稿顶部横幅指错「已存角色」方向，并把主动删卡归因成 host 重启**

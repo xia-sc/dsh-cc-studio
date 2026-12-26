@@ -63,9 +63,10 @@ async function fillCharacter() {
 await call('cc_new_card', { confirm: true });
 await fillCharacter();
 let r = await call('cc_patch_world', Object.assign({ autoLorebook: true, loreKeys: LORE_KEYS }, WORLD));
-check('① setup：五维齐、生成 5 条 auto 条目，工作流停在共创步骤 4',
-  r.workflow.step === 4 && r.autoLoreAdded === 5 && r.autoLoreTotal === 5,
-  JSON.stringify({ step: r.workflow.step, added: r.autoLoreAdded, total: r.autoLoreTotal }));
+check('① setup：五维齐、生成 5 条带实体触发词的 auto 条目 → 结构达标直接到第 5 步（Issue #25：共创 0 条不再阻塞）',
+  r.workflow.step === 5 && r.autoLoreAdded === 5 && r.autoLoreTotal === 5
+    && r.workflow.structuralReady === true && r.workflow.coCreationPending === false,
+  JSON.stringify({ step: r.workflow.step, added: r.autoLoreAdded, total: r.autoLoreTotal, structuralReady: r.workflow.structuralReady, coCreationPending: r.workflow.coCreationPending }));
 
 let draft = (await call('cc_get_card')).draft;
 let keysOk = true;
@@ -86,9 +87,10 @@ check('① Issue #12：普通中文句与中英混杂句不再被泛词拉入设
   sim.results.every(x => x.hits.length === 1 && x.hits[0].name === '力量体系' && x.hits[0].constant === true),
   JSON.stringify(sim.results.map(x => ({ text: x.text, hitCount: x.hitCount, hits: x.hits.map(h => h.name) }))));
 
-check('① Issue #15：loreKeys 生效后 workflow.next 不再断言「以维度名当触发词」，并说明仍需手动条目满足共创',
-  !/以维度名当触发词/.test(r.workflow.next)
-    && /采用实体名/.test(r.workflow.next) && /仍需手动条目满足共创/.test(r.workflow.next),
+check('① Issue #15 / #25：loreKeys 生效后 next 直接指向问候语，不再断言「以维度名当触发词」也不再催手动共创',
+  r.workflow.step === 5 && r.workflow.structuralReady === true && r.workflow.coCreationPending === false
+    && /cc_patch_greetings/.test(r.workflow.next) && !/以维度名当触发词/.test(r.workflow.next)
+    && !/手动条目满足共创|共创要求|cc_add_lorebook_entries/.test(r.workflow.next),
   String(r.workflow.next).slice(0, 180));
 check('① Issue #15：message 与 workflow.next 一致，不再出现「以维度名当触发词」',
   !/以维度名当触发词/.test(r.message) && r.message.includes(r.workflow.next),
@@ -100,10 +102,13 @@ await fillCharacter();
 r = await call('cc_patch_world', Object.assign({}, WORLD));
 const dimDraft = (await call('cc_get_card')).draft;
 const defaultGeo = dimsOf(dimDraft).find(e => e.name === '地理');
-check('① 未传 loreKeys：仍保留维度名+英文兜底，workflow.next 仍明确警告「以维度名当触发词」',
+check('① 未传 loreKeys：仍保留维度名+英文兜底；warnings 与 loreGaps 照实警告泛词，但结构达标不再阻塞 next',
   defaultGeo && defaultGeo.keys.indexOf('地理') >= 0 && defaultGeo.keys.indexOf('geography') >= 0
-    && /以维度名当触发词/.test(r.workflow.next) && (r.warnings || []).some(w => /维度名/.test(w)),
-  JSON.stringify({ keys: defaultGeo && defaultGeo.keys, next: String(r.workflow.next).slice(0, 90) }));
+    && (r.warnings || []).some(w => /维度名/.test(w))
+    && r.workflow.step === 5 && r.workflow.structuralReady === true && r.workflow.coCreationPending === true
+    && r.workflow.loreGaps.some(g => /条自动条目仍只用维度名/.test(g))
+    && !/以维度名当触发词/.test(r.workflow.next),
+  JSON.stringify({ keys: defaultGeo && defaultGeo.keys, next: String(r.workflow.next).slice(0, 90), gaps: r.workflow.loreGaps }));
 
 // 只给部分维度 loreKeys：其余维度照实警告，提示区分已采用/仍兜底的数量。
 await call('cc_new_card', { confirm: true });
@@ -111,10 +116,11 @@ await fillCharacter();
 r = await call('cc_patch_world', Object.assign({}, WORLD, {
   autoLorebook: true, loreKeys: { geo: LORE_KEYS.geo, daily: LORE_KEYS.daily },
 }));
-check('① 部分维度给了 loreKeys：next 分别报「已采用实体名」与「仍只有维度名兜底」，不把剩余死条目藏掉',
-  /2 条已按 loreKeys/.test(r.workflow.next) && /3 条仍只有维度名兜底/.test(r.workflow.next)
-    && (r.warnings || []).some(w => /只用了维度名当触发词/.test(w)),
-  JSON.stringify({ next: String(r.workflow.next).slice(0, 130), warnings: r.warnings }));
+check('① 部分维度给了 loreKeys：warnings 与 loreGaps 仍分别点出 2 条实体触发词与 3 条维度名兜底，不把剩余死条目藏掉',
+  (r.warnings || []).some(w => /自动生成的 3 条世界书条目只用了维度名当触发词/.test(w))
+    && r.workflow.step === 5 && r.workflow.structuralReady === true && r.workflow.coCreationPending === false
+    && r.workflow.loreGaps.some(g => /^3 条自动条目仍只用维度名/.test(g)),
+  JSON.stringify({ next: String(r.workflow.next).slice(0, 130), warnings: r.warnings, gaps: r.workflow.loreGaps }));
 
 // ——————————————————————————————————————————————————————————————
 // ② Issue #13 + #11：8 条世界书（5 auto + 2 manual + 1 canon）的体检
