@@ -218,7 +218,7 @@ check('④g 导入成功后回报「已导入：卡 · 世界书」',
 const entryNow = byLabel(tree, 'step.export')[0];
 // 弹层打开时工坊树仍在（遮罩覆盖），入口按钮不做选中态 —— 否则又是「两处看起来像选中」。
 check('⑤ 入口按钮不随弹层开关改变外观（不许造出第二处「看起来像选中」）',
-  !isActive(entryNow.props.style) && entryNow.props['aria-current'] == null && entryNow.props.style.background === '#7c5cff',
+  !isActive(entryNow.props.style) && entryNow.props['aria-current'] == null && String(entryNow.props.style.background || '').indexOf('linear-gradient') === 0,
   String(entryNow.props['aria-current']) + ' / ' + String(entryNow.props.style.background));
 
 // ⑥ 弹层本身：四枚导出 + 一枚校验，一处都不少

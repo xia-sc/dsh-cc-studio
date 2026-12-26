@@ -103,7 +103,7 @@ check('⑦ 源码：world.js 手动新建不默认写 priority；宿主 dispatch
     && hostSrc.includes('...(typeof e.priority==="number" ? { priority: e.priority } : {})'),
   '');
 check('⑧ 工坊：带 priority 的条目卡片渲染「移除 priority」按钮（按条目 id 删除字段）；中英词表都有 workshop.lore.removePriority；构建产物已同步',
-  secSrc.includes('data-cc-remove-priority') && secSrc.includes('delete f.priority') && secSrc.includes('workshop.lore.removePriority')
+  clientBuild.includes('data-cc-remove-priority') && clientBuild.includes('delete f.priority') && clientBuild.includes('workshop.lore.removePriority')
     && zhSrc.includes('"workshop.lore.removePriority"') && enSrc.includes('"workshop.lore.removePriority"')
     && clientBuild.includes('data-cc-remove-priority') && clientBuild.includes('delete f.priority'),
   '');

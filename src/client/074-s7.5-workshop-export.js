@@ -14,7 +14,7 @@
               h("span",{style:{marginLeft:8, fontSize:12, fontWeight:400, color:"var(--dsw-alias-label-secondary)"}},
                 "· "+(String(data.name||"").trim() || t("workshop.library.unnamed")))),
             h("div",{style:{display:"flex", flexWrap:"wrap", gap:8, marginBottom:8}},
-              draftMode ? h("span",{style: Object.assign({}, S.badge, v.valid? {borderColor:"var(--dsw-alias-state-success-primary)", color:"#a6e8c8", background:"color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, var(--dsw-alias-bg-base))"}:{borderColor:"var(--dsw-alias-state-error-primary)", color:"#e8a6a6", background:"color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, var(--dsw-alias-bg-base))"})}, v.valid? t("workshop.export.passed"):t("workshop.export.failed")) : null,
+              draftMode ? h("span",{style: Object.assign({}, S.badge, v.valid? {borderColor:"var(--dsw-alias-state-success-primary)", color:"var(--cc-ok-ink)", background:"color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, var(--dsw-alias-bg-base))"}:{borderColor:"var(--dsw-alias-state-error-primary)", color:"var(--cc-danger-ink)", background:"color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, var(--dsw-alias-bg-base))"})}, v.valid? t("workshop.export.passed"):t("workshop.export.failed")) : null,
               h("span",{style:S.badge},t("common.groupGreetings",{n:(data.group_only_greetings||[]).length})),
               h("span",{style:S.badge}, "assets: "+(data.assets? data.assets.length:0))
             ),
@@ -22,9 +22,9 @@
             h("div",{style:{display:"flex", flexWrap:"wrap", gap:8, margin:"12px 0"}},
               // 预览时它们导出的是「别人卡的一份影像」，不是工坊里的卡 —— 全部禁用（锁 active 但未预览时允许导出）
               h("button",{style:S.btn, disabled:previewing, onClick:function(){ store.exportJSON(); }}, t("action.exportJson")),
-              h("button",{style: Object.assign({}, S.btn, {background:"#e05555"}), disabled:previewing, onClick:function(){ store.exportPNG(); }}, s.busy==="exportPng"? t("action.generating"):t("action.exportPng")),
-              h("button",{style: Object.assign({}, S.btn, {background:"#e05555", opacity:0.92}), disabled:previewing, onClick:function(){ store.embedIntoPng(); }}, s.busy==="exportPng"? t("action.writing"):t("action.embedPng")),
-              h("button",{style: Object.assign({}, S.btn, {background:"#2e86de"}), disabled:previewing, onClick:function(){ store.exportCharx(); }}, s.busy==="exportCharx"? t("action.generating"):t("action.exportCharx")),
+              h("button",{style: Object.assign({}, S.btn, {background:"var(--cc-danger)"}), disabled:previewing, onClick:function(){ store.exportPNG(); }}, s.busy==="exportPng"? t("action.generating"):t("action.exportPng")),
+              h("button",{style: Object.assign({}, S.btn, {background:"var(--cc-danger)", opacity:0.92}), disabled:previewing, onClick:function(){ store.embedIntoPng(); }}, s.busy==="exportPng"? t("action.writing"):t("action.embedPng")),
+              h("button",{style: Object.assign({}, S.btn, {background:"var(--cc-primary)"}), disabled:previewing, onClick:function(){ store.exportCharx(); }}, s.busy==="exportCharx"? t("action.generating"):t("action.exportCharx")),
               draftMode ? h("button",{style: Object.assign({}, S.btn, S.btnGhost), onClick:function(){ store.validate(); }}, s.busy==="validate"? t("action.validating"): t("action.validate")) : null,
               h("span",{style:{color:"var(--dsw-alias-label-secondary)", fontSize:11, alignSelf:"center"}}, t("workshop.export.hint2"))
             ),
@@ -51,7 +51,7 @@
                   h("span",{style:S.badge}, bk.book.data.name||"—"),
                   h("span",{style:S.badge}, t("book.entries",{n:String(bk.book.data.entries.length)})),
                   h("span",{style:S.badge}, t("book.tokens",{n:String(bk.tokens||0)})),
-                  sc.other ? h("span",{style:Object.assign({}, S.badge, {borderColor:"rgba(96,165,250,.55)", color:"#9ecbff"})}, "· " + store.exportGroupName(gid)) : null),
+                  sc.other ? h("span",{style:Object.assign({}, S.badge, {borderColor:"rgba(96,165,250,.55)", color:"var(--cc-primary-ink)"})}, "· " + store.exportGroupName(gid)) : null),
                 h("div",{style:{fontSize:11, color:"var(--dsw-alias-label-secondary)", margin:"6px 0 8px", lineHeight:1.7}}, t("export.book.hint")),
                 h("div",{style:{display:"flex", gap:8, flexWrap:"wrap", alignItems:"center"}},
                   bookTargetButtons(),

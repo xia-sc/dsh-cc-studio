@@ -80,20 +80,20 @@
           close(); setModelFixText(""); setQuoteTarget(null);
         }
         var why = modelFixBlockedReason();
-        return h("div",{style:Object.assign({}, S.overlay, {background:"rgba(0,0,0,.55)", zIndex:44}), onClick:function(e){ if(e.target === e.currentTarget) close(); }},
+        return h("div",{style:Object.assign({}, S.overlay, {background:"var(--cc-scrim)", zIndex:44}), onClick:function(e){ if(e.target === e.currentTarget) close(); }, "data-cc-submodal":"1", role:"dialog", "aria-modal":"true", "aria-label":t("workshop.fixModel.title"), onKeyDown:function(ev){ trapModalKey(ev, close); }},
           h("div",{style:{width:"min(560px, 94vw)", background:"var(--dsw-alias-bg-layer-1)", border:"1px solid var(--dsw-alias-border-l1)", borderRadius:16, padding:"16px", boxShadow:"var(--dsw-shadow-lv3)"}},
             h("div",{style:{display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:10}},
               h("strong",{style:{fontSize:14, color:"var(--dsw-alias-label-primary)"}}, t("workshop.fixModel.title")),
               h("button",{type:"button", style:Object.assign({}, S.btnGhost, {padding:"4px 10px"}), onMouseDown:stopFocusSteal, onClick:close}, t("action.closeX"))),
             h("div",{style:{fontSize:11.5, lineHeight:1.7, color:"var(--dsw-alias-label-secondary)", marginBottom:8}},
               t("workshop.fixModel.dialogHint", { card: modelFixTarget().cardName || t("workshop.library.unnamed"), section: sectionNameOf(s.cur) })),
-            quoteTarget ? h("div",{style:{marginBottom:8, padding:"8px 10px", borderLeft:"2px solid #7c5cff", background:"var(--dsw-alias-bg-base)", borderRadius:6}},
-              h("div",{style:{fontSize:10.5, color:"#7c5cff", marginBottom:3}}, quoteTarget.ref ? (t("workshop.fixModel.quoteAt") + "：" + quoteTarget.ref) : t("workshop.fixModel.quote")),
+            quoteTarget ? h("div",{style:{marginBottom:8, padding:"8px 10px", borderLeft:"2px solid var(--cc-primary)", background:"var(--dsw-alias-bg-base)", borderRadius:6}},
+              h("div",{style:{fontSize:10.5, color:"var(--cc-primary-ink)", marginBottom:3}}, quoteTarget.ref ? (t("workshop.fixModel.quoteAt") + "：" + quoteTarget.ref) : t("workshop.fixModel.quote")),
               h("div",{style:{fontSize:11.5, lineHeight:1.7, color:"var(--dsw-alias-label-secondary)", maxHeight:110, overflow:"auto", whiteSpace:"pre-wrap", wordBreak:"break-word"}}, String(quoteTarget.text || ""))) : null,
-            h("textarea",{value:modelFixText, rows:5, placeholder:t("workshop.fixModel.placeholder"),
-              style:{width:"100%", boxSizing:"border-box", background:"var(--dsw-alias-bg-base)", border:"1px solid #7c5cff", borderRadius:8, color:"var(--dsw-alias-label-primary)", padding:"8px 9px", fontSize:12, lineHeight:1.7, fontFamily:"inherit", resize:"vertical"},
+            h("textarea",{value:modelFixText, rows:5, placeholder:t("workshop.fixModel.placeholder"), "aria-label":t("workshop.fixModel.placeholder"), autoFocus:true,
+              style:{width:"100%", boxSizing:"border-box", background:"var(--dsw-alias-bg-base)", border:"1px solid var(--cc-primary)", borderRadius:8, color:"var(--dsw-alias-label-primary)", padding:"8px 9px", fontSize:12, lineHeight:1.7, fontFamily:"inherit", resize:"vertical"},
               onChange:function(ev){ setModelFixText(ev.target.value); }}),
-            why ? h("div",{style:{marginTop:8, fontSize:11.5, color:"#e8a6a6", lineHeight:1.6}}, why) : null,
+            why ? h("div",{style:{marginTop:8, fontSize:11.5, color:"var(--cc-danger-ink)", lineHeight:1.6}}, why) : null,
             h("div",{style:{display:"flex", gap:8, marginTop:14, justifyContent:"flex-end"}},
               h("button",{type:"button", style:Object.assign({}, S.btnGhost, {border:"1px solid var(--dsw-alias-border-l1)", background:"transparent", color:"var(--dsw-alias-label-primary)", padding:"4px 12px"}), onMouseDown:stopFocusSteal, onClick:close}, t("action.cancel")),
               h("button",{type:"button", style:Object.assign({}, S.btn, {padding:"4px 14px"}), disabled:!canSend, onMouseDown:stopFocusSteal, onClick:submit}, t("workshop.fixModel.send")))));

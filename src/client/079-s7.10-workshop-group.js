@@ -16,8 +16,8 @@
         }
         var rowBtn = {font:"inherit", fontSize:11, padding:"2px 8px", borderRadius:8, background:"transparent", border:"1px solid var(--dsw-alias-border-l1)", color:"var(--dsw-alias-label-primary)", cursor:anyBusy? "default":"pointer", opacity:anyBusy? .5:1, flexShrink:0};
         var rowStyle = {display:"flex", alignItems:"center", gap:8, padding:"8px 10px", borderRadius:10, border:"1px solid var(--dsw-alias-border-l1)", background:"var(--dsw-alias-bg-layer-2)"};
-        var inputStyle = {flex:1, minWidth:0, boxSizing:"border-box", background:"var(--dsw-alias-bg-base)", border:"1px solid #7c5cff", borderRadius:8, color:"var(--dsw-alias-label-primary)", padding:"5px 8px", fontSize:12};
-        return h("div",{style:Object.assign({}, S.overlay, {background:"rgba(0,0,0,.55)", zIndex:40}), onClick:function(e){ if(e.target===e.currentTarget) closeDialog(); }},
+        var inputStyle = {flex:1, minWidth:0, boxSizing:"border-box", background:"var(--dsw-alias-bg-base)", border:"1px solid var(--cc-primary)", borderRadius:8, color:"var(--dsw-alias-label-primary)", padding:"5px 8px", fontSize:12};
+        return h("div",{style:Object.assign({}, S.overlay, {background:"var(--cc-scrim)", zIndex:40}), onClick:function(e){ if(e.target===e.currentTarget) closeDialog(); }, "data-cc-submodal":"1", role:"dialog", "aria-modal":"true", "aria-label":t("workshop.group.manageTitle"), onKeyDown:function(ev){ trapModalKey(ev, closeDialog); }},
           h("div",{style:{width:"min(460px, 92vw)", maxHeight:"82vh", display:"flex", flexDirection:"column", background:"var(--dsw-alias-bg-layer-1)", border:"1px solid var(--dsw-alias-border-l1)", borderRadius:16, padding:"16px", boxShadow:"var(--dsw-shadow-lv3)"}},
             h("div",{style:{display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:12}},
               h("strong",{style:{fontSize:14, color:"var(--dsw-alias-label-primary)"}}, t("workshop.group.manageTitle")),
@@ -44,45 +44,50 @@
                 var meta = t("workshop.group.adminMeta", {n: String((g.memberCount!=null ? g.memberCount : 0))})
                   + (g.hasBook ? " · " + t("workshop.group.adminBook", {n: String(g.bookEntries||0)}) : "");
                 var isCur = String(s.currentGroupId||"") === gid;
-                return h("div",{key:gid, style:Object.assign({}, rowStyle, {border:"1px solid " + (isCur ? "#7c5cff" : "var(--dsw-alias-border-l1)")})},
+                return h("div",{key:gid, style:Object.assign({}, rowStyle, {border:"1px solid " + (isCur ? "var(--cc-primary)" : "var(--dsw-alias-border-l1)")})},
                   h("div",{style:{flex:1, minWidth:0}},
-                    h("div",{style:{fontSize:12, fontWeight:600, color:isCur? "#7c5cff":"var(--dsw-alias-label-primary)", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap"}}, String(g.name||"")),
+                    h("div",{style:{fontSize:12, fontWeight:600, color:isCur? "var(--cc-primary-ink)":"var(--dsw-alias-label-primary)", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap"}}, String(g.name||"")),
                     h("div",{style:{fontSize:10.5, marginTop:2, color:"var(--dsw-alias-label-secondary)"}}, meta)),
                   h("button",{type:"button", title:t("workshop.group.adminRenameTip"), style:rowBtn, disabled:anyBusy, onMouseDown:stopFocusSteal,
                     onClick:function(){ setGaEdit({id:gid, name:String(g.name||"")}); }}, t("workshop.group.adminRename")),
-                  h("button",{type:"button", title:t("workshop.group.adminDeleteTip"), style:Object.assign({}, rowBtn, {border:"1px solid rgba(224,85,85,.55)", color:"#e05555"}), disabled:anyBusy, onMouseDown:stopFocusSteal,
+                  h("button",{type:"button", title:t("workshop.group.adminDeleteTip"), style:Object.assign({}, rowBtn, {border:"1px solid var(--cc-danger-soft)", color:"var(--cc-danger-ink)"}), disabled:anyBusy, onMouseDown:stopFocusSteal,
                     onClick:function(){ store.deleteGroup(gid); }}, t("common.delete")));
               }) : h("div",{style:{fontSize:12, color:"var(--dsw-alias-label-secondary)", padding:"12px 4px", textAlign:"center", lineHeight:1.6}}, t("workshop.group.adminEmpty"))),
             h("div",{style:{fontSize:11, color:"var(--dsw-alias-label-secondary)", marginTop:12, lineHeight:1.6}}, t("workshop.group.adminHint")),
             s.groupAdminMsg ? h("div",{style:{fontSize:11.5, color:"var(--dsw-alias-label-primary)", marginTop:8, lineHeight:1.6}}, s.groupAdminMsg) : null));
       }
-      return h("div",{style:S.overlay,
+      return h("div",{style:S.overlay, className:"cc-scope", "data-cc-theme": s.theme,
         onClick:function(e){ if(e.target===e.currentTarget) store.setPanel(false); },
         // 鼠标一操作就收起键盘焦点环：否则「键盘 Tab 聚焦 A → 鼠标点顶部胶囊切步」时，
         // A 的光环会一直挂在那儿，看起来又是一个「选中」。这里只清我们自己的环，不抢焦点
         // （输入框/文本域照常能点进去）。
         onMouseDown:function(){ if(focusKey) setFocusKey(null); }},
-        h("div",{style:S.workshop, role:"dialog", "aria-modal":"true"},
+        h("div",{style:S.workshop, role:"dialog", "aria-modal":"true", "aria-label":t("panel.title"), ref:panelElRef, tabIndex:-1},
           h("div",{style:S.head},
             h("div",{style:{display:"flex", gap:12, alignItems:"center", flexWrap:"wrap"}},
               h("strong",null, "🎭 "+t("panel.title")),
               h("span",{style:S.badge}, t("panel.badge") + ((s.buildInfo && s.buildInfo.build) ? " · v" + s.buildInfo.build : "")),
-              (s.buildInfo && s.buildInfo.needsReload) ? h("span",{style:{fontSize:11, color:"#e8a643"}, "data-cc-stale-build":"1"}, t("build.stale").replace("{disk}", String(s.buildInfo.diskVersion || "?")).replace("{build}", String(s.buildInfo.build || "?"))) : null,
+              (s.buildInfo && s.buildInfo.needsReload) ? h("span",{style:{fontSize:11, color:"var(--cc-warn-ink)"}, "data-cc-stale-build":"1"}, t("build.stale").replace("{disk}", String(s.buildInfo.diskVersion || "?")).replace("{build}", String(s.buildInfo.build || "?"))) : null,
             ),
             // 工具条右侧只留关闭：这里原本还有一枚「⬇ 导出 JSON」（与导出页里的「⬇ JSON」重复，0.4.1 归一）。
             // 关闭做成 ✕ 图标按钮：不再占「收起」两个字的宽度，悬停给红底 —— 红色是「离开 / 收起」的通用暗示，
             // 平时保持低调的描边样式。hover 用局部 state（内联样式没有伪类），鼠标按下仍不抢焦点（同步骤项）。
-            h("button",{type:"button", title:t("action.close"), "aria-label":t("action.close"),
-              style:{ appearance:"none", boxSizing:"border-box", width:30, height:30, display:"flex", alignItems:"center", justifyContent:"center",
-                padding:0, font:"inherit", fontSize:15, lineHeight:1, cursor:"pointer", borderRadius:8,
-                background: hoverKey==="close"? "#e05555" : "transparent",
-                border:"1px solid "+(hoverKey==="close"? "#e05555" : "var(--dsw-alias-border-l1)"),
-                color: hoverKey==="close"? "#fff" : "var(--dsw-alias-label-primary)",
-                transition:"background .12s ease, border-color .12s ease, color .12s ease" },
-              onMouseDown:stopFocusSteal,
-              onMouseEnter:function(){ setHoverKey("close"); },
-              onMouseLeave:function(){ setHoverKey(null); },
-              onClick:function(){ store.setPanel(false); }}, "✕")
+            h("div",{style:{display:"flex", alignItems:"center", gap:8, flex:"none"}},
+              h("button",{type:"button", title:t(s.theme==="dark"?"theme.toLight":"theme.toDark"), "aria-label":t(s.theme==="dark"?"theme.toLight":"theme.toDark"),
+                style:{appearance:"none", border:"1px solid var(--dsw-alias-border-l1)", background:"var(--dsw-alias-bg-layer-2)", color:"var(--dsw-alias-label-primary)", borderRadius:999, height:30, padding:"0 11px", fontSize:11.5, fontWeight:700, cursor:"pointer", boxShadow:"var(--cc-flat, none)", fontFamily:"inherit"},
+                onMouseDown:stopFocusSteal, onClick:function(){ store.toggleTheme(); }}, t(s.theme==="dark"?"theme.lightShort":"theme.darkShort")),
+              h("button",{type:"button", title:t("action.close"), "aria-label":t("action.close"),
+                style:{ appearance:"none", boxSizing:"border-box", width:30, height:30, display:"flex", alignItems:"center", justifyContent:"center",
+                  padding:0, font:"inherit", fontSize:15, lineHeight:1, cursor:"pointer", borderRadius:8,
+                  background: hoverKey==="close"? "#e05555" : "transparent",
+                  border:"1px solid "+(hoverKey==="close"? "#e05555" : "var(--dsw-alias-border-l1)"),
+                  color: hoverKey==="close"? "#fff" : "var(--dsw-alias-label-primary)",
+                  transition:"background .12s ease, border-color .12s ease, color .12s ease" },
+                onMouseDown:stopFocusSteal,
+                onMouseEnter:function(){ setHoverKey("close"); },
+                onMouseLeave:function(){ setHoverKey(null); },
+                onClick:function(){ store.setPanel(false); }}, "✕")
+            )
           ),
           (function(){
             var st = s.draftStatus;
@@ -156,7 +161,7 @@
             }
             return null;
           })(),
-          h("div",{style:S.anchorbar},
+          h("div",{style:S.anchorbar, role:"navigation", "aria-label":t("workshop.aria.sections")},
             (function(){
               var prog = draftProgress(s);
               var byCur = {};
@@ -180,30 +185,6 @@
                 tabBtn(7, t("step.book"), bookProg)
               ];
             })(),
-            h("div",{style:{flex:1}}),
-            h("div",{style:{display:"flex", gap:6, alignItems:"center", padding:"6px 0", flex:"none"}},
-              h("button",{type:"button", title:t("action.refreshDraftHint"), "aria-label":t("action.refreshDraft"), style:Object.assign({}, S.btn, {background:"transparent", border:"1px solid var(--dsw-alias-border-l1)", color:"var(--dsw-alias-label-primary)"}), onMouseDown:stopFocusSteal, onClick:function(){ store.refreshDraft(); }}, s.busy==="refreshDraft"? t("action.refreshing") : t("action.refreshDraft")),
-              h("button",{type:"button", style:Object.assign({}, S.btn, {background:"transparent", border:"1px solid var(--dsw-alias-border-l1)", color:"var(--dsw-alias-label-primary)"}), onMouseDown:stopFocusSteal, onClick:function(){ store.validate(); }}, s.busy==="validate"? t("action.validating") : t("action.validate")),
-              h("button",{type:"button", style:S.btn, onMouseDown:stopFocusSteal, onClick:function(){ openExportPanel(); }}, t("step.export")),
-h("button",{type:"button", style:Object.assign({}, S.btn, {background:"transparent", border:"1px solid var(--dsw-alias-border-l1)", color:"var(--dsw-alias-label-primary)"}), disabled:readOnly, onMouseDown:stopFocusSteal, onClick:function(){ store.saveCurrentToLibrary(); }}, t("workshop.library.save")),
-              // 0.23.0：重命名从左侧 ⋯ 菜单搬到动作栏（作用于当前载入的这张卡）。
-              // 0.39.1：动作栏的「＋ 组」已删 —— 新建分组只走左栏头部的 📁 分组管理弹层。
-              h("button",{type:"button", style:Object.assign({}, S.btn, {background:"transparent", border:"1px solid var(--dsw-alias-border-l1)", color:"var(--dsw-alias-label-primary)"}),
-                disabled:!s.currentLibraryId || !!s.libraryBusy || previewing, onMouseDown:stopFocusSteal,
-                onClick:function(){ var ce = currentLibraryEntry(); if(ce) setRenameDraft(String(ce.name||"")); }}, t("workshop.library.rename")),
-              // 0.22.0：卡片的「删除 / 分组」收到这里（作用于当前载入的库卡），卡片上不再有按钮。
-              (function(){
-                var ce = currentLibraryEntry();
-                var dis = !s.currentLibraryId || !!s.libraryBusy;
-                return h("select",{disabled:dis, value: ce ? String(ce.groupId||"") : "", title:t("workshop.group.assign"),
-                  style:{background:"transparent", border:"1px solid var(--dsw-alias-border-l1)", borderRadius:8, color:(ce && ce.groupId)? "#7c5cff":"var(--dsw-alias-label-secondary)", fontSize:11, padding:"4px 6px", maxWidth:110},
-                  onChange:function(ev){ if(s.currentLibraryId) store.assignGroup(s.currentLibraryId, ev.target.value||null); }},
-                  h("option",{value:""}, t("workshop.group.none")),
-                  (s.groups||[]).map(function(g){ return h("option",{key:g.id, value:g.id}, g.name); }));
-              })(),
-              h("button",{type:"button", style:Object.assign({}, S.btn, {background:"transparent", border:"1px solid #3a2a2a", color:"#e8a6a6"}), disabled:!s.currentLibraryId || !!s.libraryBusy, onMouseDown:stopFocusSteal, onClick:function(){ if(s.currentLibraryId) store.deleteFromLibrary(s.currentLibraryId); }}, t("common.delete")),
-              h("button",{type:"button", style:Object.assign({}, S.btn, {background:"transparent", border:"1px solid rgba(224,85,85,.55)", color:"#e05555"}), disabled:readOnly, onMouseDown:stopFocusSteal, onClick:function(){ if(!readOnly && confirmClear(t)) store.clearDraft(); }}, t("action.clear")),
-            )
           ),
           h("div",{style:bodyStyle},
             renderLibrary(),
@@ -214,22 +195,45 @@ h("button",{type:"button", style:Object.assign({}, S.btn, {background:"transpare
               foldPanel("preview", t("workshop.preview.title"),
                 h("span",{style:{display:"flex", gap:6, alignItems:"center", flexShrink:0}},
                   h("span",{style:S.badge}, t("common.spec")),
-                  h("span",{style:Object.assign({}, S.badge, s.valid.valid? {color:"#a6e8c8", borderColor:"var(--dsw-alias-state-success-primary)"}:{color:"#e8a6a6", borderColor:"var(--dsw-alias-state-error-primary)"})}, s.valid.valid? t("common.passed"):t("common.failed"))),
+                  h("span",{style:Object.assign({}, S.badge, s.valid.valid? {color:"var(--cc-ok-ink)", borderColor:"var(--dsw-alias-state-success-primary)"}:{color:"var(--cc-danger-ink)", borderColor:"var(--dsw-alias-state-error-primary)"})}, s.valid.valid? t("common.passed"):t("common.failed"))),
                 function(){ return h("pre",{style:{whiteSpace:"pre-wrap", wordBreak:"break-all", background:"var(--dsw-alias-bg-base)", border:"1px solid var(--dsw-alias-border-l1)", borderRadius:10, padding:12, maxHeight:420, overflow:"auto", margin:0, fontSize:11, lineHeight:1.6}}, JSON.stringify(s.draft, null, 2)); }),
               foldPanel("cbs", t("workshop.preview.cbsTitle"), null,
                 function(){ return h("div",null,
                   h("div",{style:{display:"flex", flexWrap:"wrap", gap:6}}, ["{{char}}","{{user}}","{{random:A,B}}","{{roll:d6}}",t("workshop.preview.cbsComment")].map(function(c){ return h("span",{key:c, style:S.chip}, c); })),
                   h("div",{style:{color:"var(--dsw-alias-label-secondary)", fontSize:12, marginTop:8}}, t("workshop.preview.cbsHint"))); }),
             ),
+          ),
+          h("footer",{style:S.actionbar, "aria-label": t("workshop.footer.aria")},
+            h("div",{role:"status", "aria-live":"polite", style:{display:"flex", alignItems:"center", gap:8, minWidth:0, maxWidth:"100%", marginRight:"auto", fontSize:11.5, fontWeight:600, color:"var(--cc-text-2)"}},
+              h("span",{style:S.statusDot, "aria-hidden":"true"}),
+              h("span",{style:{overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap"}}, s.lastMsg || t("workshop.footer.ready"))),
+            h("div",{style:{display:"flex", alignItems:"center", gap:8, flexWrap:"wrap"}},
+              h("button",{type:"button", title:t("action.refreshDraftHint"), "aria-label":t("action.refreshDraft"), style:Object.assign({}, S.btn, S.btnGhost, {border:"1px solid var(--cc-hairline)"}), onMouseDown:stopFocusSteal, onClick:function(){ store.refreshDraft(); }}, s.busy==="refreshDraft"? t("action.refreshing") : t("action.refreshDraft")),
+              h("button",{type:"button", style:Object.assign({}, S.btn, S.btnGhost, {border:"1px solid var(--cc-hairline)"}), onMouseDown:stopFocusSteal, onClick:function(){ store.validate(); }}, s.busy==="validate"? t("action.validating") : t("action.validate")),
+              h("button",{type:"button", style:S.btn, onMouseDown:stopFocusSteal, onClick:function(){ openExportPanel(); }}, t("step.export")),
+              h("button",{type:"button", style:Object.assign({}, S.btn, S.btnGhost, {border:"1px solid var(--cc-hairline)"}), disabled:!s.currentLibraryId || !!s.libraryBusy || previewing, onMouseDown:stopFocusSteal, onClick:function(){ var ce = currentLibraryEntry(); if(ce) setRenameDraft(String(ce.name||"")); }}, t("workshop.library.rename")),
+              (function(){
+                var ce = currentLibraryEntry();
+                var dis = !s.currentLibraryId || !!s.libraryBusy;
+                return h("select",{disabled:dis, value: ce ? String(ce.groupId||"") : "", title:t("workshop.group.assign"), "aria-label":t("workshop.group.assign"),
+                  style:{background:"var(--cc-surface-lo)", border:"1px solid var(--cc-hairline)", borderRadius:10, color: ce && ce.groupId ? "var(--cc-primary-ink)" : "var(--cc-text-2)", fontSize:11.5, padding:"6px 8px", maxWidth:130, minHeight:36, fontFamily:"inherit"},
+                  onChange:function(ev){ if(s.currentLibraryId) store.assignGroup(s.currentLibraryId, ev.target.value||null); }},
+                  h("option",{value:""}, t("workshop.group.none")),
+                  (s.groups||[]).map(function(g){ return h("option",{key:g.id, value:g.id}, g.name); }));
+              })(),
+              h("button",{type:"button", style:Object.assign({}, S.btn, S.btnGhost, {border:"1px solid var(--cc-danger-soft)", color:"var(--cc-danger-ink)"}), disabled:!s.currentLibraryId || !!s.libraryBusy, onMouseDown:stopFocusSteal, onClick:function(){ if(s.currentLibraryId) store.deleteFromLibrary(s.currentLibraryId); }}, t("common.delete")),
+              h("button",{type:"button", style:Object.assign({}, S.btn, S.btnGhost, {border:"1px solid var(--cc-danger-soft)", color:"var(--cc-danger-ink)"}), disabled:readOnly, onMouseDown:stopFocusSteal, onClick:function(){ if(!readOnly && confirmClear(t)) store.clearDraft(); }}, t("action.clear")),
+              h("button",{type:"button", style:S.actionPrimary, disabled:readOnly, onMouseDown:stopFocusSteal, onClick:function(){ store.saveCurrentToLibrary(); }}, t("workshop.library.save")),
+            )
           )
         ),
-        s.editingWorld ? h("div",{style:Object.assign({}, S.overlay, {background:"rgba(0,0,0,.55)", zIndex:40}), onClick:function(e){ if(e.target===e.currentTarget) store.setEditingWorld(null); }},
+        s.editingWorld ? h("div",{style:Object.assign({}, S.overlay, {background:"var(--cc-scrim)", zIndex:40}), onClick:function(e){ if(e.target===e.currentTarget) store.setEditingWorld(null); }, "data-cc-submodal":"1", role:"dialog", "aria-modal":"true", "aria-label":t("workshop.edit.title",{title:({timeline:t("workshop.world.timeline"), factions:t("workshop.world.factions"), geo:t("workshop.world.geo"), power:t("workshop.world.power"), daily:t("workshop.world.daily")}[s.editingWorld] || s.editingWorld)}), onKeyDown:function(ev){ trapModalKey(ev, function(){ store.setEditingWorld(null); }); }},
           h("div",{style:{width:"min(720px, 92vw)", maxHeight:"82vh", background:"var(--dsw-alias-bg-layer-1)", border:"1px solid var(--dsw-alias-border-l1)", borderRadius:16, padding:"16px", display:"flex", flexDirection:"column", boxShadow:"var(--dsw-shadow-lv3)"}},
             h("div",{style:{display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:12}},
               h("strong",{style:{fontSize:14, color:"var(--dsw-alias-label-primary)"}}, t("workshop.edit.title",{title:({timeline:t("workshop.world.timeline"), factions:t("workshop.world.factions"), geo:t("workshop.world.geo"), power:t("workshop.world.power"), daily:t("workshop.world.daily")}[s.editingWorld] || s.editingWorld)})),
               h("button",{style:Object.assign({}, S.btnGhost, {padding:"4px 10px"}), onClick:function(){ store.setEditingWorld(null); }}, t("action.closeX"))
             ),
-            h("textarea",{style:Object.assign({}, S.textarea, {minHeight:320, flex:1, maxHeight:"60vh"}), value: s.world[s.editingWorld]||"", readOnly: readOnly, onChange:function(e){ store.setWorldPatch(s.editingWorld, e.target.value); }, autoFocus:true, placeholder:t("workshop.world.placeholder")}),
+            h("textarea",{style:Object.assign({}, S.textarea, {minHeight:320, flex:1, maxHeight:"60vh"}), value: s.world[s.editingWorld]||"", readOnly: readOnly, onChange:function(e){ store.setWorldPatch(s.editingWorld, e.target.value); }, autoFocus:true, placeholder:t("workshop.world.placeholder"), "aria-label":t("workshop.world.placeholder")}),
             h("div",{style:{display:"flex", gap:8, marginTop:12, justifyContent:"space-between", alignItems:"center"}},
               h("div",{style:{fontSize:11, color:"var(--dsw-alias-label-secondary)"}}, t("workshop.world.charsHint",{n:String((s.world[s.editingWorld]||"").length)})),
               h("div",{style:{display:"flex", gap:8}},
@@ -239,13 +243,13 @@ h("button",{type:"button", style:Object.assign({}, S.btn, {background:"transpare
             )
           )
         ) : null,
-            s.editingText ? h("div",{style:Object.assign({}, S.overlay, {background:"rgba(0,0,0,.55)", zIndex:40}), onClick:function(e){ if(e.target===e.currentTarget) store.clearEditingText(); }},
+            s.editingText ? h("div",{style:Object.assign({}, S.overlay, {background:"var(--cc-scrim)", zIndex:40}), onClick:function(e){ if(e.target===e.currentTarget) store.clearEditingText(); }, "data-cc-submodal":"1", role:"dialog", "aria-modal":"true", "aria-label":t("workshop.edit.title",{title:(s.editingText.title||t("workshop.edit.fallbackTitle"))}), onKeyDown:function(ev){ trapModalKey(ev, function(){ store.clearEditingText(); }); }},
               h("div",{style:{width:"min(720px, 92vw)", maxHeight:"82vh", background:"var(--dsw-alias-bg-layer-1)", border:"1px solid var(--dsw-alias-border-l1)", borderRadius:16, padding:"16px", display:"flex", flexDirection:"column", boxShadow:"var(--dsw-shadow-lv3)"}},
                 h("div",{style:{display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:12}},
                   h("strong",{style:{fontSize:14, color:"var(--dsw-alias-label-primary)"}}, t("workshop.edit.title",{title:(s.editingText.title||t("workshop.edit.fallbackTitle"))})),
                   h("button",{style:Object.assign({}, S.btnGhost, {padding:"4px 10px"}), onClick:function(){ store.clearEditingText(); }}, t("action.closeX"))
                 ),
-                h("textarea",{style:Object.assign({}, S.textarea, {minHeight:320, flex:1, maxHeight:"60vh"}), value: s.editingText.value||"", readOnly: readOnly, onChange:function(e){ store.updateEditingText(e.target.value); }, autoFocus:true, placeholder:t("workshop.edit.placeholder")}),
+                h("textarea",{style:Object.assign({}, S.textarea, {minHeight:320, flex:1, maxHeight:"60vh"}), value: s.editingText.value||"", readOnly: readOnly, onChange:function(e){ store.updateEditingText(e.target.value); }, autoFocus:true, placeholder:t("workshop.edit.placeholder"), "aria-label":t("workshop.edit.placeholder")}),
                 h("div",{style:{display:"flex", gap:8, marginTop:12, justifyContent:"space-between", alignItems:"center"}},
                   h("div",{style:{fontSize:11, color:"var(--dsw-alias-label-secondary)"}}, t("workshop.edit.charsSync",{n:String((s.editingText.value||"").length)})),
                   h("div",{style:{display:"flex", gap:8}},

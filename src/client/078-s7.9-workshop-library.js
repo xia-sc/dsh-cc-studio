@@ -49,13 +49,13 @@
         var value = String(opts.value == null ? "" : opts.value);
         var canOk = !!value.trim();
         function submit(){ if(canOk) opts.onOk(value.trim()); }
-        return h("div",{style:Object.assign({}, S.overlay, {background:"rgba(0,0,0,.55)", zIndex:40}), onClick:function(e){ if(e.target===e.currentTarget) opts.onClose(); }},
+        return h("div",{style:Object.assign({}, S.overlay, {background:"var(--cc-scrim)", zIndex:40}), onClick:function(e){ if(e.target===e.currentTarget) opts.onClose(); }, "data-cc-submodal":"1", role:"dialog", "aria-modal":"true", "aria-label":String(opts.title || ""), onKeyDown:function(ev){ trapModalKey(ev, opts.onClose); }},
           h("div",{style:{width:"min(380px, 92vw)", background:"var(--dsw-alias-bg-layer-1)", border:"1px solid var(--dsw-alias-border-l1)", borderRadius:16, padding:"16px", boxShadow:"var(--dsw-shadow-lv3)"}},
             h("div",{style:{display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:12}},
               h("strong",{style:{fontSize:14, color:"var(--dsw-alias-label-primary)"}}, opts.title),
               h("button",{type:"button", style:Object.assign({}, S.btnGhost, {padding:"4px 10px"}), onMouseDown:stopFocusSteal, onClick:opts.onClose}, t("action.closeX"))),
-            h("input",{autoFocus:true, value:value, placeholder:opts.placeholder||"",
-              style:{width:"100%", boxSizing:"border-box", background:"var(--dsw-alias-bg-base)", border:"1px solid #7c5cff", borderRadius:8, color:"var(--dsw-alias-label-primary)", padding:"7px 9px", fontSize:12},
+            h("input",{autoFocus:true, value:value, placeholder:opts.placeholder||"", "aria-label":String(opts.placeholder || opts.title || ""),
+              style:{width:"100%", boxSizing:"border-box", background:"var(--dsw-alias-bg-base)", border:"1px solid var(--cc-primary)", borderRadius:8, color:"var(--dsw-alias-label-primary)", padding:"7px 9px", fontSize:12},
               onChange:function(ev){ opts.onChange(ev.target.value); },
               onKeyDown:function(ev){ if(ev.key==="Enter") submit(); if(ev.key==="Escape") opts.onClose(); }}),
             h("div",{style:{display:"flex", gap:8, marginTop:14, justifyContent:"flex-end"}},
@@ -90,7 +90,7 @@
       function groupHead(name, count, hasBook){
         return h("div",{style:{display:"flex", alignItems:"center", gap:8, padding:"8px 2px 0"}},
           h("span",{style:{fontSize:11, fontWeight:600, color:"var(--dsw-alias-label-secondary)", whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis"}}, String(name)),
-          hasBook ? h("span",{style:{fontSize:10, color:"#7c5cff", flexShrink:0}}, "📖") : null,
+          hasBook ? h("span",{"aria-hidden":"true", style:{fontSize:10, color:"var(--cc-primary-ink)", flexShrink:0}}, "📖") : null,
           h("span",{style:{flex:1, height:1, background:"var(--dsw-alias-border-l1)"}}),
           h("span",{style:{fontSize:10, color:"var(--dsw-alias-label-secondary)", flexShrink:0}}, String(count)));
       }
@@ -186,12 +186,12 @@
               // ⋯ 菜单：0.23.0 起只留「导入」。重命名 / 新建分组搬到动作栏并改成弹框，
               // 「另存为新」整条删除（与「保存当前」共用同一个端点，入口留着只会让两条路径行为分叉）。
               h("details",{style:{position:"relative"}},
-                h("summary",{style:{listStyle:"none", cursor:"pointer", padding:"2px 7px", fontSize:14, lineHeight:"20px", color:"var(--dsw-alias-label-secondary)", borderRadius:6, border:"1px solid var(--dsw-alias-border-l1)", outline:"none"}}, "⋯"),
+                h("summary",{title:t("workshop.library.actions"), "aria-label":t("workshop.library.actions"), style:{listStyle:"none", cursor:"pointer", padding:"2px 7px", fontSize:14, lineHeight:"20px", color:"var(--dsw-alias-label-secondary)", borderRadius:6, border:"1px solid var(--dsw-alias-border-l1)", outline:"none"}}, "⋯"),
                 h("div",{style:{position:"absolute", right:0, top:"calc(100% + 6px)", zIndex:5, minWidth:150, background:"var(--dsw-alias-bg-layer-1)", border:"1px solid var(--dsw-alias-border-l1)", borderRadius:10, padding:6, boxShadow:"var(--dsw-shadow-lv3, 0 8px 24px rgba(0,0,0,.25))", display:"flex", flexDirection:"column", gap:2}},
                   menuItem(t("workshop.library.import"), function(){ store.importAny(); }, s.libraryBusy==="import"))),
-              h("button",{style:Object.assign({}, S.btnGhost, {border:"1px solid var(--dsw-alias-border-l1)", background:"transparent", color:"var(--dsw-alias-label-secondary)", borderRadius:8, padding:"4px 6px", fontSize:11, cursor:"pointer"}), onClick:function(){ store.toggleLibraryCollapsed(); }, title:t("workshop.library.collapse")}, "«"))),
+              h("button",{type:"button", style:Object.assign({}, S.btnGhost, {border:"1px solid var(--dsw-alias-border-l1)", background:"transparent", color:"var(--dsw-alias-label-secondary)", borderRadius:8, padding:"4px 6px", fontSize:11, cursor:"pointer"}), onClick:function(){ store.toggleLibraryCollapsed(); }, title:t("workshop.library.collapse"), "aria-label":t("workshop.library.collapse")}, "«"))),
           h("div",{style:{padding:"8px", borderBottom:"1px solid var(--dsw-alias-border-l1)"}},
-            h("input",{placeholder:t("workshop.library.searchPlaceholder"), style:{width:"100%", boxSizing:"border-box", maxWidth:"100%", background:"var(--dsw-alias-bg-base)", border:"1px solid var(--dsw-alias-border-l1)", borderRadius:8, color:"var(--dsw-alias-label-primary)", padding:"6px 8px", fontSize:12}, value:s.libraryQuery, onChange:function(e){ store.setLibraryQuery(e.target.value); }})),
+            h("input",{placeholder:t("workshop.library.searchPlaceholder"), "aria-label":t("workshop.library.searchPlaceholder"), style:{width:"100%", boxSizing:"border-box", maxWidth:"100%", background:"var(--dsw-alias-bg-base)", border:"1px solid var(--dsw-alias-border-l1)", borderRadius:8, color:"var(--dsw-alias-label-primary)", padding:"8px 10px", fontSize:12, boxShadow:"var(--cc-pressed-sm)"}, value:s.libraryQuery, onChange:function(e){ store.setLibraryQuery(e.target.value); }})),
           h("div",{style:S.libraryList}, renderFlatList()),
           (function(){
             var ds = s.deletedSnapshots || [];

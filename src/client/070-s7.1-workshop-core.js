@@ -44,6 +44,11 @@
       var bookFormRef=React.useState({name:"", keys:"", content:""}); var bookForm=bookFormRef[0], setBookForm=bookFormRef[1];
       // 0.24.2：一个 key 只自动试一次（失败也不反复打 RPC）
       var autoValidateKeyRef = React.useRef("");
+      var panelElRef = React.useRef(null);
+      var panelWasOpenRef = React.useRef(false);
+      var loreScopeRef = React.useRef("");
+      var subPrevRef = React.useRef("");
+      var subTriggerRef = React.useRef(null);
       React.useEffect(function(){
         if(!s.panelOpen) return;
         if(s.busy === "validate") return;
@@ -63,6 +68,19 @@
           if(String(s.currentGroupId||"") && s.currentGroupId !== "__none") store.loadBook();
         }
       }, [s.panelOpen]);
+      // 0.47.0（Issue #27）：世界书页打开（或切卡 / 宿主草稿 rev 变化）时自动跑一次「试一句」，
+      // 用户不用先点按钮就能看到命中与常驻开销；失败只进 loreError，不污染 lastMsg。
+      React.useEffect(function(){
+        if(!s.panelOpen){ loreScopeRef.current = ""; return; }
+        if(s.cur !== 2) return;
+        var scope = String(s.currentSessionId || "") + "|" + String(s.currentLibraryId || "");
+        if(loreScopeRef.current === scope) return;
+        loreScopeRef.current = scope;
+        // 首次进入世界书 / 切卡 / 切会话时重跑，并清掉上一份草稿留下的 diff；
+        // 不随滚动高亮回切或轮询 rev 反复重跑（否则用户刚改完 key 的命中 diff 会被冲成「命中无变化」）。
+        if(!s.loreText){ try{ store.clearLoreResult(); }catch(e){} return; }
+        store.runLorePreview(s.loreText, true);
+      }, [s.panelOpen, s.cur, s.currentLibraryId, s.currentSessionId]);
       // 0.24.0：选中正文一段文字 → 浮出「✨ 让模型改」。
       // 只认 #cc-scroller 内的选区（工坊正文），且至少 4 个字 —— 单击、拖动滚动条、
       // 选中卡片标题这种都不该弹。mouseup 管鼠标，keyup 管 Shift+方向键。
@@ -181,6 +199,66 @@
         if(s.validationReport) return;
         try{ store.validate(); }catch(e){}
       }, [s.panelOpen]);
+      // 0.47.0（Issue #32）：工坊打开时把焦点移入对话框；关闭后把焦点还给打开它的胶囊。
+      React.useEffect(function(){
+        var was = !!panelWasOpenRef.current;
+        panelWasOpenRef.current = !!s.panelOpen;
+        if(typeof document === "undefined") return;
+        if(s.panelOpen && !was){
+          var el = panelElRef.current;
+          if(el && typeof el.focus === "function"){ try{ el.focus({preventScroll:true}); }catch(e){ try{ el.focus(); }catch(e2){} } }
+          // 工坊重新挂载时滚动容器回到顶部；把内容滚到 store 记住的章节，避免「高亮在世界书、画面在总览」。
+          try{ scrollToSection(Number(s.cur) || 0); }catch(e){}
+        } else if(!s.panelOpen && was){
+          var cap = document.querySelector && document.querySelector("[data-cc-capsule]");
+          if(cap && typeof cap.focus === "function"){ try{ cap.focus(); }catch(e){} }
+        }
+      }, [s.panelOpen]);
+      // 0.47.0（Issue #32）：Esc 逐层关闭（子弹窗 → 工坊）；Tab 在工坊主面板内循环（子弹窗自己捕获）。
+      React.useEffect(function(){
+        if(!s.panelOpen) return;
+        if(typeof document === "undefined" || !document.addEventListener) return;
+        function onKey(ev){
+          if(!ev) return;
+          if(ev.key === "Escape"){
+            if(modelFixOpen){ setModelFixOpen(false); return; }
+            if(s.exportOpen){ try{ closeExportPanel(); }catch(e){} return; }
+            if(relEdit){ setRelEdit(null); return; }
+            if(relAddOpen){ setRelAddOpen(false); return; }
+            if(renameDraft !== null){ setRenameDraft(null); return; }
+            if(s.groupAdminOpen){ try{ store.closeGroupAdmin(); }catch(e){} return; }
+            if(s.editingWorld){ try{ store.setEditingWorld(null); }catch(e){} return; }
+            if(s.editingText){ try{ store.clearEditingText(); }catch(e){} return; }
+            if(selQuote){ setSelQuote(null); return; }
+            try{ store.setPanel(false); }catch(e){}
+            return;
+          }
+          if(ev.key !== "Tab") return;
+          var target = ev.target;
+          if(target && target.closest && target.closest("[data-cc-submodal]")) return;
+          var root = panelElRef.current; if(!root || !root.querySelectorAll) return;
+          var nodes = root.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+          var list = []; for(var i=0;i<nodes.length;i++){ var n=nodes[i]; if(n.offsetParent !== null || (n.getClientRects && n.getClientRects().length)) list.push(n); }
+          if(!list.length){ if(ev.preventDefault) ev.preventDefault(); return; }
+          var first=list[0], last=list[list.length-1];
+          if(ev.shiftKey && (target === first || target === root || list.indexOf(target) < 0)){ if(ev.preventDefault) ev.preventDefault(); try{ last.focus(); }catch(e){} }
+          else if(!ev.shiftKey && target === last){ if(ev.preventDefault) ev.preventDefault(); try{ first.focus(); }catch(e){} }
+        }
+        document.addEventListener("keydown", onKey);
+        return function(){ try{ document.removeEventListener("keydown", onKey); }catch(e){} };
+      }, [s.panelOpen, s.exportOpen, s.groupAdminOpen, s.editingWorld, s.editingText, renameDraft, relEdit, relAddOpen, modelFixOpen, selQuote]);
+      // 0.47.0（Issue #32）：子弹窗打开时记下触发元素，关闭后把焦点还回去（Esc/Tab 由子弹窗 trapModalKey 负责）。
+      var subKey = (s.exportOpen ? "e" : "") + (s.groupAdminOpen ? "g" : "") + (s.editingWorld ? "w" : "") + (s.editingText ? "t" : "")
+        + (renameDraft !== null ? "r" : "") + (relEdit ? "E" : "") + (relAddOpen ? "A" : "") + (modelFixOpen ? "m" : "");
+      React.useEffect(function(){
+        var prev = subPrevRef.current; subPrevRef.current = subKey;
+        if(typeof document === "undefined") return;
+        if(!prev && subKey){ subTriggerRef.current = document.activeElement || null; }
+        else if(prev && !subKey && subTriggerRef.current){
+          var tEl = subTriggerRef.current; subTriggerRef.current = null;
+          if(!document.contains || document.contains(tEl)){ try{ if(tEl.focus) tEl.focus(); }catch(e){} }
+        }
+      }, [subKey]);
       if(!s.panelOpen) return null;
       // 只读判定：LLM 锁 active（且设置里没关保护）或正在只读预览时，所有写草稿的控件禁用。
       // 用 store.isReadOnly() 而不是在这里重算一遍 —— 渲染与 store 守卫必须是同一个判据，

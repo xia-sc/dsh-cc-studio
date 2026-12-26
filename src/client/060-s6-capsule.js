@@ -20,8 +20,8 @@
       // 千万别对同一个键既传 params 又手写 replace（会替换两次）。
       var loreText=t("common.loreCount").replace("{n}", String(loreCount));
       var text=(t("capsule.open")+" · "+loreText+" · "+ (valid? t("capsule.exported"): t("capsule.draft")) + (s.slotWarn? (" · "+t("capsule.slotWarn")): ""));
-      return h("div",{style:S.dockWrap, "data-dsh-cc-studio":"dock-row"},
-        h("button",{type:"button", style:S.capsule, title: t("hint.capsule"), onClick:function(){ store.setPanel(true); }},
+      return h("div",{style:S.dockWrap, "data-dsh-cc-studio":"dock-row", className:"cc-scope", "data-cc-theme": s.theme},
+        h("button",{type:"button", style:S.capsule, title: t("hint.capsule"), "data-cc-capsule":"1", onClick:function(){ store.setPanel(true); }},
           h("span",{style:{width:7,height:7,borderRadius:50, background: valid? "#2ee6a6":"#7c5cff", boxShadow:"0 0 8px "+(valid?"#2ee6a6":"#7c5cff"), display:"inline-block", flex:"none"}}),
           h("span",{style:{overflow:"hidden", textOverflow:"ellipsis"}}, text),
           h("span",{style:{color:"var(--dsw-alias-label-secondary)", fontSize:11}}, "— "+(s.panelOpen? t("capsule.expanded"): t("capsule.collapseHint")))

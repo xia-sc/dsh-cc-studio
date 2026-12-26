@@ -1,0 +1,1746 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>角色卡工坊 · 新拟态 H5 原型（Soft UI Evolution）</title>
+<style>
+/* ============================================================
+   CC Studio · Soft UI Evolution（Neumorphism 2.0）原型样式
+   - 柔和双层阴影：--nm-raised / --nm-flat / --nm-pressed
+   - 主色 #4F52E8（亮） / #5A5EF2（暗）；亮暗两套 token 均按 AA 对比度挑选
+   - 所有交互控件 >= 40–44px；:focus-visible 全程可见；尊重 reduced-motion
+   ============================================================ */
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --bg:#E4E9F3; --surface-hi:#F5F7FC; --surface-lo:#DFE5F1; --surface:#EAEEF7; --surface-2:#E2E7F2;
+  --text:#23284A; --text-2:#535B7B; --text-3:#5E6685;
+  --primary:#4F52E8; --primary-hi:#6669F2; --primary-soft:#DDE0FB; --primary-ink:#3438B8; --on-primary:#FFFFFF;
+  --accent:#0A7A5B; --ok-soft:#D8EDE5; --ok-ink:#0A5B43;
+  --warn:#9A5600; --warn-soft:#F5E4CD; --warn-ink:#7A4300;
+  --danger:#C23434; --danger-soft:#F5DCDC; --danger-ink:#8E2222;
+  --hairline:rgba(121,137,172,.22);
+  --shadow-dark:rgba(92,110,148,.32); --shadow-light:rgba(255,255,255,.92);
+  --primary-shadow:rgba(79,82,232,.32); --focus:#3F43C9; --scrim:rgba(24,28,48,.42);
+  --nm-raised:7px 7px 16px var(--shadow-dark), -7px -7px 16px var(--shadow-light);
+  --nm-raised-sm:4px 4px 9px var(--shadow-dark), -4px -4px 9px var(--shadow-light);
+  --nm-flat:2px 2px 5px var(--shadow-dark), -2px -2px 5px var(--shadow-light);
+  --nm-pressed:inset 4px 4px 9px var(--shadow-dark), inset -4px -4px 9px var(--shadow-light);
+  --nm-pressed-sm:inset 2px 2px 5px var(--shadow-dark), inset -2px -2px 5px var(--shadow-light);
+}
+[data-theme="dark"]{
+  --bg:#171A26; --surface-hi:#2B3046; --surface-lo:#1B1F2E; --surface:#232739; --surface-2:#1E2232;
+  --text:#ECEEF8; --text-2:#B4BBD2; --text-3:#9FA7C2;
+  --primary:#5A5EF2; --primary-hi:#6F73FF; --primary-soft:#2C315A; --primary-ink:#C3C5FF;
+  --accent:#37C79A; --ok-soft:#16352C; --ok-ink:#7FE0BE;
+  --warn:#F0B25B; --warn-soft:#382D1A; --warn-ink:#F5C680;
+  --danger:#FF8080; --danger-soft:#3B2427; --danger-ink:#FFB4B4;
+  --hairline:rgba(255,255,255,.09);
+  --shadow-dark:rgba(0,0,0,.55); --shadow-light:rgba(255,255,255,.06);
+  --primary-shadow:rgba(0,0,0,.5); --focus:#B9BCFF; --scrim:rgba(4,6,14,.62);
+}
+html{scroll-behavior:smooth}
+body{
+  margin:0; min-height:100vh; color:var(--text); font-size:15px; line-height:1.55;
+  font-family:'Plus Jakarta Sans','Noto Sans SC','Microsoft YaHei UI','Segoe UI',system-ui,-apple-system,sans-serif;
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+  background:var(--bg); transition:background .25s ease,color .25s ease;
+}
+img,svg{display:block}
+button,input,select,textarea{font:inherit; color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--focus); outline-offset:2px}
+::selection{background:var(--primary-soft); color:var(--text)}
+.ic{width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
+.ic-xs{width:13px; height:13px}
+.sr-only{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0}
+
+.page{
+  position:relative; min-height:100vh; padding:16px clamp(10px,2vw,24px) 22px;
+  display:flex; flex-direction:column; align-items:center; gap:12px;
+  background:
+    radial-gradient(720px 420px at 6% -6%, rgba(124,147,255,.22), transparent 62%),
+    radial-gradient(640px 420px at 102% 108%, rgba(10,122,91,.12), transparent 60%);
+}
+[data-theme="dark"] .page{
+  background:
+    radial-gradient(720px 420px at 6% -6%, rgba(92,96,255,.16), transparent 62%),
+    radial-gradient(640px 420px at 102% 108%, rgba(10,122,91,.10), transparent 60%);
+}
+
+/* ---------- 预览条 ---------- */
+.preview-bar{width:100%; max-width:1440px; min-width:0; display:flex; align-items:center; justify-content:space-between; gap:10px 16px; flex-wrap:wrap; padding:0 4px}
+.pb-left{display:flex; align-items:center; gap:8px 10px; flex-wrap:wrap; min-width:0}
+.pb-badge{display:inline-flex; align-items:center; padding:3px 9px; border-radius:999px; font-size:10.5px; font-weight:800; letter-spacing:.8px; text-transform:uppercase; color:var(--primary-ink); background:var(--primary-soft)}
+.pb-title{font-size:12.5px; font-weight:700; color:var(--text)}
+.pb-hint{font-size:11.5px; font-weight:600; color:var(--text-3)}
+.seg{display:inline-flex; align-items:center; gap:2px; padding:4px; border-radius:999px; background:var(--surface-lo); box-shadow:var(--nm-pressed-sm)}
+.seg button{display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:38px; padding:0 12px; border:0; border-radius:999px; background:transparent; color:var(--text-2); font-size:11.5px; font-weight:700; white-space:nowrap; transition:background .18s ease, box-shadow .18s ease, color .18s ease}
+.seg button .ic{width:14px; height:14px}
+.seg button:hover{color:var(--text)}
+.seg button[aria-pressed="true"]{background:linear-gradient(145deg,var(--surface-hi),var(--surface-lo)); color:var(--text); box-shadow:var(--nm-flat)}
+.seg button:focus-visible{outline:3px solid var(--focus); outline-offset:1px}
+
+/* ---------- 工坊窗口 ---------- */
+.app-window{
+  width:100%; max-width:1440px; height:min(920px,92vh); height:min(920px,92svh);
+  min-width:0;
+  display:flex; flex-direction:column; position:relative; overflow:hidden;
+  border-radius:28px; border:1px solid var(--hairline);
+  background:linear-gradient(150deg,var(--surface-hi),var(--surface-lo));
+  box-shadow:var(--nm-raised), 0 34px 70px -34px rgba(40,52,96,.5);
+  transition:background .25s ease, box-shadow .25s ease;
+}
+.app-head{
+  flex:none; display:flex; align-items:center; gap:12px; padding:13px 18px; min-height:72px; z-index:6;
+  background:var(--surface); box-shadow:0 10px 18px -18px var(--shadow-dark), inset 0 -1px 0 var(--hairline);
+}
+.brand{display:flex; align-items:center; gap:11px; min-width:0}
+.brand-mark{
+  width:46px; height:46px; border-radius:15px; display:grid; place-items:center; flex:none; color:#fff;
+  background:linear-gradient(145deg,var(--primary-hi),var(--primary));
+  box-shadow:4px 4px 10px var(--primary-shadow), -4px -4px 9px var(--shadow-light), inset 0 1px 0 rgba(255,255,255,.28);
+}
+.brand-mark .ic{width:25px; height:25px; stroke-width:1.7}
+.brand-title{margin:0; font-size:16px; font-weight:800; letter-spacing:.2px; line-height:1.25; white-space:nowrap}
+.brand-sub{margin-top:2px; font-size:9.5px; font-weight:800; letter-spacing:1.5px; text-transform:uppercase; color:var(--text-3); white-space:nowrap}
+.card-pill{
+  display:flex; align-items:center; gap:9px; min-width:0; max-width:min(360px,40vw);
+  padding:5px 14px 5px 7px; margin-left:4px; border-radius:999px;
+  background:var(--surface-lo); box-shadow:var(--nm-pressed-sm);
+}
+.card-pill .avatar{width:32px; height:32px; font-size:12.5px; border-radius:11px; box-shadow:var(--nm-flat)}
+.cp-text{min-width:0; display:flex; flex-direction:column; gap:1px}
+.cp-name{font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.cp-sub{display:flex; align-items:center; gap:5px; font-size:10.5px; font-weight:600; color:var(--text-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.dot{width:7px; height:7px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 3px var(--ok-soft); flex:none}
+.head-actions{display:flex; align-items:center; gap:8px; margin-left:auto; flex:none}
+.preview-chip{font-size:10.5px; font-weight:800; letter-spacing:.3px; color:var(--text-3); padding:4px 9px; border-radius:999px; box-shadow:var(--nm-pressed-sm); background:var(--surface-lo); white-space:nowrap}
+.icon-btn{
+  width:42px; height:42px; border-radius:14px; border:0; display:inline-grid; place-items:center; flex:none;
+  color:var(--text-2); background:linear-gradient(145deg,var(--surface-hi),var(--surface-lo));
+  box-shadow:var(--nm-flat); transition:box-shadow .18s ease, color .18s ease, transform .18s ease;
+}
+.icon-btn .ic{width:19px; height:19px}
+.icon-btn:hover{color:var(--text); box-shadow:var(--nm-raised-sm); transform:translateY(-1px)}
+.icon-btn:active{box-shadow:var(--nm-pressed-sm); transform:none}
+
+.app-body{flex:1; min-height:0; display:grid; grid-template-columns:286px minmax(0,1fr)}
+
+/* ---------- 左侧角色库 ---------- */
+.library{min-height:0; overflow:hidden; display:flex; flex-direction:column; gap:12px; padding:16px 14px 14px; background:var(--surface); box-shadow:inset -14px 0 22px -24px var(--shadow-dark), inset -1px 0 0 var(--hairline); z-index:2}
+.lib-head{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 2px}
+.lib-head h2{margin:0; font-size:13px; font-weight:800; letter-spacing:.3px}
+.count-badge{display:inline-flex; align-items:center; justify-content:center; min-width:26px; padding:2px 8px; border-radius:999px; font-size:10.5px; font-weight:800; color:var(--text-2); background:var(--surface-lo); box-shadow:var(--nm-pressed-sm)}
+.search{display:flex; align-items:center; gap:8px; min-height:44px; padding:0 14px; border-radius:999px; color:var(--text-3); background:var(--surface-lo); box-shadow:var(--nm-pressed-sm)}
+.search .ic{width:16px; height:16px}
+.search input{flex:1; min-width:0; height:42px; border:0; outline:none; background:transparent; font-size:13px; color:var(--text)}
+.search input::placeholder{color:var(--text-3)}
+.search:focus-within{outline:3px solid var(--focus); outline-offset:2px}
+.lib-list{flex:1; min-height:64px; overflow-y:auto; overflow-x:hidden; display:flex; flex-direction:column; gap:10px; padding:4px 3px 6px; margin:0 -3px; scrollbar-width:thin; scrollbar-color:var(--surface-lo) transparent}
+.lib-empty{padding:14px 10px; font-size:12px; color:var(--text-2); line-height:1.7; text-align:center}
+.lib-item{
+  display:flex; align-items:center; gap:2px; min-height:64px; padding:5px 6px; border-radius:17px; flex:none;
+  background:linear-gradient(145deg,var(--surface-hi),var(--surface-lo));
+  box-shadow:var(--nm-flat); border:1px solid transparent; transition:box-shadow .2s ease, background .2s ease;
+}
+.lib-item.selected{background:var(--surface-lo); box-shadow:var(--nm-pressed-sm), inset 3px 0 0 0 var(--primary); border-color:transparent}
+.lib-open{flex:1; min-width:0; display:flex; align-items:center; gap:10px; min-height:48px; padding:3px 6px; border:0; border-radius:12px; background:transparent; text-align:left}
+.lib-open:hover .lib-name{color:var(--primary-ink)}
+.lib-open:focus-visible{outline:3px solid var(--focus); outline-offset:1px}
+.avatar{
+  width:40px; height:40px; border-radius:13px; flex:none; display:grid; place-items:center;
+  color:#fff; font-size:15px; font-weight:800; letter-spacing:.2px;
+  box-shadow:3px 3px 7px var(--shadow-dark), -3px -3px 7px var(--shadow-light), inset 0 1px 0 rgba(255,255,255,.25);
+}
+.hue-indigo{background:linear-gradient(145deg,#6D70FF,#4749D8)}
+.hue-teal{background:linear-gradient(145deg,#1FA28A,#0A6A58)}
+.hue-amber{background:linear-gradient(145deg,#C98A2E,#9A5F08)}
+.hue-slate{background:linear-gradient(145deg,#7B86A6,#4F5A7A)}
+.hue-rose{background:linear-gradient(145deg,#D4758C,#9C3F5B)}
+.lib-info{min-width:0; display:flex; flex-direction:column; gap:1px}
+.lib-name{display:flex; align-items:center; gap:6px; font-size:13.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; transition:color .18s ease}
+.lib-meta{font-size:11px; font-weight:600; color:var(--text-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.sel-tag{flex:none; font-size:9px; font-weight:800; letter-spacing:.3px; padding:1px 6px; border-radius:999px; background:var(--primary-soft); color:var(--primary-ink)}
+.lib-del{width:36px; height:36px; border-radius:11px; box-shadow:var(--nm-flat)}
+.lib-del .ic{width:16px; height:16px}
+.lib-del:hover{color:var(--danger-ink)}
+@media (hover:hover){
+  .lib-item .lib-del{opacity:0; pointer-events:none; transition:opacity .18s ease, box-shadow .18s ease, color .18s ease}
+  .lib-item:hover .lib-del, .lib-item:focus-within .lib-del{opacity:1; pointer-events:auto}
+}
+@media (hover:none){ .lib-item .lib-del{opacity:1} }
+
+.side-deleted{flex:none; display:flex; flex-direction:column; gap:8px; padding-top:10px; box-shadow:inset 0 1px 0 var(--hairline)}
+.side-sec-head{display:flex; align-items:center; justify-content:space-between; padding:0 2px}
+.side-sec-head h3{margin:0; font-size:10.5px; font-weight:800; letter-spacing:.8px; text-transform:uppercase; color:var(--text-3)}
+.deleted-list{display:flex; flex-direction:column; gap:8px; max-height:138px; overflow-y:auto; padding:1px}
+.deleted-empty{padding:8px 6px; font-size:11.5px; font-weight:600; color:var(--text-3)}
+.deleted-item{display:flex; align-items:center; gap:8px; min-height:52px; padding:6px 8px 6px 12px; border-radius:14px; background:var(--surface-lo); box-shadow:var(--nm-pressed-sm); flex:none}
+.deleted-info{flex:1; min-width:0; display:flex; flex-direction:column}
+.deleted-name{font-size:12.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.deleted-meta{font-size:10.5px; font-weight:600; color:var(--text-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.sidebar-new{flex:none; width:100%; gap:8px}
+
+/* ---------- 工作区 ---------- */
+.workspace{min-width:0; min-height:0; display:flex; flex-direction:column; position:relative; background:var(--bg)}
+.anchorbar{
+  flex:none; display:flex; align-items:center; gap:6px; padding:10px 16px; z-index:4; overflow-x:auto; scrollbar-width:none;
+  background:var(--surface); box-shadow:0 10px 16px -16px var(--shadow-dark), inset 0 -1px 0 var(--hairline);
+}
+.anchorbar::-webkit-scrollbar{display:none}
+.anchor{
+  flex:none; display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:0 12px; border:0; border-radius:999px;
+  background:transparent; color:var(--text-2); font-size:12px; font-weight:700; white-space:nowrap;
+  transition:background .18s ease, color .18s ease, box-shadow .18s ease;
+}
+.anchor .ic{width:15px; height:15px}
+.anchor:hover{color:var(--text); background:var(--surface-lo); box-shadow:var(--nm-flat)}
+.anchor[aria-current="true"]{color:var(--text); background:var(--surface-lo); box-shadow:var(--nm-pressed-sm)}
+.anchor[aria-current="true"] .ic{color:var(--primary-ink)}
+.anchor:focus-visible{outline:3px solid var(--focus); outline-offset:1px}
+
+.scroller{flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; position:relative; padding:16px 22px 30px; outline:none; scroll-behavior:smooth; scrollbar-width:thin; scrollbar-color:var(--surface-lo) transparent}
+.scroller:focus-visible{outline:3px solid var(--focus); outline-offset:-3px; border-radius:12px}
+.crumbs{display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin:0 2px 14px; font-size:11.5px; font-weight:700; color:var(--text-3)}
+.crumbs .ic{width:13px; height:13px; opacity:.7}
+.crumbs strong{color:var(--text-2); font-weight:700}
+.crumbs .crumb-live{display:inline-flex; align-items:center; gap:5px; color:var(--ok-ink); background:var(--ok-soft); padding:2px 9px; border-radius:999px; font-size:10.5px; font-weight:800; margin-left:2px}
+
+.section{position:relative; margin-bottom:28px; scroll-margin-top:10px}
+.section:last-child{margin-bottom:6px}
+.sec-head{display:flex; align-items:flex-end; justify-content:space-between; gap:10px 14px; flex-wrap:wrap; margin-bottom:12px}
+.eyebrow{font-size:10.5px; font-weight:800; letter-spacing:1.3px; text-transform:uppercase; color:var(--primary-ink)}
+.sec-head h2{margin:2px 0 0; font-size:20px; font-weight:800; letter-spacing:-.3px; line-height:1.3}
+.sec-desc{margin:3px 0 0; font-size:12.5px; font-weight:500; color:var(--text-2); line-height:1.6}
+.pill-ok{display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:999px; font-size:11.5px; font-weight:700; color:var(--ok-ink); background:var(--ok-soft); white-space:nowrap}
+.pill-ok .ic{width:14px; height:14px}
+
+.card{
+  min-width:0; padding:18px; border-radius:22px; border:1px solid var(--hairline);
+  background:linear-gradient(145deg,var(--surface-hi),var(--surface-lo));
+  box-shadow:var(--nm-raised-sm); color:var(--text);
+}
+.card-head{display:flex; align-items:flex-start; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px}
+.card-title{display:flex; align-items:center; gap:8px; margin:0; font-size:14px; font-weight:800; letter-spacing:.1px}
+.card-title .ic{width:17px; height:17px; color:var(--primary-ink)}
+.card-sub{margin:3px 0 0; font-size:12px; font-weight:500; line-height:1.65; color:var(--text-2); max-width:64ch}
+.grid{display:grid; gap:14px}
+.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+/* ---------- 概览 ---------- */
+.overview-grid{display:grid; grid-template-columns:1.02fr 1.12fr .96fr; gap:14px}
+.ring-wrap{display:flex; align-items:center; gap:16px; flex-wrap:wrap}
+.ring{position:relative; width:118px; height:118px; flex:none}
+.ring.small{width:104px; height:104px}
+.ring svg{width:100%; height:100%; transform:rotate(-90deg)}
+.ring-track{fill:none; stroke:var(--surface-lo); stroke-width:11}
+.ring-value{fill:none; stroke:var(--primary); stroke-width:11; stroke-linecap:round; transition:stroke-dasharray .35s ease}
+.ring-center{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0; text-align:center}
+.ring-center strong{font-size:22px; font-weight:800; letter-spacing:-.5px; line-height:1.1}
+.ring-center span{font-size:9.5px; font-weight:700; color:var(--text-3); letter-spacing:.2px}
+.ring.small .ring-center strong{font-size:19px}
+.ring-side{flex:1; min-width:130px}
+.cost-kicker{font-size:10.5px; font-weight:800; letter-spacing:.7px; text-transform:uppercase; color:var(--text-3)}
+.cost-big{font-size:28px; font-weight:800; letter-spacing:-.7px; line-height:1.2}
+.cost-big small{font-size:12px; font-weight:700; color:var(--text-2)}
+.cost-note{margin-top:2px; font-size:11.5px; font-weight:500; line-height:1.55; color:var(--text-2)}
+.step-list{display:flex; flex-direction:column; gap:7px; margin-top:12px}
+.step-item{display:flex; align-items:center; gap:8px; font-size:12px; font-weight:600; color:var(--text-2)}
+.step-item .step-dot{width:20px; height:20px; border-radius:50%; flex:none; display:grid; place-items:center; box-shadow:var(--nm-pressed-sm); background:var(--surface-lo); color:var(--text-3)}
+.step-item .step-dot .ic{width:12px; height:12px}
+.step-item.done{color:var(--text)}
+.step-item.done .step-dot{background:var(--ok-soft); color:var(--ok-ink); box-shadow:none}
+.check-list{display:flex; flex-direction:column; gap:9px}
+.check-row{display:flex; align-items:flex-start; gap:9px; font-size:12.5px; line-height:1.6; font-weight:500; color:var(--text-2)}
+.check-row .ic{width:16px; height:16px; margin-top:2px; flex:none}
+.check-row.ok .ic{color:var(--accent)}
+.check-row.warn .ic{color:var(--warn-ink)}
+.check-row strong{color:var(--text); font-weight:700}
+.check-row .check-badge{margin-left:auto; flex:none; padding:1px 8px; border-radius:999px; font-size:10px; font-weight:800; white-space:nowrap}
+.check-badge.ok{color:var(--ok-ink); background:var(--ok-soft)}
+.check-badge.warn{color:var(--warn-ink); background:var(--warn-soft)}
+.next-note{font-size:12.5px; line-height:1.7; font-weight:500; color:var(--text-2); margin:0 0 12px}
+.next-actions{display:flex; gap:8px; flex-wrap:wrap}
+
+/* ---------- 角色 / 世界观 / 开场 / 关系 / 共享书 ---------- */
+.read-field{padding:11px 13px; border-radius:15px; background:var(--surface-lo); box-shadow:var(--nm-pressed-sm)}
+.read-field + .read-field{margin-top:10px}
+.rf-label{display:block; margin-bottom:4px; font-size:10px; font-weight:800; letter-spacing:.7px; text-transform:uppercase; color:var(--text-3)}
+.rf-val{font-size:13px; line-height:1.7; font-weight:500; color:var(--text)}
+.rf-val.muted{color:var(--text-2)}
+.chip-row{display:flex; gap:6px; flex-wrap:wrap; align-items:center}
+.chip{display:inline-flex; align-items:center; gap:5px; min-height:28px; padding:2px 10px; border-radius:999px; font-size:11.5px; font-weight:700; background:var(--surface); color:var(--text-2); box-shadow:var(--nm-flat); white-space:nowrap}
+.chip .ic{width:13px; height:13px}
+.chip.primary{background:var(--primary-soft); color:var(--primary-ink); box-shadow:none}
+.chip.ok{background:var(--ok-soft); color:var(--ok-ink); box-shadow:none}
+.chip.warn{background:var(--warn-soft); color:var(--warn-ink); box-shadow:none}
+.dims{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px}
+.dim-card .dim-name{display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 8px; font-size:13px; font-weight:800}
+.dim-card .dim-name small{font-size:10.5px; font-weight:700; color:var(--text-3)}
+.dim-card p{margin:0; font-size:12.5px; line-height:1.75; color:var(--text-2); font-weight:500}
+.dim-card.wide{grid-column:1 / -1}
+.msg-card{padding:16px; border-radius:16px; background:var(--surface-lo); box-shadow:var(--nm-pressed-sm); font-size:13px; line-height:1.85; color:var(--text); font-weight:500}
+.msg-card + .msg-card{margin-top:10px}
+.msg-meta{display:flex; align-items:center; gap:6px; margin-bottom:6px; font-size:10.5px; font-weight:800; letter-spacing:.5px; text-transform:uppercase; color:var(--text-3)}
+.rel-grid{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:14px}
+.member-list{display:flex; flex-direction:column; gap:9px}
+.member{display:flex; align-items:center; gap:10px; min-height:48px; padding:5px 6px; border-radius:14px; background:var(--surface-lo); box-shadow:var(--nm-pressed-sm)}
+.member .avatar{width:34px; height:34px; font-size:12px; border-radius:11px}
+.member-info{min-width:0; display:flex; flex-direction:column}
+.member-name{font-size:12.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.member-role{font-size:10.5px; font-weight:600; color:var(--text-3)}
+.member .sel-tag{margin-left:auto}
+.rel-list{display:flex; flex-direction:column; gap:9px}
+.rel-row{display:flex; align-items:flex-start; gap:10px; padding:10px 12px; border-radius:14px; background:var(--surface-lo); box-shadow:var(--nm-pressed-sm)}
+.rel-type{flex:none; padding:2px 8px; border-radius:999px; font-size:10px; font-weight:800; letter-spacing:.2px; background:var(--primary-soft); color:var(--primary-ink); white-space:nowrap}
+.rel-body{min-width:0; font-size:12px; line-height:1.6; font-weight:500; color:var(--text-2)}
+.rel-body strong{color:var(--text); font-weight:700}
+.rel-body small{display:block; color:var(--text-3); font-weight:600; margin-top:1px}
+.book-row{display:flex; align-items:flex-start; gap:10px; padding:11px 12px; border-radius:15px; background:var(--surface-lo); box-shadow:var(--nm-pressed-sm)}
+.book-row + .book-row{margin-top:9px}
+.book-mark{width:34px; height:34px; border-radius:11px; flex:none; display:grid; place-items:center; background:var(--warn-soft); color:var(--warn-ink)}
+.book-mark .ic{width:16px; height:16px}
+.book-info{flex:1; min-width:0}
+.book-name{display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:12.5px; font-weight:700}
+.book-keys{margin-top:3px; display:flex; gap:5px; flex-wrap:wrap}
+.book-desc{margin-top:3px; font-size:11.5px; line-height:1.6; color:var(--text-2); font-weight:500}
+.book-tok{flex:none; font-size:10.5px; font-weight:700; color:var(--text-3); white-space:nowrap}
+
+/* ---------- 世界书：指标 / 试一句 / 条目 ---------- */
+.metrics{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px}
+.metric{
+  min-width:0; display:flex; flex-direction:column; gap:4px; padding:15px 16px; border-radius:20px; border:1px solid var(--hairline);
+  background:linear-gradient(145deg,var(--surface-hi),var(--surface-lo)); box-shadow:var(--nm-raised-sm); overflow:hidden; position:relative;
+}
+.metric-label{display:flex; align-items:center; gap:6px; font-size:10.5px; font-weight:800; letter-spacing:.6px; text-transform:uppercase; color:var(--text-3)}
+.metric-label .ic{width:14px; height:14px}
+.metric-value{display:flex; align-items:baseline; gap:6px; flex-wrap:wrap; font-size:25px; font-weight:800; letter-spacing:-.6px; line-height:1.25; font-variant-numeric:tabular-nums}
+.metric-value small{font-size:11.5px; font-weight:700; color:var(--text-2); letter-spacing:0}
+.metric-note{display:flex; align-items:flex-start; gap:5px; margin:0; font-size:11.5px; font-weight:500; line-height:1.55; color:var(--text-2)}
+.metric-note .ic{width:14px; height:14px; margin-top:2px; flex:none}
+.metric.warn .metric-value{color:var(--warn-ink)}
+.metric.over .metric-value{color:var(--danger-ink)}
+.metric.over .metric-note{color:var(--danger-ink)}
+.metric.over .metric-note .ic{color:var(--danger-ink)}
+.bar{height:8px; margin-top:4px; border-radius:999px; background:var(--surface-lo); box-shadow:var(--nm-pressed-sm); overflow:hidden}
+.bar > i{display:block; height:100%; border-radius:999px; background:linear-gradient(90deg,var(--primary),var(--primary-hi)); transition:width .35s ease}
+.bar.warn > i{background:linear-gradient(90deg,#B8730F,#E2A03C)}
+.bar.over > i{background:linear-gradient(90deg,#B53333,#E25B5B)}
+[data-theme="dark"] .bar.warn > i{background:linear-gradient(90deg,#B8823A,#F0B25B)}
+[data-theme="dark"] .bar.over > i{background:linear-gradient(90deg,#C64F4F,#FF8080)}
+
+.world-grid{display:grid; grid-template-columns:minmax(0,1.16fr) minmax(0,1fr); gap:14px; align-items:start; margin-top:14px}
+.sim-card{padding:18px}
+.auto-pill{display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:999px; font-size:10.5px; font-weight:800; color:var(--ok-ink); background:var(--ok-soft); white-space:nowrap}
+.auto-pill .ic{width:12px; height:12px}
+.sim-form{display:flex; align-items:stretch; gap:10px; flex-wrap:wrap}
+.field{flex:1 1 230px; min-width:0; display:flex; align-items:center; gap:9px; min-height:48px; padding:0 14px; border-radius:15px; background:var(--surface-lo); box-shadow:var(--nm-pressed-sm); color:var(--text-3)}
+.field .ic{width:17px; height:17px}
+.field input{flex:1; min-width:0; height:46px; border:0; outline:none; background:transparent; font-size:13.5px; font-weight:500; color:var(--text)}
+.field input::placeholder{color:var(--text-3)}
+.field:focus-within{outline:3px solid var(--focus); outline-offset:2px}
+.sim-form .btn.primary{flex:none; min-width:110px; min-height:48px; padding:0 20px; border-radius:15px; font-size:13px}
+.sample-row{display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:10px}
+.sample-label{font-size:10.5px; font-weight:800; letter-spacing:.5px; color:var(--text-3); text-transform:uppercase; margin-right:2px}
+.chip-btn{display:inline-flex; align-items:center; min-height:34px; padding:3px 11px; border:0; border-radius:999px; background:var(--surface); box-shadow:var(--nm-flat); color:var(--text-2); font-size:11.5px; font-weight:600; line-height:1.4; text-align:left; transition:box-shadow .18s ease, color .18s ease}
+.chip-btn:hover{color:var(--text); box-shadow:var(--nm-raised-sm)}
+.chip-btn:active{box-shadow:var(--nm-pressed-sm)}
+.chip-btn:focus-visible{outline:3px solid var(--focus); outline-offset:2px}
+.callout{display:flex; align-items:flex-start; gap:9px; margin-top:12px; padding:12px 13px; border-radius:16px; font-size:12px; font-weight:500; line-height:1.65}
+.callout .ic{width:16px; height:16px; margin-top:2px; flex:none}
+.callout .c-body{flex:1; min-width:0}
+.callout .c-body strong{font-weight:800}
+.callout.warn{background:var(--warn-soft); color:var(--warn-ink)}
+.callout.danger{background:var(--danger-soft); color:var(--danger-ink)}
+.callout.ok{background:var(--ok-soft); color:var(--ok-ink)}
+.callout.info{background:var(--primary-soft); color:var(--primary-ink)}
+.callout .c-actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px}
+.callout .key-chip{background:var(--surface); color:var(--text); box-shadow:var(--nm-flat)}
+.sim-result{display:flex; flex-direction:column; gap:10px; margin-top:14px; padding-top:13px; box-shadow:inset 0 1px 0 var(--hairline)}
+.sim-headline{margin:0; font-size:12.5px; font-weight:500; line-height:1.7; color:var(--text-2)}
+.sim-headline strong{font-weight:800; color:var(--text)}
+.sim-headline .tok-strong{color:var(--primary-ink)}
+.sim-headline .tok-over{color:var(--danger-ink)}
+.result-tags{display:flex; align-items:center; gap:6px; flex-wrap:wrap}
+.tag{display:inline-flex; align-items:center; gap:4px; min-height:22px; padding:1px 8px; border-radius:999px; font-size:10px; font-weight:800; letter-spacing:.2px; white-space:nowrap}
+.tag .ic{width:12px; height:12px}
+.tag.const{background:var(--primary-soft); color:var(--primary-ink)}
+.tag.trig{background:var(--ok-soft); color:var(--ok-ink)}
+.tag.auto{background:var(--surface-lo); color:var(--text-2); box-shadow:var(--nm-flat)}
+.tag.shared{background:var(--warn-soft); color:var(--warn-ink)}
+.tag.dead{background:var(--danger-soft); color:var(--danger-ink)}
+.tag.hit{background:var(--ok-soft); color:var(--ok-ink)}
+.hit-group{display:flex; flex-direction:column; gap:6px}
+.hit-label{font-size:10px; font-weight:800; letter-spacing:.6px; text-transform:uppercase; color:var(--text-3)}
+.hit-chips{display:flex; flex-wrap:wrap; gap:6px}
+.hit-chip{display:inline-flex; align-items:center; gap:6px; min-height:32px; padding:4px 10px; border-radius:999px; background:var(--surface); box-shadow:var(--nm-flat); font-size:11.5px; font-weight:700; color:var(--text)}
+.hit-dot{width:7px; height:7px; border-radius:50%; background:var(--primary); flex:none}
+.hit-chip.constant .hit-dot{background:var(--accent)}
+.hit-chip small{font-size:10.5px; font-weight:600; color:var(--text-3)}
+.diff-row{display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:11.5px; font-weight:600; color:var(--text-2); line-height:1.6}
+.diff-chip{display:inline-flex; align-items:center; gap:3px; padding:3px 9px; border-radius:999px; font-size:10.5px; font-weight:800}
+.diff-chip.add{background:var(--ok-soft); color:var(--ok-ink)}
+.diff-chip.rem{background:var(--danger-soft); color:var(--danger-ink)}
+.diff-chip.same{background:var(--surface-lo); color:var(--text-2); box-shadow:var(--nm-flat)}
+.cost-card{padding:18px}
+.cost-list{display:flex; flex-direction:column; gap:2px; margin-top:13px}
+.cost-row{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 0; font-size:12px; box-shadow:inset 0 -1px 0 var(--hairline)}
+.cost-row:last-child{box-shadow:none}
+.cost-row .cost-name{min-width:0; display:flex; align-items:center; gap:5px; font-weight:600; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.cost-row .cost-src{font-size:9.5px; font-weight:700; color:var(--text-3); flex:none}
+.cost-row .cost-val{flex:none; font-weight:700; color:var(--text-2); font-variant-numeric:tabular-nums}
+.hr-soft{height:1px; margin:14px 0 12px; background:var(--hairline)}
+.kicker-row{display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:6px; font-size:11.5px; font-weight:700; color:var(--text-2)}
+.kicker-row strong{font-size:12.5px; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums}
+
+.entries-card{margin-top:14px; padding:18px}
+.entries-head{display:flex; align-items:flex-start; justify-content:space-between; gap:10px 12px; flex-wrap:wrap; margin-bottom:12px}
+.entries-tools{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+.entries-tools .seg button{min-height:36px; padding:0 11px; font-size:11px}
+.entry-list{display:flex; flex-direction:column; gap:10px}
+.entry{position:relative; padding:12px 14px; border-radius:17px; border:1px solid transparent; background:var(--surface); box-shadow:var(--nm-flat); transition:box-shadow .2s ease, background .2s ease; min-width:0}
+.entry.hit{background:linear-gradient(145deg,var(--surface-hi),var(--surface-lo)); box-shadow:var(--nm-raised-sm)}
+.entry.hit::before{content:""; position:absolute; left:0; top:14px; bottom:14px; width:4px; border-radius:0 4px 4px 0; background:var(--accent)}
+.entry.off{background:var(--surface-lo); box-shadow:var(--nm-pressed-sm)}
+.entry.off .entry-name{color:var(--text-2)}
+.entry.off .entry-content{color:var(--text-3)}
+.entry-head{display:flex; align-items:center; gap:6px; flex-wrap:wrap}
+.entry-name{font-size:13.5px; font-weight:800; letter-spacing:.1px}
+.entry-token{display:inline-flex; align-items:center; gap:5px; margin-left:auto; font-size:11px; font-weight:700; color:var(--text-2); font-variant-numeric:tabular-nums; white-space:nowrap}
+.entry-token .ic{width:13px; height:13px; color:var(--text-3)}
+.switch{position:relative; width:44px; height:26px; padding:0; border:0; border-radius:999px; background:var(--surface-lo); box-shadow:var(--nm-pressed-sm); flex:none; transition:background .2s ease; touch-action:manipulation}
+.switch::after{content:""; position:absolute; inset:-9px -4px}
+.switch span{position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:linear-gradient(145deg,var(--surface-hi),var(--surface-lo)); box-shadow:var(--nm-flat); transition:transform .2s ease}
+.switch[aria-checked="true"]{background:linear-gradient(145deg,var(--primary-hi),var(--primary))}
+.switch[aria-checked="true"] span{transform:translateX(18px); background:linear-gradient(145deg,#FFFFFF,#E6E7FF)}
+.switch:focus-visible{outline:3px solid var(--focus); outline-offset:2px}
+.entry-keys{display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:8px}
+.key-chip{display:inline-flex; align-items:center; gap:2px; min-height:34px; padding:0 3px 0 10px; border-radius:999px; background:var(--surface-hi); box-shadow:var(--nm-flat); font-size:11.5px; font-weight:700; line-height:1; color:var(--text); white-space:nowrap}
+.key-chip.risk{color:var(--warn-ink)}
+.key-chip button{width:28px; height:28px; padding:0; border:0; border-radius:50%; background:transparent; color:var(--text-3); display:inline-grid; place-items:center}
+.key-chip button:hover{color:var(--danger-ink); box-shadow:var(--nm-pressed-sm)}
+.key-chip button:focus-visible{outline:2px solid var(--focus); outline-offset:1px}
+.key-add{display:inline-flex; align-items:center; gap:2px; padding:2px; border-radius:999px; background:var(--surface-lo); box-shadow:var(--nm-pressed-sm)}
+.key-add input{width:98px; height:30px; min-width:0; padding:0 8px; border:0; outline:none; background:transparent; font-size:11.5px; font-weight:600; color:var(--text)}
+.key-add input::placeholder{color:var(--text-3)}
+.key-add:focus-within{outline:2px solid var(--focus); outline-offset:2px}
+.key-add button{width:28px; height:28px; padding:0; border:0; border-radius:50%; display:inline-grid; place-items:center; color:var(--text-2); background:linear-gradient(145deg,var(--surface-hi),var(--surface-lo)); box-shadow:var(--nm-flat)}
+.key-add button:hover{color:var(--text); box-shadow:var(--nm-raised-sm)}
+.entry-content{margin:8px 0 0; font-size:12.5px; font-weight:500; line-height:1.7; color:var(--text-2); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; line-clamp:2}
+
+/* ---------- 动作栏 ---------- */
+.actionbar{flex:none; display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:12px 16px; z-index:5; background:var(--surface); box-shadow:0 -12px 18px -18px var(--shadow-dark), inset 0 1px 0 var(--hairline)}
+.save-state{display:flex; align-items:center; gap:8px; min-width:0; margin-right:auto; font-size:11.5px; font-weight:600; color:var(--text-2)}
+.state-dot{width:8px; height:8px; border-radius:50%; flex:none; background:var(--accent); box-shadow:0 0 0 3px var(--ok-soft)}
+.save-state.dirty .state-dot{background:var(--warn); box-shadow:0 0 0 3px var(--warn-soft)}
+.save-state.dirty #saveStatus{color:var(--warn-ink)}
+.actions{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:44px; padding:0 15px;
+  border:0; border-radius:14px; color:var(--text); font-size:12.5px; font-weight:700; white-space:nowrap; line-height:1;
+  background:linear-gradient(145deg,var(--surface-hi),var(--surface-lo)); box-shadow:var(--nm-flat);
+  transition:box-shadow .18s ease, transform .18s ease, color .18s ease, background .18s ease, opacity .18s ease;
+}
+.btn .ic{width:16px; height:16px}
+.btn:hover{transform:translateY(-1px); box-shadow:var(--nm-raised-sm)}
+.btn:active{transform:none; box-shadow:var(--nm-pressed-sm)}
+.btn:focus-visible{outline:3px solid var(--focus); outline-offset:2px}
+.btn.primary{color:var(--on-primary); background:linear-gradient(145deg,var(--primary-hi),var(--primary)); box-shadow:4px 4px 10px var(--primary-shadow), -3px -3px 9px var(--shadow-light)}
+.btn.primary:hover{box-shadow:5px 5px 13px var(--primary-shadow), -3px -3px 9px var(--shadow-light)}
+.btn.primary:active{box-shadow:inset 3px 3px 7px rgba(0,0,0,.28), inset -2px -2px 5px rgba(255,255,255,.2)}
+.btn.ghost{background:transparent; box-shadow:none; color:var(--text-2)}
+.btn.ghost:hover{color:var(--text); background:var(--surface-lo); box-shadow:var(--nm-flat); transform:none}
+.btn.ghost:active{box-shadow:var(--nm-pressed-sm)}
+.btn.ghost.danger{color:var(--danger-ink)}
+.btn.small{min-height:38px; padding:0 11px; font-size:11.5px; border-radius:12px; gap:5px}
+.btn.small .ic{width:14px; height:14px}
+.btn.tiny{min-height:36px; padding:0 10px; font-size:11.5px; border-radius:11px; gap:4px}
+.btn.tiny .ic{width:14px; height:14px}
+
+/* ---------- 胶囊演示 ---------- */
+.capsule-demo{width:100%; max-width:1440px; min-width:0; display:flex; align-items:center; gap:14px 18px; flex-wrap:wrap; padding:14px 18px; border-radius:22px; border:1px solid var(--hairline); background:linear-gradient(145deg,var(--surface-hi),var(--surface-lo)); box-shadow:var(--nm-raised-sm)}
+.demo-label{display:flex; flex-direction:column; gap:2px; min-width:150px}
+.demo-label strong{font-size:12px; font-weight:800}
+.demo-label small{font-size:10.5px; font-weight:600; color:var(--text-3); line-height:1.5}
+.composer-mock{flex:1; min-width:240px; display:flex; align-items:center; flex-wrap:wrap; gap:8px 10px; padding:9px 10px 9px 16px; border-radius:18px; background:var(--surface-lo); box-shadow:var(--nm-pressed-sm)}
+.composer-mock .ph{flex:1; min-width:120px; font-size:12.5px; font-weight:500; color:var(--text-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.capsule-mock{display:inline-flex; align-items:center; gap:8px; min-height:40px; padding:0 14px; border:0; border-radius:999px; background:linear-gradient(145deg,var(--surface-hi),var(--surface-lo)); box-shadow:var(--nm-flat); font-size:12px; font-weight:700; color:var(--text); white-space:nowrap; transition:box-shadow .18s ease, transform .18s ease}
+.capsule-mock:hover{box-shadow:var(--nm-raised-sm); transform:translateY(-1px)}
+.capsule-mock:active{transform:none; box-shadow:var(--nm-pressed-sm)}
+.capsule-mock .ic{width:15px; height:15px; color:var(--primary-ink)}
+.capsule-mock .ver{font-size:10.5px; font-weight:700; color:var(--text-3)}
+
+/* ---------- 对话框 / toast ---------- */
+dialog.dialog{border:0; padding:0; margin:auto; background:transparent; color:var(--text); width:min(560px,94vw); max-width:none; max-height:92vh; overflow:visible}
+dialog.dialog::backdrop{background:var(--scrim); backdrop-filter:blur(5px)}
+.dialog-card{max-height:88vh; overflow:auto; padding:22px; border-radius:24px; border:1px solid var(--hairline); background:linear-gradient(150deg,var(--surface-hi),var(--surface-lo)); box-shadow:10px 10px 30px rgba(20,28,55,.35), -6px -6px 20px var(--shadow-light); color:var(--text)}
+.dlg-head{display:flex; align-items:flex-start; gap:12px}
+.dlg-icon{width:44px; height:44px; flex:none; border-radius:14px; display:grid; place-items:center; background:var(--danger-soft); color:var(--danger-ink); box-shadow:var(--nm-flat)}
+.dlg-icon.info{background:var(--primary-soft); color:var(--primary-ink)}
+.dlg-head h2{margin:2px 0 4px; font-size:16px; font-weight:800; line-height:1.45; letter-spacing:-.1px}
+.dlg-head p{margin:0; font-size:12px; line-height:1.65; font-weight:500; color:var(--text-2)}
+.dlg-rows{display:flex; flex-direction:column; gap:7px; margin-top:14px; padding:12px 13px; border-radius:16px; background:var(--surface-lo); box-shadow:var(--nm-pressed-sm)}
+.dlg-row{display:flex; align-items:flex-start; gap:8px; font-size:12px; font-weight:500; line-height:1.65; color:var(--text-2)}
+.dlg-row .ic{width:15px; height:15px; margin-top:2px; color:var(--text-3)}
+.dlg-row strong{font-weight:700; color:var(--text)}
+.dlg-remaining{margin:10px 2px 0; font-size:11.5px; font-weight:600; color:var(--text-3)}
+.dlg-actions{display:flex; align-items:center; justify-content:flex-end; gap:9px; flex-wrap:wrap; margin-top:16px}
+.dlg-actions .btn{min-width:92px}
+.dlg-note{margin-top:12px}
+.notes-list{margin:14px 0 0; padding:0; list-style:none; display:flex; flex-direction:column; gap:9px}
+.notes-list li{display:flex; align-items:flex-start; gap:9px; font-size:12.5px; line-height:1.7; font-weight:500; color:var(--text-2)}
+.notes-list li .ic{width:15px; height:15px; margin-top:3px; flex:none; color:var(--primary-ink)}
+.notes-list li strong{color:var(--text); font-weight:700}
+.notes-foot{margin:14px 2px 0; font-size:11.5px; font-weight:600; color:var(--text-3); line-height:1.65}
+
+.toast{position:fixed; left:50%; bottom:24px; z-index:100; display:inline-flex; align-items:center; gap:8px; max-width:min(92vw,540px); padding:11px 16px; border-radius:16px; border:1px solid var(--hairline); background:linear-gradient(145deg,var(--surface-hi),var(--surface-lo)); color:var(--text); font-size:12.5px; font-weight:700; box-shadow:var(--nm-raised), 0 14px 30px -14px rgba(20,28,60,.4); opacity:0; pointer-events:none; transform:translate(-50%,12px); transition:opacity .2s ease, transform .2s ease}
+.toast.show{opacity:1; transform:translate(-50%,0)}
+.toast .ic{width:16px; height:16px; flex:none; color:var(--primary-ink)}
+
+/* ---------- 响应式 ---------- */
+@media (max-width:1280px){
+  .overview-grid{grid-template-columns:1fr 1fr}
+  .overview-grid > .card:last-child{grid-column:1 / -1}
+}
+@media (max-width:1180px){
+  .app-body{grid-template-columns:246px minmax(0,1fr)}
+  .metrics{grid-template-columns:1fr}
+  .world-grid{grid-template-columns:1fr}
+  .cols-3{grid-template-columns:1fr 1fr}
+  .cols-3 > .card:last-child{grid-column:1 / -1}
+  .rel-grid{grid-template-columns:1fr}
+}
+@media (max-width:980px){
+  .cols-2{grid-template-columns:1fr}
+  .dims{grid-template-columns:1fr}
+  .dim-card.wide{grid-column:auto}
+  .card-pill{max-width:min(300px,34vw)}
+  .preview-chip{display:none}
+}
+@media (max-width:860px){
+  html{scroll-behavior:auto}
+  .app-window{height:auto; max-width:100%; overflow:visible; border-radius:24px}
+  .app-head{border-radius:24px 24px 0 0; padding:11px 12px; gap:8px; flex-wrap:wrap; min-height:0}
+  .brand-title{font-size:15px}
+  .brand-mark{width:42px; height:42px; border-radius:14px}
+  .card-pill{order:3; flex:1 1 100%; max-width:none; margin-left:0; min-height:44px}
+  .cp-name{max-width:60vw}
+  .head-actions{gap:6px}
+  .icon-btn{width:42px; height:42px; border-radius:13px}
+  .app-body{display:block; max-width:100%}
+  .library{gap:10px; padding:12px 12px 10px; box-shadow:inset 0 -1px 0 var(--hairline); overflow:visible}
+  .lib-list{flex-direction:row; overflow-x:auto; overflow-y:hidden; max-height:none; padding:4px 2px 6px; margin:0 -2px; scrollbar-width:thin}
+  .lib-item{flex:0 0 212px; width:212px}
+  .side-deleted{padding-top:8px; gap:6px}
+  .deleted-list{flex-direction:row; overflow-x:auto; max-height:none; padding:2px 2px 6px; margin:0 -2px}
+  .deleted-item{flex:0 0 224px}
+  .sidebar-new{min-height:44px}
+  .workspace{display:block; max-width:100%}
+  .anchorbar{position:sticky; top:0; padding:8px 10px; z-index:20}
+  .scroller{overflow:visible; padding:14px 13px 22px; min-height:0; scroll-behavior:auto}
+  .scroller:focus-visible{outline-offset:-2px}
+  .section{scroll-margin-top:64px}
+  .actionbar{position:sticky; bottom:0; padding:10px 12px; gap:8px; border-radius:0 0 24px 24px; z-index:18}
+  .save-state{flex:1 1 100%; margin-right:0}
+  .actions{flex:1 1 100%; flex-wrap:wrap; overflow:visible; padding:0; gap:7px}
+  .actions .btn{flex:1 1 auto}
+  .overview-grid{grid-template-columns:1fr}
+  .overview-grid > .card:last-child{grid-column:auto}
+  .page{padding:10px 10px 18px; gap:10px}
+  .preview-bar{padding:0 2px}
+  .pb-title{font-size:12px}
+  .pb-hint{display:none}
+  .capsule-demo{padding:12px 13px; border-radius:20px}
+  .composer-mock{padding:9px 10px}
+  .dialog-card{padding:18px; border-radius:20px}
+  .dlg-actions .btn{flex:1 1 auto}
+  .ring{margin:0 auto}
+  .sim-card{padding:15px}
+  .entries-card{padding:15px}
+  .card{padding:15px; border-radius:19px}
+}
+@media (max-width:480px){
+  .pb-left{gap:4px 8px}
+  .pb-title{flex:1 1 100%; order:3}
+  .brand-sub{display:none}
+  .card-pill{order:3}
+  .sec-head h2{font-size:18px}
+  .metric-value{font-size:22px}
+  .cost-big{font-size:24px}
+  .entry-token{margin-left:0; flex:1 1 100%; order:10}
+  .entry-head .switch{margin-left:auto}
+  .key-add input{width:86px}
+  .sim-form .btn.primary{width:100%}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none !important; transition:none !important; scroll-behavior:auto !important}
+}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true" focusable="false">
+  <symbol id="ic-mask" viewBox="0 0 24 24"><path d="M4 6.2c2.7-1.3 5.3-1.3 8 0 2.7-1.3 5.3-1.3 8 0v5.4c0 4.6-3.2 7.7-8 9.6-4.8-1.9-8-5-8-9.6Z"/><path d="M8.2 10.6c1-.7 2-.7 3 0M12.8 10.6c1-.7 2-.7 3 0M9 15.2c1.8 1.5 4.2 1.5 6 0"/></symbol>
+  <symbol id="ic-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></symbol>
+  <symbol id="ic-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/></symbol>
+  <symbol id="ic-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.5 12h17M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3Z"/></symbol>
+  <symbol id="ic-book" viewBox="0 0 24 24"><path d="M12 6.5C10 4.8 7.4 4.2 4 4.3v14c3.4-.1 6 .5 8 2.2 2-1.7 4.6-2.3 8-2.2v-14c-3.4-.1-6 .5-8 2.2Z"/><path d="M12 6.5v14"/></symbol>
+  <symbol id="ic-message" viewBox="0 0 24 24"><path d="M20.5 11.5c0 4.1-3.8 7.5-8.5 7.5-1 0-2-.2-2.9-.5L4 20l1.4-3.6A7 7 0 0 1 3.5 11.5C3.5 7.4 7.3 4 12 4s8.5 3.4 8.5 7.5Z"/></symbol>
+  <symbol id="ic-nodes" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.6"/><circle cx="18" cy="7" r="2.6"/><circle cx="12" cy="18" r="2.6"/><path d="M8.4 7.1 15.6 16.5M16.2 9.5l-6.4 6.6M8.5 7.7l6.6-.5"/></symbol>
+  <symbol id="ic-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.4"/><path d="M2.8 20c.8-3.4 3.2-5.2 6.2-5.2s5.4 1.8 6.2 5.2M16 5.6a3.2 3.2 0 0 1 0 6.2M17.6 14.9c1.6.7 2.8 2.4 3.3 4.6"/></symbol>
+  <symbol id="ic-folder" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/></symbol>
+  <symbol id="ic-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></symbol>
+  <symbol id="ic-trash" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.6h5V7M6.5 7l.9 12a2 2 0 0 0 2 1.8h5.2a2 2 0 0 0 2-1.8l.9-12M10 11v5.5M14 11v5.5"/></symbol>
+  <symbol id="ic-restore" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 8.8"/><path d="M4.5 4.5v4.3h4.3"/></symbol>
+  <symbol id="ic-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="ic-check" viewBox="0 0 24 24"><path d="m4.5 12.5 4.8 4.8L19.5 7"/></symbol>
+  <symbol id="ic-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5Z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></symbol>
+  <symbol id="ic-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M4.5 19.5h15"/></symbol>
+  <symbol id="ic-erase" viewBox="0 0 24 24"><path d="m4.5 15.5 8.8-9.8a2 2 0 0 1 2.8-.1l3.3 3.2a2 2 0 0 1 .1 2.8l-8.2 8.9H7.2Z"/><path d="M9.5 19.5 20 20M9.5 10.5l5.2 5"/></symbol>
+  <symbol id="ic-sparkles" viewBox="0 0 24 24"><path d="M11 3.5 12.7 8l4.5 1.7-4.5 1.7L11 15.9l-1.7-4.5L4.8 9.7 9.3 8ZM18 14l.9 2.3 2.3.9-2.3.9L18 20.4l-.9-2.3-2.3-.9 2.3-.9Z"/></symbol>
+  <symbol id="ic-shield" viewBox="0 0 24 24"><path d="M12 3.5 19 6v5.6c0 4.4-2.8 7.2-7 8.9-4.2-1.7-7-4.5-7-8.9V6Z"/><path d="m8.7 11.8 2.4 2.4 4.3-4.4"/></symbol>
+  <symbol id="ic-send" viewBox="0 0 24 24"><path d="M4 11.5 20 4l-7 16-2.2-6.7Z"/><path d="m10.8 13.3 9.2-9.3"/></symbol>
+  <symbol id="ic-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"/></symbol>
+  <symbol id="ic-moon" viewBox="0 0 24 24"><path d="M20 14.6A8.5 8.5 0 0 1 9.4 4 8.5 8.5 0 1 0 20 14.6Z"/></symbol>
+  <symbol id="ic-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="ic-warn" viewBox="0 0 24 24"><path d="M12 4 21 19.5H3Z"/><path d="M12 9.5v4.6M12 16.8v.5"/></symbol>
+  <symbol id="ic-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.2M12 7.6v.5"/></symbol>
+  <symbol id="ic-settings" viewBox="0 0 24 24"><path d="M4 6.5h9M17 6.5h3M4 12h3M11 12h9M4 17.5h11M19 17.5h1"/><circle cx="15" cy="6.5" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17.5" r="2"/></symbol>
+  <symbol id="ic-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 2-1 2-1.9 0-1.5-1.2-1.8-1.2-3 0-1.1.9-2 2.4-2h1.7c2 0 3.6-1.6 3.6-4C20.5 6.2 16.6 3.5 12 3.5Z"/><circle cx="7.8" cy="10.2" r="1"/><circle cx="11" cy="7.2" r="1"/><circle cx="15.3" cy="7.8" r="1"/><circle cx="7.8" cy="14.5" r="1"/></symbol>
+  <symbol id="ic-refresh" viewBox="0 0 24 24"><path d="M20 11.5A8 8 0 0 0 6.4 6.6L4 9M4 4.5V9h4.5M4 12.5A8 8 0 0 0 17.6 17.4L20 15M20 19.5V15h-4.5"/></symbol>
+  <symbol id="ic-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="ic-tag" viewBox="0 0 24 24"><path d="m12.8 4 7.2 7.2-8.4 8.4a1.8 1.8 0 0 1-2.5 0l-5-5a1.8 1.8 0 0 1 0-2.5ZM8.6 8.6h.1M4.5 4.5h5.4"/></symbol>
+  <symbol id="ic-arrow" viewBox="0 0 24 24"><path d="M5 12h13M12.5 6l6 6-6 6"/></symbol>
+</svg>
+
+<div class="page">
+  <div class="preview-bar">
+    <div class="pb-left">
+      <span class="pb-badge">H5 原型</span>
+      <span class="pb-title">Soft UI Evolution · 角色卡工坊界面重设计预览</span>
+      <span class="pb-hint">交互可点 · 数据为演示</span>
+    </div>
+    <div class="seg" role="group" aria-label="主题切换">
+      <button type="button" data-theme-set="light" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#ic-sun"/></svg>亮色</button>
+      <button type="button" data-theme-set="dark" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#ic-moon"/></svg>暗色</button>
+    </div>
+  </div>
+
+  <section class="app-window" aria-label="角色卡工坊新拟态界面原型">
+    <header class="app-head">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><svg class="ic"><use href="#ic-mask"/></svg></div>
+        <div>
+          <h1 class="brand-title">角色卡工坊</h1>
+          <div class="brand-sub">CC Studio · Soft UI</div>
+        </div>
+      </div>
+      <div class="card-pill" id="cardPill">
+        <span class="avatar hue-indigo" id="cpAvatar" aria-hidden="true">雾</span>
+        <span class="cp-text">
+          <span class="cp-name" id="currentCardName">雾港档案</span>
+          <span class="cp-sub"><span class="dot" aria-hidden="true"></span><span id="currentCardSub">已存 · 8 条世界书 · 灯塔组</span></span>
+        </span>
+      </div>
+      <div class="head-actions">
+        <span class="preview-chip">v0.47 · 原型</span>
+        <button class="icon-btn" id="notesBtn" type="button" aria-label="查看设计说明" title="设计说明"><svg class="ic" aria-hidden="true"><use href="#ic-palette"/></svg></button>
+        <button class="icon-btn" id="settingsBtn" type="button" aria-label="打开设置" title="设置"><svg class="ic" aria-hidden="true"><use href="#ic-settings"/></svg></button>
+      </div>
+    </header>
+
+    <div class="app-body">
+      <aside class="library" aria-label="角色库">
+        <div class="lib-head">
+          <h2>已存角色</h2>
+          <span class="count-badge" id="libCount">3</span>
+        </div>
+        <label class="search">
+          <svg class="ic" aria-hidden="true"><use href="#ic-search"/></svg>
+          <input id="libSearch" type="search" placeholder="搜索角色卡…" aria-label="搜索角色卡" autocomplete="off">
+        </label>
+        <div class="lib-list" id="libList"></div>
+        <section class="side-deleted" aria-labelledby="deletedTitle">
+          <div class="side-sec-head">
+            <h3 id="deletedTitle">最近删除</h3>
+            <span class="count-badge" id="deletedCount">1</span>
+          </div>
+          <div class="deleted-list" id="deletedList"></div>
+        </section>
+        <button class="btn sidebar-new" type="button" id="newCardBtn"><svg class="ic" aria-hidden="true"><use href="#ic-plus"/></svg>新建角色卡</button>
+      </aside>
+
+      <div class="workspace">
+        <nav class="anchorbar" aria-label="工坊章节" id="anchorbar">
+          <button class="anchor" type="button" data-target="overview"><svg class="ic" aria-hidden="true"><use href="#ic-grid"/></svg>总览</button>
+          <button class="anchor" type="button" data-target="character"><svg class="ic" aria-hidden="true"><use href="#ic-user"/></svg>角色</button>
+          <button class="anchor" type="button" data-target="worldview"><svg class="ic" aria-hidden="true"><use href="#ic-globe"/></svg>世界观</button>
+          <button class="anchor" type="button" data-target="lore"><svg class="ic" aria-hidden="true"><use href="#ic-book"/></svg>世界书</button>
+          <button class="anchor" type="button" data-target="greetings"><svg class="ic" aria-hidden="true"><use href="#ic-message"/></svg>开场与示例</button>
+          <button class="anchor" type="button" data-target="relations"><svg class="ic" aria-hidden="true"><use href="#ic-nodes"/></svg>关系与分组</button>
+          <button class="anchor" type="button" data-target="book"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg>共享世界书</button>
+        </nav>
+
+        <div class="scroller" id="cc-scroller" tabindex="0" aria-label="工坊章节内容">
+          <div class="crumbs">
+            <span>角色库</span><svg class="ic" aria-hidden="true"><use href="#ic-arrow"/></svg>
+            <strong id="crumbName">雾港档案</strong><svg class="ic" aria-hidden="true"><use href="#ic-arrow"/></svg>
+            <span id="crumbSection">世界书</span>
+            <span class="crumb-live"><span class="dot" aria-hidden="true"></span>自动保存开启</span>
+          </div>
+
+          <!-- 总览 -->
+          <section class="section" id="sec-overview" data-anchor="overview" aria-labelledby="h-overview">
+            <div class="sec-head">
+              <div>
+                <div class="eyebrow">Overview</div>
+                <h2 id="h-overview">总览</h2>
+                <p class="sec-desc">进度、统计与下一步 —— 先看世界书有没有误触发。</p>
+              </div>
+              <span class="pill-ok"><svg class="ic" aria-hidden="true"><use href="#ic-check"/></svg>结构就绪 3 / 5</span>
+            </div>
+            <div class="overview-grid">
+              <div class="card">
+                <div class="ring-wrap">
+                  <div class="ring" role="img" aria-label="角色卡完成度 72%">
+                    <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-track" cx="60" cy="60" r="48"/><circle class="ring-value" cx="60" cy="60" r="48" stroke-dasharray="217.1 301.6"/></svg>
+                    <div class="ring-center"><strong>72%</strong><span>完成度</span></div>
+                  </div>
+                  <div class="ring-side">
+                    <div class="cost-kicker">下一步</div>
+                    <div class="cost-big">2 个提醒</div>
+                    <div class="cost-note">最坏情况超出预算 92 token；2 条条目 keys 含泛词。</div>
+                  </div>
+                </div>
+                <div class="step-list">
+                  <div class="step-item done"><span class="step-dot"><svg class="ic" aria-hidden="true"><use href="#ic-check"/></svg></span>角色基本资料</div>
+                  <div class="step-item done"><span class="step-dot"><svg class="ic" aria-hidden="true"><use href="#ic-check"/></svg></span>五维世界观</div>
+                  <div class="step-item done"><span class="step-dot"><svg class="ic" aria-hidden="true"><use href="#ic-check"/></svg></span>世界书条目 · 待复测</div>
+                  <div class="step-item"><span class="step-dot"><svg class="ic" aria-hidden="true"><use href="#ic-sun"/></svg></span>首条开场白</div>
+                  <div class="step-item"><span class="step-dot"><svg class="ic" aria-hidden="true"><use href="#ic-users"/></svg></span>人物关系渲染</div>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-head">
+                  <h3 class="card-title"><svg class="ic" aria-hidden="true"><use href="#ic-shield"/></svg>体检摘要</h3>
+                  <span class="tag auto">只读预检</span>
+                </div>
+                <div class="check-list">
+                  <div class="check-row ok"><svg class="ic" aria-hidden="true"><use href="#ic-check"/></svg><span><strong>结构校验</strong>通过，可以写入草稿与导出。</span><span class="check-badge ok">通过</span></div>
+                  <div class="check-row warn"><svg class="ic" aria-hidden="true"><use href="#ic-warn"/></svg><span><strong>最坏情况超预算</strong>：全部可触发条目 + 常驻约 572 tok，超过预算 480。</span><span class="check-badge warn">提醒</span></div>
+                  <div class="check-row warn"><svg class="ic" aria-hidden="true"><use href="#ic-warn"/></svg><span><strong>泛词触发词</strong>：「日常」含 日常 / 值班 / daily；「年表」含 年表 / timeline。</span><span class="check-badge warn">提醒</span></div>
+                  <div class="check-row ok"><svg class="ic" aria-hidden="true"><use href="#ic-check"/></svg><span><strong>设定铁律</strong>已写入 canon 与世界书，时间锚定完整。</span><span class="check-badge ok">通过</span></div>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-head">
+                  <h3 class="card-title"><svg class="ic" aria-hidden="true"><use href="#ic-sparkles"/></svg>建议的下一步</h3>
+                </div>
+                <p class="next-note">带上「试一句」看看真实对话会触发什么。改完触发词会自动复测并标出新增 / 消失的条目。</p>
+                <div class="next-actions">
+                  <button class="btn primary small" type="button" data-action="jump" data-target="lore"><svg class="ic" aria-hidden="true"><use href="#ic-book"/></svg>去世界书页</button>
+                  <button class="btn small" type="button" id="overviewValidateBtn"><svg class="ic" aria-hidden="true"><use href="#ic-shield"/></svg>校验一次</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 角色 -->
+          <section class="section" id="sec-character" data-anchor="character" aria-labelledby="h-character">
+            <div class="sec-head">
+              <div>
+                <div class="eyebrow">Character</div>
+                <h2 id="h-character">角色</h2>
+                <p class="sec-desc">六件套 · 标签 · 作者</p>
+              </div>
+              <span class="tag auto">只读预览</span>
+            </div>
+            <div class="grid cols-2">
+              <div class="card">
+                <div class="card-head">
+                  <h3 class="card-title"><svg class="ic" aria-hidden="true"><use href="#ic-user"/></svg>角色档案</h3>
+                </div>
+                <div class="read-field"><span class="rf-label">名字</span><div class="rf-val">雾港档案</div></div>
+                <div class="read-field"><span class="rf-label">简介</span><div class="rf-val">雾港是一座被潮雾包围的港口。守夜人记录潮汐，也记录那些被潮水带走的名字。你是新到任的档案员，手里的第一本簿册缺了七页。</div></div>
+                <div class="read-field"><span class="rf-label">性格</span><div class="rf-val">克制、好奇，习惯把答案留到最后一刻。对旧灯塔有一种说不清的不安。</div></div>
+              </div>
+              <div class="card">
+                <div class="card-head">
+                  <h3 class="card-title"><svg class="ic" aria-hidden="true"><use href="#ic-tag"/></svg>标签与场景</h3>
+                </div>
+                <div class="read-field">
+                  <span class="rf-label">标签</span>
+                  <div class="rf-val"><span class="chip-row"><span class="chip primary">悬疑</span><span class="chip">港口</span><span class="chip">奇幻</span><span class="chip">慢热</span><span class="chip">群像</span></span></div>
+                </div>
+                <div class="read-field"><span class="rf-label">场景</span><div class="rf-val">潮雾笼罩的雾港北岬。旧灯塔在二十年前被封闭，灯塔守卫会仍守着每夜的值班表。最近，海面在涨潮时开始浮起淡蓝色的磷光。</div></div>
+                <div class="read-field"><span class="rf-label">创作者备注</span><div class="rf-val muted">示范数据：这一版原型用虚构的雾港设定展示新拟态样式与 B4 世界书面板，不代表真实角色卡内容。</div></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 世界观 -->
+          <section class="section" id="sec-worldview" data-anchor="worldview" aria-labelledby="h-worldview">
+            <div class="sec-head">
+              <div>
+                <div class="eyebrow">Worldview</div>
+                <h2 id="h-worldview">世界观</h2>
+                <p class="sec-desc">年表 / 势力 / 地理 / 力量 / 日常 —— 五维与卡内世界书条目同源。</p>
+              </div>
+            </div>
+            <div class="dims">
+              <div class="card dim-card"><h3 class="dim-name">年表 <small>timeline</small></h3><p>三百年前大潮淹没旧港，幸存者在高地上重建灯塔；一百二十年前灯塔守卫会成立；二十年前「失灯之夜」后，旧灯塔被永久封闭，北方航路从此断绝。</p></div>
+              <div class="card dim-card"><h3 class="dim-name">势力 <small>factions</small></h3><p>灯塔守卫会、港口议会与茶馆行会三方共治雾港。守卫会不参与政务，但任何涉及旧灯塔的决定都必须经过他们同意。</p></div>
+              <div class="card dim-card"><h3 class="dim-name">地理 <small>geo</small></h3><p>雾港背靠盐雾崖，面朝北岬与旧港。涨潮时旧港的石阶会被完全淹没，只有塔顶的钟声能穿透浓雾。</p></div>
+              <div class="card dim-card"><h3 class="dim-name">力量体系 <small>power</small></h3><p>守卫通过呼吸潮汐的余韵获得力量。每一次动用潮汐之力都会消耗一段记忆作为燃料；过度使用会在皮肤上留下盐霜般的纹路。</p></div>
+              <div class="card dim-card wide"><h3 class="dim-name">日常 <small>daily</small></h3><p>雾港人的日常节奏缓慢。清晨渔民修补渔网，午后茶馆里交换消息，黄昏时家家点亮灯火。谈论天气与潮汐是本地人最安全的寒暄方式。</p></div>
+            </div>
+          </section>
+
+          <!-- 世界书（B4 #27 主展示区） -->
+          <section class="section" id="sec-lore" data-anchor="lore" aria-labelledby="h-lore">
+            <div class="sec-head">
+              <div>
+                <div class="eyebrow">Worldbook · B4</div>
+                <h2 id="h-lore">世界书</h2>
+                <p class="sec-desc">条目 · 预算 · 触发词。不用开对话，也能知道一句话会命中什么、每轮固定花多少 token。</p>
+              </div>
+              <span class="tag auto">scan_depth 4 · token_budget 480</span>
+            </div>
+
+            <div class="metrics" id="metrics" aria-live="off"></div>
+
+            <div class="world-grid">
+              <div class="card sim-card">
+                <div class="card-head">
+                  <div>
+                    <h3 class="card-title"><svg class="ic" aria-hidden="true"><use href="#ic-send"/></svg>试一句</h3>
+                    <p class="card-sub">输入一句用户可能会说的话，立刻看到会触发哪些条目、大约花多少 token。</p>
+                  </div>
+                  <span class="auto-pill"><svg class="ic" aria-hidden="true"><use href="#ic-refresh"/></svg>自动复测 开</span>
+                </div>
+                <form class="sim-form" id="simForm" novalidate>
+                  <label class="field">
+                    <svg class="ic" aria-hidden="true"><use href="#ic-search"/></svg>
+                    <span class="sr-only">要测试的一句话</span>
+                    <input id="simInput" type="text" autocomplete="off" placeholder="例如：今天值班到几点？" value="今天值班到几点？">
+                  </label>
+                  <button class="btn primary" type="submit"><svg class="ic" aria-hidden="true"><use href="#ic-send"/></svg>试一句</button>
+                </form>
+                <div class="sample-row" aria-label="示例句子">
+                  <span class="sample-label">示例</span>
+                  <button class="chip-btn" type="button" data-sample="今天值班到几点？">今天值班到几点？</button>
+                  <button class="chip-btn" type="button" data-sample="我们去旧灯塔找灯塔守卫会，听说潮汐要涨了">旧灯塔 · 守卫会 · 潮汐</button>
+                  <button class="chip-btn" type="button" data-sample="夜里涨潮时，旧港的石阶会被淹没吗？">夜里涨潮时…</button>
+                </div>
+                <div class="sim-result" id="simResult" role="region" aria-label="试一句结果" aria-live="polite"></div>
+                <div id="riskBox"></div>
+              </div>
+
+              <div class="card cost-card" aria-labelledby="costTitle">
+                <div class="card-head">
+                  <div>
+                    <h3 class="card-title" id="costTitle"><svg class="ic" aria-hidden="true"><use href="#ic-clock"/></svg>常驻开销</h3>
+                    <p class="card-sub">每轮固定注入的 constant 条目，以及全部可触发条目同时命中时的最坏情况。</p>
+                  </div>
+                </div>
+                <div id="costBody"></div>
+              </div>
+            </div>
+
+            <div class="card entries-card">
+              <div class="entries-head">
+                <div>
+                  <h3 class="card-title"><svg class="ic" aria-hidden="true"><use href="#ic-book"/></svg>世界书条目 <span class="count-badge" id="entriesCount" style="margin-left:2px">8</span></h3>
+                  <p class="card-sub">点触发词上的 × 移除、或输入实体词回车添加后，会自动重跑上次的试一句，并对比命中变化。</p>
+                </div>
+                <div class="entries-tools">
+                  <div class="seg" role="group" aria-label="条目来源筛选">
+                    <button type="button" data-filter="all" aria-pressed="true">全部</button>
+                    <button type="button" data-filter="card" aria-pressed="false">卡内</button>
+                    <button type="button" data-filter="shared" aria-pressed="false">共享书</button>
+                  </div>
+                </div>
+              </div>
+              <div class="entry-list" id="entryList"></div>
+            </div>
+          </section>
+
+          <!-- 开场与示例 -->
+          <section class="section" id="sec-greetings" data-anchor="greetings" aria-labelledby="h-greetings">
+            <div class="sec-head">
+              <div>
+                <div class="eyebrow">Greetings</div>
+                <h2 id="h-greetings">开场与示例</h2>
+                <p class="sec-desc">首条 · 备选 · 群聊 · 示例</p>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head">
+                <h3 class="card-title"><svg class="ic" aria-hidden="true"><use href="#ic-message"/></svg>首条消息</h3>
+                <span class="tag auto">带时间锚定</span>
+              </div>
+              <div class="msg-card">
+                <div class="msg-meta"><svg class="ic" aria-hidden="true"><use href="#ic-clock"/></svg>[时间：2026-01-01 21:40 · 雾港北岬 · 退潮]</div>
+                潮雾贴着窗棂漫上来，灯室里的铜钟被海风推得轻轻作响。你把缺页的簿册摊在桌上，第七页背面只剩一行被水泡开的字迹：「失灯之夜，别数钟声。」楼下传来脚步声，停在门口，像在等你先开口。
+              </div>
+            </div>
+            <div class="card" style="margin-top:14px">
+              <div class="card-head">
+                <h3 class="card-title"><svg class="ic" aria-hidden="true"><use href="#ic-book"/></svg>备选开场</h3>
+                <span class="tag auto">2 条</span>
+              </div>
+              <div class="msg-card"><div class="msg-meta">备选 1 · 白日</div>茶馆的窗子半开着，潮气混着烘豆味。邻桌有人压低声音说，旧灯塔的钟昨夜又响了一声。</div>
+              <div class="msg-card"><div class="msg-meta">备选 2 · 雨夜</div>巡夜到第三圈时，你发现值班表上多了一行不属于任何人的名字，墨迹还没有干。</div>
+            </div>
+          </section>
+
+          <!-- 关系与分组 -->
+          <section class="section" id="sec-relations" data-anchor="relations" aria-labelledby="h-relations">
+            <div class="sec-head">
+              <div>
+                <div class="eyebrow">Relations · 灯塔组</div>
+                <h2 id="h-relations">关系与分组</h2>
+                <p class="sec-desc">图谱 · 成员 · 渲染 —— 删卡时关系节点会降级为 orphan 并保留边。</p>
+              </div>
+              <span class="tag auto">4 节点 · 3 条关系</span>
+            </div>
+            <div class="rel-grid">
+              <div class="card">
+                <div class="card-head"><h3 class="card-title"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg>灯塔组成员</h3></div>
+                <div class="member-list">
+                  <div class="member"><span class="avatar hue-indigo" aria-hidden="true">雾</span><span class="member-info"><span class="member-name">雾港档案</span><span class="member-role">当前卡 · 纽带</span></span><span class="sel-tag">当前</span></div>
+                  <div class="member"><span class="avatar hue-slate" aria-hidden="true">灯</span><span class="member-info"><span class="member-name">旧灯塔</span><span class="member-role">场所 · NPC</span></span></div>
+                  <div class="member"><span class="avatar hue-teal" aria-hidden="true">守</span><span class="member-info"><span class="member-name">灯塔守卫会</span><span class="member-role">组织</span></span></div>
+                  <div class="member"><span class="avatar hue-amber" aria-hidden="true">钟</span><span class="member-info"><span class="member-name">铜钟</span><span class="member-role">线索</span></span></div>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-head"><h3 class="card-title"><svg class="ic" aria-hidden="true"><use href="#ic-nodes"/></svg>人物关系</h3></div>
+                <div class="rel-list">
+                  <div class="rel-row"><span class="rel-type">守护</span><div class="rel-body"><strong>灯塔守卫会</strong> → <strong>旧灯塔</strong><small>强度 5 · 每晚轮流值守，禁止任何人进入塔顶</small></div></div>
+                  <div class="rel-row"><span class="rel-type">矛盾</span><div class="rel-body"><strong>旧灯塔</strong> ↔ <strong>雾港档案</strong><small>强度 3 · 那七页缺失的档案，可能还留在塔里</small></div></div>
+                  <div class="rel-row"><span class="rel-type">线索</span><div class="rel-body"><strong>铜钟</strong> → <strong>旧灯塔</strong><small>强度 4 · 退潮时响一声，涨潮前响三声</small></div></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 共享世界书 -->
+          <section class="section" id="sec-book" data-anchor="book" aria-labelledby="h-book">
+            <div class="sec-head">
+              <div>
+                <div class="eyebrow">Shared book · 灯塔组</div>
+                <h2 id="h-book">共享世界书</h2>
+                <p class="sec-desc">一组一份 · 去重 —— 组内成员卡共用「潮汐历」，条目与卡内世界书同构。</p>
+              </div>
+              <span class="pill-ok"><svg class="ic" aria-hidden="true"><use href="#ic-check"/></svg>已与 2 张成员卡同步</span>
+            </div>
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3 class="card-title"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg>灯塔组 · 共享世界书</h3>
+                  <p class="card-sub">2 条条目 · 约 139 token；修改会同步影响组内所有成员卡。</p>
+                </div>
+                <button class="btn small" type="button" id="syncBookBtn"><svg class="ic" aria-hidden="true"><use href="#ic-refresh"/></svg>同步回卡内</button>
+              </div>
+              <div id="sharedBookList"></div>
+            </div>
+          </section>
+        </div>
+
+        <footer class="actionbar" aria-label="工坊动作栏">
+          <div class="save-state" id="saveState">
+            <span class="state-dot" aria-hidden="true"></span>
+            <span id="saveStatus" role="status" aria-live="polite">已保存 · 刚刚</span>
+          </div>
+          <div class="actions">
+            <button class="btn ghost" type="button" id="fixBtn"><svg class="ic" aria-hidden="true"><use href="#ic-sparkles"/></svg>让模型修</button>
+            <button class="btn ghost danger" type="button" id="clearBtn"><svg class="ic" aria-hidden="true"><use href="#ic-erase"/></svg>清空</button>
+            <button class="btn" type="button" id="validateBtn"><svg class="ic" aria-hidden="true"><use href="#ic-shield"/></svg>校验</button>
+            <button class="btn" type="button" id="exportBtn"><svg class="ic" aria-hidden="true"><use href="#ic-download"/></svg>导出</button>
+            <button class="btn primary" type="button" id="saveBtn"><svg class="ic" aria-hidden="true"><use href="#ic-save"/></svg>保存当前</button>
+          </div>
+        </footer>
+      </div>
+    </div>
+  </section>
+
+  <section class="capsule-demo" aria-label="输入框上方胶囊样式演示">
+    <div class="demo-label">
+      <strong>输入框入口 · 胶囊</strong>
+      <small>保留原位置与精简信息：状态点 · 标题 · lore 数 · 展开提示</small>
+    </div>
+    <div class="composer-mock">
+      <span class="ph">和角色聊聊…</span>
+      <button class="capsule-mock" type="button" id="capsuleBtn" aria-label="打开角色卡工坊（演示）">
+        <svg class="ic" aria-hidden="true"><use href="#ic-mask"/></svg>
+        <span class="capsule-dot" aria-hidden="true"></span>
+        角色卡工坊 · 8 lore · 草稿
+        <span class="ver">— 点击展开</span>
+      </button>
+    </div>
+  </section>
+</div>
+
+<dialog class="dialog" id="deleteDialog" aria-labelledby="dlgTitle" aria-describedby="dlgNote">
+  <div class="dialog-card">
+    <div class="dlg-head">
+      <div class="dlg-icon" aria-hidden="true"><svg class="ic"><use href="#ic-trash"/></svg></div>
+      <div>
+        <h2 id="dlgTitle">确定删除该角色？</h2>
+        <p>此操作会从角色库移除这张卡，并应用下面的级联规则。</p>
+      </div>
+    </div>
+    <div class="dlg-rows" id="dlgRows"></div>
+    <p class="dlg-remaining" id="dlgRemaining"></p>
+    <div class="callout info dlg-note" id="dlgNote">
+      <svg class="ic" aria-hidden="true"><use href="#ic-info"/></svg>
+      <div class="c-body">删除前会自动保存一份可恢复快照，可在左侧「最近删除」里恢复；点取消不会改动任何内容。</div>
+    </div>
+    <div class="dlg-actions">
+      <button class="btn" type="button" id="dlgCancel">取消</button>
+      <button class="btn primary" type="button" id="dlgConfirm" style="background:linear-gradient(145deg,#D15252,#B93434)"><svg class="ic" aria-hidden="true"><use href="#ic-trash"/></svg>删除并保存快照</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="dialog" id="notesDialog" aria-labelledby="notesTitle" style="width:min(680px,94vw)">
+  <div class="dialog-card">
+    <div class="dlg-head">
+      <div class="dlg-icon info" aria-hidden="true"><svg class="ic"><use href="#ic-palette"/></svg></div>
+      <div>
+        <h2 id="notesTitle">设计说明 · Soft UI Evolution</h2>
+        <p>来自 ui-ux-pro-max 的 neumorphism 检索 + 「soft ui」设计系统结果：用更清晰的对比与真实层级替代传统新拟态的低对比问题。</p>
+      </div>
+    </div>
+    <ul class="notes-list">
+      <li><svg class="ic" aria-hidden="true"><use href="#ic-check"/></svg><span><strong>风格 token：</strong>柔和双层阴影（亮面左上 / 暗面右下）、14–24px 圆角、低饱和蓝灰表面、靛蓝主色 #4F52E8（暗色 #5A5EF2）；无硬边框，用凹陷 / 凸起表达层级；亮暗两套均按 AA 对比度挑选文字色。</span></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#ic-check"/></svg><span><strong>布局调整：</strong>动作栏固定在主区底部（保存 / 校验 / 导出 / 清空 / 让模型修始终在位）；章节锚点变成带图标的胶囊分段并保持滚动高亮；左栏搜索 + 卡片信息更宽，删除按钮在 hover / focus 才露出，「最近删除」常驻底部。</span></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#ic-check"/></svg><span><strong>世界书页（B4 #27）：</strong>顶部三项指标（每轮固定常驻 / 最坏情况 / 本次试一句），下接「试一句」结果卡与常驻开销仪表，再下是内联编辑的世界书条目：删除或添加触发词后自动重跑上次测试句，并显示命中 diff 与泛词风险提示。</span></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#ic-check"/></svg><span><strong>可访问性（B4 #32）：</strong>按钮 / 输入 / 分段均 ≥40–44px；全程 :focus-visible 焦点环；原生 &lt;dialog&gt; 提供焦点捕获、Esc 取消与关闭后焦点归还；toast、保存状态与试一句结果用 aria-live 播报；图标全部内联 SVG 并配 aria-label，不再用 emoji 当图标。</span></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#ic-check"/></svg><span><strong>可点试试：</strong>改「日常 / 年表」的触发词看命中和 diff；点左侧卡片上的垃圾桶看新拟态删除确认框；删完从「最近删除」点恢复；右上看亮 / 暗主题。</span></li>
+    </ul>
+    <p class="notes-foot">本页为 H5 风格原型，数据与流程为演示（试一句 / 常驻指标用与真实插件相同的 token 估算口径：CJK 字符 ≈ 1 token，其余字符 ≈ 4 字符 / token）。确认方向后按此风格实现到真实客户端，并纳入 B4 分支 batch/lorebook-ui-polish。</p>
+    <div class="dlg-actions">
+      <button class="btn primary" type="button" id="notesClose">知道了</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true">
+  <svg class="ic" aria-hidden="true"><use href="#ic-info"/></svg>
+  <span id="toastText"></span>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const $$ = (sel, root) => Array.prototype.slice.call((root || document).querySelectorAll(sel));
+  const BUDGET = 480;
+  const MOBILE_Q = window.matchMedia('(max-width: 860px)');
+  const REDUCE = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const GENERIC = new Set(['日常', '值班', '年表', '势力', '地理', '力量体系', 'daily', 'power', 'timeline', 'faction', 'factions', 'geography']);
+
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const icon = (name) => '<svg class="ic" aria-hidden="true"><use href="#ic-' + name + '"/></svg>';
+
+  function estimateTokens(text) {
+    const s = String(text || '');
+    let cjk = 0;
+    for (const ch of s) { if (ch.charCodeAt(0) > 0x2E7F) cjk += 1; }
+    return Math.ceil(cjk + (s.length - cjk) / 4);
+  }
+  const entryTokens = (e) => estimateTokens(e && e.content);
+  const isGeneric = (k) => GENERIC.has(String(k)) || GENERIC.has(String(k).toLowerCase());
+
+  // ---------- 演示数据（全部为虚构） ----------
+  const entries = [
+    { id: 'e-iron', name: '设定铁律', keys: [], constant: true, enabled: true, auto: true, source: 'card',
+      content: '故事发生在被潮雾包围的雾港。所有超自然现象都必须遵守三条铁律：力量必有代价，契约必须交换等价之物，记忆一旦被潮水带走便无法找回。任何角色都不得无偿突破以上规则，违者将付出相应的身体或精神代价，并留下可被追寻的痕迹。' },
+    { id: 'e-power', name: '力量体系', keys: [], constant: true, enabled: true, auto: true, source: 'card',
+      content: '灯塔守卫通过呼吸潮汐的余韵获得力量。每一次动用潮汐之力，都会消耗一段记忆作为燃料；力量越强，被潮水带走的记忆越珍贵。过度使用会在皮肤上留下如同盐霜般的纹路，并让周围的灯火短暂熄灭。' },
+    { id: 'e-duty', name: '值守总则', keys: [], constant: true, enabled: true, auto: false, source: 'shared',
+      content: '灯塔值守总则：每班从黄昏开始，到次日黎明结束。值守期间必须记录潮位、风向与灯室温度；换班前须确认灯芯完好、蓄水池水位过半，并在交接簿上签名。' },
+    { id: 'e-daily', name: '日常', keys: ['日常', '值班', 'daily'], constant: false, enabled: true, auto: true, source: 'card',
+      content: '雾港人的日常节奏缓慢。清晨渔民修补渔网，午后茶馆里交换消息，黄昏时家家点亮灯火。谈论天气与潮汐是本地人最安全的寒暄方式。' },
+    { id: 'e-timeline', name: '年表', keys: ['年表', 'timeline'], constant: false, enabled: true, auto: true, source: 'card',
+      content: '雾港年表：三百年前大潮淹没旧港，幸存者在高地上重建灯塔；一百二十年前灯塔守卫会成立；二十年前「失灯之夜」后，旧灯塔被永久封闭，北方航路从此断绝。' },
+    { id: 'e-guard', name: '灯塔守卫会', keys: ['灯塔守卫会', '守卫'], constant: false, enabled: true, auto: false, source: 'card',
+      content: '灯塔守卫会由七位守夜人组成，负责维护灯塔与记录潮汐。他们不参与港口政务，但任何涉及旧灯塔的决定都必须经过守卫会同意。' },
+    { id: 'e-lighthouse', name: '旧灯塔', keys: ['旧灯塔', '灯楼'], constant: false, enabled: true, auto: false, source: 'card',
+      content: '旧灯塔矗立在雾港北岬，塔身被盐雾侵蚀。传说塔顶仍留着一盏不灭的灯，但自「失灯之夜」后，再没有人能推开塔门。' },
+    { id: 'e-tide', name: '潮汐历', keys: ['潮汐', '涨潮'], constant: false, enabled: true, auto: false, source: 'shared',
+      content: '潮汐历把一年分为十二个潮期。每个潮期的第一夜，海面会升起淡蓝色的磷光；涨潮时，旧港的石阶会被完全淹没，只有钟声能够穿透浓雾。' },
+  ];
+
+  const state = {
+    cards: [
+      { id: 'mist-harbor', name: '雾港档案', initial: '雾', hue: 'indigo', group: '灯塔组', entries: 8, selected: true },
+      { id: 'lighthouse', name: '灯塔守望者', initial: '灯', hue: 'teal', group: '灯塔组', entries: 5 },
+      { id: 'north-courier', name: '北境信使', initial: '北', hue: 'amber', group: '未分组', entries: 4 },
+    ],
+    deleted: [
+      { snapshotId: 'dl-demo-0001', id: 'ash-harbor', name: '灰港商行', initial: '灰', hue: 'slate', group: '未分组', entries: 3, when: '昨天 18:42' },
+    ],
+    selectedId: 'mist-harbor',
+    query: '',
+    filter: 'all',
+    sentence: '今天值班到几点？',
+    lastSim: null,
+    dirty: false,
+    deletingId: null,
+    notesTrigger: null,
+  };
+
+  function currentCard() { return state.cards.find((c) => c.id === state.selectedId) || null; }
+  function cardEntriesCount(c) {
+    if (!c) return 0;
+    return c.id === 'mist-harbor' ? entries.length : (Number(c.entries) || 0);
+  }
+
+  // ---------- 模拟 ----------
+  function simulate(sentence, prev) {
+    const q = String(sentence || '');
+    const lower = q.toLowerCase();
+    const hits = entries.filter((e) => e.enabled && (e.constant || (Array.isArray(e.keys) && e.keys.some((k) => {
+      const key = String(k); return key && lower.indexOf(key.toLowerCase()) >= 0;
+    }))));
+    const tokens = hits.reduce((n, e) => n + entryTokens(e), 0);
+    const prevIds = prev ? new Set(prev.hits.map((h) => h.id)) : null;
+    const curIds = new Set(hits.map((h) => h.id));
+    return {
+      sentence: q, hits: hits.slice(), tokens: tokens, count: hits.length,
+      hasPrev: !!prev, prevCount: prev ? prev.hits.length : 0, prevTokens: prev ? prev.tokens : 0,
+      added: prevIds ? hits.filter((h) => !prevIds.has(h.id)) : [],
+      removed: prevIds ? prev.hits.filter((h) => !curIds.has(h.id)) : [],
+    };
+  }
+
+  function constantStats() {
+    const on = entries.filter((e) => e.enabled);
+    const cs = on.filter((e) => e.constant);
+    const tokens = cs.reduce((n, e) => n + entryTokens(e), 0);
+    const sorted = cs.slice().sort((a, b) => entryTokens(b) - entryTokens(a));
+    return { entries: cs, tokens: tokens, count: cs.length, sorted: sorted };
+  }
+  function worstCase() {
+    const on = entries.filter((e) => e.enabled);
+    const trig = on.filter((e) => !e.constant && Array.isArray(e.keys) && e.keys.some((k) => String(k) !== ''));
+    return on.filter((e) => e.constant || trig.indexOf(e) >= 0).reduce((n, e) => n + entryTokens(e), 0);
+  }
+  function riskList() {
+    const out = [];
+    entries.forEach((e) => {
+      if (!e.enabled) return;
+      (e.keys || []).forEach((k) => { if (isGeneric(k)) out.push({ entryId: e.id, entryName: e.name, key: String(k) }); });
+    });
+    return out;
+  }
+  function deadList() {
+    return entries.filter((e) => e.enabled && !e.constant && (!Array.isArray(e.keys) || e.keys.length === 0));
+  }
+
+  // ---------- 渲染：左栏 ----------
+  function renderLibrary() {
+    const q = state.query.trim().toLowerCase();
+    const list = state.cards.filter((c) => !q || c.name.toLowerCase().indexOf(q) >= 0);
+    const libList = $('#libList');
+    if (!list.length) {
+      libList.innerHTML = '<div class="lib-empty">' + (state.cards.length ? '没有匹配的角色卡。' : '角色库是空的。<br>新建一张角色卡，或从「最近删除」恢复。') + '</div>';
+    } else {
+      libList.innerHTML = list.map((c) => {
+        const sel = c.id === state.selectedId;
+        const meta = cardEntriesCount(c) + ' 条世界书 · ' + c.group;
+        return '<div class="lib-item' + (sel ? ' selected' : '') + '" data-card="' + esc(c.id) + '">'
+          + '<button type="button" class="lib-open" data-action="select-card" data-id="' + esc(c.id) + '" aria-pressed="' + (sel ? 'true' : 'false') + '">'
+          + '<span class="avatar hue-' + esc(c.hue) + '" aria-hidden="true">' + esc(c.initial) + '</span>'
+          + '<span class="lib-info"><span class="lib-name">' + esc(c.name) + (sel ? '<span class="sel-tag">当前</span>' : '') + '</span>'
+          + '<span class="lib-meta">' + esc(meta) + '</span></span></button>'
+          + '<button type="button" class="icon-btn lib-del" data-action="delete-card" data-id="' + esc(c.id) + '" aria-label="删除角色卡 ' + esc(c.name) + '" title="删除角色卡（预览确认框）">' + icon('trash') + '</button>'
+          + '</div>';
+      }).join('');
+    }
+    $('#libCount').textContent = String(state.cards.length);
+    renderDeleted();
+  }
+  function renderDeleted() {
+    const box = $('#deletedList');
+    $('#deletedCount').textContent = String(state.deleted.length);
+    if (!state.deleted.length) {
+      box.innerHTML = '<div class="deleted-empty">暂无已删快照</div>';
+      return;
+    }
+    box.innerHTML = state.deleted.map((d) => '<div class="deleted-item">'
+      + '<div class="deleted-info"><span class="deleted-name">' + esc(d.name) + '</span><span class="deleted-meta">' + esc((Number(d.entries) || 0) + ' 条世界书 · ' + (d.when || '刚刚')) + '</span></div>'
+      + '<button type="button" class="btn tiny" data-action="restore" data-snapshot="' + esc(d.snapshotId) + '" aria-label="从快照恢复 ' + esc(d.name) + '">' + icon('restore') + '<span>恢复</span></button>'
+      + '</div>').join('');
+  }
+  function renderHeader() {
+    const c = currentCard();
+    const av = $('#cpAvatar');
+    $('#currentCardName').textContent = c ? c.name : '未选择角色卡';
+    $('#crumbName').textContent = c ? c.name : '未选择角色卡';
+    $('#currentCardSub').textContent = c ? '已存 · ' + cardEntriesCount(c) + ' 条世界书 · ' + c.group : '从左侧选择或新建一张卡';
+    av.textContent = c ? c.initial : '—';
+    av.className = 'avatar hue-' + (c ? c.hue : 'slate');
+  }
+
+  // ---------- 渲染：世界书 ----------
+  function renderMetrics() {
+    const cs = constantStats();
+    const worst = worstCase();
+    const sim = state.lastSim;
+    const constPct = Math.round(cs.tokens / BUDGET * 100);
+    const worstPct = Math.round(worst / BUDGET * 100);
+    const simPct = sim ? Math.round(sim.tokens / BUDGET * 100) : 0;
+    const simHits = sim ? sim.hits : [];
+    const simConst = simHits.filter((e) => e.constant).length;
+    const simTrig = simHits.length - simConst;
+    let html = '';
+    html += '<div class="metric">'
+      + '<div class="metric-label">' + icon('clock') + '每轮固定 · 常驻</div>'
+      + '<div class="metric-value">' + cs.tokens + '<small>/ ' + BUDGET + ' tok · ' + constPct + '%</small></div>'
+      + '<div class="bar' + (constPct > 100 ? ' over' : constPct >= 85 ? ' warn' : '') + '" role="presentation"><i style="width:' + Math.min(100, constPct) + '%"></i></div>'
+      + '<p class="metric-note">' + icon('info') + '<span>' + cs.count + ' 条 constant 条目永远命中，' + (constPct > 100 ? '已超出预算 ' + (cs.tokens - BUDGET) + ' tok。' : '每轮固定注入，占预算 ' + constPct + '%。') + '</span></p>'
+      + '</div>';
+    html += '<div class="metric' + (worst > BUDGET ? ' over' : worst / BUDGET >= 0.85 ? ' warn' : '') + '">'
+      + '<div class="metric-label">' + icon('warn') + '最坏情况 · 单次</div>'
+      + '<div class="metric-value">' + worst + '<small>/ ' + BUDGET + ' tok · ' + worstPct + '%</small></div>'
+      + '<div class="bar' + (worst > BUDGET ? ' over' : worst / BUDGET >= 0.85 ? ' warn' : '') + '" role="presentation"><i style="width:' + Math.min(100, worstPct) + '%"></i></div>'
+      + '<p class="metric-note">' + icon(worst > BUDGET ? 'warn' : 'info') + '<span>'
+      + (worst > BUDGET ? '超出预算 ' + (worst - BUDGET) + ' tok —— 调大 token_budget 盖不住单次爆炸，建议精简常驻或收紧触发词。' : worst / BUDGET >= 0.85 ? '全部可触发条目 + 常驻同时命中，已用 ' + worstPct + '% 预算，接近上限。' : '全部可触发条目 + 常驻同时命中，仍在预算内。')
+      + '</span></p></div>';
+    const simClass = sim && sim.tokens > BUDGET ? ' over' : sim && sim.tokens / BUDGET >= 0.85 ? ' warn' : '';
+    html += '<div class="metric' + simClass + '">'
+      + '<div class="metric-label">' + icon('send') + '当前试一句</div>'
+      + '<div class="metric-value">' + (sim ? sim.tokens : '—') + '<small>/ ' + BUDGET + ' tok' + (sim ? ' · ' + simPct + '%' : '') + '</small></div>'
+      + '<div class="bar' + simClass + '" role="presentation"><i style="width:' + Math.min(100, simPct) + '%"></i></div>'
+      + '<p class="metric-note">' + icon('info') + '<span>'
+      + (sim ? '命中 ' + sim.count + ' 条（常驻 ' + simConst + ' · 触发 ' + simTrig + '）' + (sim.tokens > BUDGET ? '，超出预算 ' + (sim.tokens - BUDGET) + ' tok。' : '，余量 ' + (BUDGET - sim.tokens) + ' tok' + (sim.tokens / BUDGET >= 0.85 ? '（接近上限）。' : '。')) : '输入一句话，看看会命中哪些条目。')
+      + '</span></p></div>';
+    $('#metrics').innerHTML = html;
+  }
+
+  function renderCost() {
+    const cs = constantStats();
+    const worst = worstCase();
+    const pct = Math.round(cs.tokens / BUDGET * 100);
+    const worstPct = Math.round(worst / BUDGET * 100);
+    const dash = Math.min(100, pct) * 3.016;
+    let html = '<div class="ring-wrap">'
+      + '<div class="ring" role="img" aria-label="常驻条目 ' + cs.tokens + ' token，占预算 ' + pct + '%">'
+      + '<svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-track" cx="60" cy="60" r="48"/><circle class="ring-value" cx="60" cy="60" r="48" stroke-dasharray="' + dash.toFixed(1) + ' 301.6"/></svg>'
+      + '<div class="ring-center"><strong>' + pct + '%</strong><span>常驻占预算</span></div></div>'
+      + '<div class="ring-side"><div class="cost-kicker">每轮固定注入</div><div class="cost-big">' + cs.tokens + ' <small>tok</small></div>'
+      + '<div class="cost-note">' + cs.count + ' 条 constant 条目 / 预算 ' + BUDGET + ' tok。<br>改名或停用常驻条目会立刻反映在这里。</div></div>'
+      + '</div><div class="cost-list">';
+    cs.sorted.slice(0, 5).forEach((e) => {
+      html += '<div class="cost-row"><span class="cost-name">' + esc(e.name) + '<span class="cost-src">' + (e.source === 'shared' ? '共享书' : '卡内') + '</span></span><span class="cost-val">' + entryTokens(e) + ' tok</span></div>';
+    });
+    if (!cs.sorted.length) html += '<div class="cost-note">没有启用中的常驻条目。</div>';
+    html += '</div><div class="hr-soft"></div>'
+      + '<div class="kicker-row"><span>最坏情况（全部可触发 + 常驻）</span><strong>' + worst + ' / ' + BUDGET + ' tok</strong></div>'
+      + '<div class="bar' + (worst > BUDGET ? ' over' : worst / BUDGET >= 0.85 ? ' warn' : '') + '" role="presentation"><i style="width:' + Math.min(100, worstPct) + '%"></i></div>'
+      + '<p class="metric-note" style="margin-top:7px">' + icon(worst > BUDGET ? 'warn' : 'info') + '<span>'
+      + (worst > BUDGET ? '超出预算 ' + (worst - BUDGET) + ' tok（' + worstPct + '%）。把 token_budget 调大盖不住单次爆炸；建议精简常驻条目，或把泛词换成具体实体词。' : '仍在预算 ' + BUDGET + ' tok 内，余量 ' + (BUDGET - worst) + ' tok' + (worst / BUDGET >= 0.85 ? '，已经接近上限。' : '。'))
+      + '</span></p>';
+    $('#costBody').innerHTML = html;
+  }
+
+  function keyChipHtml(e, k) {
+    const risk = isGeneric(k);
+    return '<span class="key-chip' + (risk ? ' risk' : '') + '">'
+      + '<span>' + esc(k) + '</span>'
+      + (risk ? '<svg class="ic ic-xs" aria-hidden="true"><use href="#ic-warn"/></svg>' : '')
+      + '<button type="button" data-action="del-key" data-id="' + esc(e.id) + '" data-key="' + esc(k) + '" aria-label="移除触发词 ' + esc(k) + '（条目 ' + esc(e.name) + '）" title="移除触发词">' + icon('x') + '</button>'
+      + '</span>';
+  }
+
+  function entryHtml(e) {
+    const hit = !!(state.lastSim && state.lastSim.hits.some((h) => h.id === e.id));
+    const dead = !e.constant && e.enabled && (!Array.isArray(e.keys) || e.keys.length === 0);
+    const constCount = entries.filter((x) => x.constant).length;
+    return '<article class="entry' + (hit ? ' hit' : '') + (e.enabled ? '' : ' off') + '" data-entry="' + esc(e.id) + '">'
+      + '<div class="entry-head">'
+      + '<span class="entry-name">' + esc(e.name) + '</span>'
+      + '<span class="tag ' + (e.constant ? 'const' : 'trig') + '">' + (e.constant ? '常驻 constant' : '按 key 触发') + '</span>'
+      + (e.auto ? '<span class="tag auto">自动</span>' : '')
+      + (e.source === 'shared' ? '<span class="tag shared">共享书</span>' : '')
+      + (hit ? '<span class="tag hit">' + icon('check') + '命中</span>' : '')
+      + (dead ? '<span class="tag dead">无触发词</span>' : '')
+      + '<span class="entry-token">' + icon('book') + entryTokens(e) + ' tok</span>'
+      + '<button type="button" class="switch" role="switch" aria-checked="' + (e.enabled ? 'true' : 'false') + '" aria-label="启用或停用条目：' + esc(e.name) + '" data-action="toggle" data-id="' + esc(e.id) + '"><span></span></button>'
+      + '</div>'
+      + (e.constant ? '' : '<div class="entry-keys">'
+        + (e.keys || []).map((k) => keyChipHtml(e, k)).join('')
+        + '<span class="key-add"><input type="text" maxlength="24" autocomplete="off" placeholder="添加实体词" aria-label="为条目 ' + esc(e.name) + ' 添加触发词" data-key-input="' + esc(e.id) + '"><button type="button" data-action="add-key" data-id="' + esc(e.id) + '" aria-label="添加触发词到 ' + esc(e.name) + '">' + icon('plus') + '</button></span>'
+        + '</div>')
+      + '<p class="entry-content">' + esc(e.content) + '</p>'
+      + '</article>';
+  }
+
+  function renderEntries() {
+    const shown = entries.filter((e) => state.filter === 'all' || e.source === state.filter);
+    const box = $('#entryList');
+    if (!shown.length) {
+      box.innerHTML = '<div class="lib-empty">当前筛选下没有条目。</div>';
+    } else {
+      box.innerHTML = shown.map(entryHtml).join('');
+    }
+    $('#entriesCount').textContent = String(entries.length);
+    $$('.entries-tools [data-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === state.filter)));
+  }
+
+  function renderRisk() {
+    const risks = riskList();
+    const dead = deadList();
+    let html = '';
+    if (risks.length) {
+      const chips = risks.map((r) => '<span class="key-chip risk"><span>' + esc(r.entryName) + ' · ' + esc(r.key) + '</span><svg class="ic ic-xs" aria-hidden="true"><use href="#ic-warn"/></svg></span>').join('');
+      html += '<div class="callout warn">' + icon('warn')
+        + '<div class="c-body"><strong>泛词风险：</strong>这些触发词过宽，普通对话很容易误命中。<div class="chip-row" style="margin-top:6px">' + chips + '</div>'
+        + '<div class="c-actions"><button class="btn small" type="button" data-action="clear-generic">' + icon('erase') + '移除全部泛词并复测</button></div></div></div>';
+    }
+    if (dead.length) {
+      html += '<div class="callout danger">' + icon('warn') + '<div class="c-body"><strong>' + dead.length + ' 条条目没有触发词：</strong>' + dead.map((e) => esc(e.name)).join('、') + ' —— 非 constant 且没有实体触发词，真实对话永远不会命中。请补上具体实体名，或把它设为常驻。</div></div>';
+    }
+    if (!html) {
+      html = '<div class="callout ok">' + icon('check') + '<div class="c-body">没有泛词风险，也没有死条目。触发词都指向具体设定。</div></div>';
+    }
+    $('#riskBox').innerHTML = html;
+  }
+
+  function renderSimResult() {
+    const sim = state.lastSim;
+    const box = $('#simResult');
+    if (!sim) { box.innerHTML = ''; return; }
+    const over = sim.tokens > BUDGET;
+    const constHits = sim.hits.filter((e) => e.constant);
+    const trigHits = sim.hits.filter((e) => !e.constant);
+    const hitChip = (e) => '<span class="hit-chip' + (e.constant ? ' constant' : '') + '"><span class="hit-dot" aria-hidden="true"></span>' + esc(e.name) + '<small>' + entryTokens(e) + ' tok</small></span>';
+    let html = '<p class="sim-headline">「<strong>' + esc(sim.sentence) + '</strong>」命中 <strong>' + sim.count + '</strong> 条 · 约 <strong class="' + (over ? 'tok-over' : 'tok-strong') + '">' + sim.tokens + ' tok</strong>（预算 ' + BUDGET + ' 的 ' + Math.round(sim.tokens / BUDGET * 100) + '%）'
+      + (over ? ' —— 超出预算 ' + (sim.tokens - BUDGET) + ' tok，这句会挤掉其它注入内容' : sim.tokens / BUDGET >= 0.85 ? ' —— 接近预算上限' : '')
+      + '。</p>';
+    html += '<div class="result-tags">'
+      + '<span class="tag ' + (over ? 'dead' : sim.tokens / BUDGET >= 0.85 ? 'shared' : 'trig') + '">' + (over ? '超出预算' : sim.tokens / BUDGET >= 0.85 ? '接近预算' : '预算充足') + '</span>'
+      + '<span class="tag auto">常驻 ' + constHits.length + ' 条</span><span class="tag auto">触发 ' + trigHits.length + ' 条</span>'
+      + '<span class="tag auto">未命中 ' + entries.filter((e) => e.enabled && sim.hits.indexOf(e) < 0).length + ' 条</span>'
+      + '</div>';
+    html += '<div class="bar' + (over ? ' over' : sim.tokens / BUDGET >= 0.85 ? ' warn' : '') + '" role="presentation"><i style="width:' + Math.min(100, Math.round(sim.tokens / BUDGET * 100)) + '%"></i></div>';
+    if (sim.hasPrev) {
+      const added = sim.added, removed = sim.removed;
+      let d = '<div class="diff-row"><span>相比上一次模拟：</span><span class="diff-chip same">' + sim.prevCount + ' 条 → ' + sim.count + ' 条</span>'
+        + '<span class="diff-chip same">' + sim.prevTokens + ' → ' + sim.tokens + ' tok</span>';
+      if (!added.length && !removed.length) d += '<span class="diff-chip same">命中无变化</span>';
+      added.forEach((e) => { d += '<span class="diff-chip add">+ ' + esc(e.name) + '</span>'; });
+      removed.forEach((e) => { d += '<span class="diff-chip rem">− ' + esc(e.name) + '</span>'; });
+      d += '</div>';
+      html += d;
+    }
+    if (constHits.length) {
+      html += '<div class="hit-group"><div class="hit-label">常驻命中（constant 永远注入）</div><div class="hit-chips">' + constHits.map(hitChip).join('') + '</div></div>';
+    }
+    if (trigHits.length) {
+      html += '<div class="hit-group"><div class="hit-label">按触发词命中</div><div class="hit-chips">' + trigHits.map(hitChip).join('') + '</div></div>';
+    }
+    if (!sim.hits.length) {
+      html += '<div class="callout warn" style="margin-top:0">' + icon('warn') + '<div class="c-body">这句话一条也没触发。若用户很可能这么说，说明触发词需要改成具体实体名。</div></div>';
+    }
+    box.innerHTML = html;
+  }
+
+  function renderSharedBook() {
+    const shared = entries.filter((e) => e.source === 'shared');
+    const box = $('#sharedBookList');
+    if (!shared.length) { box.innerHTML = '<div class="lib-empty">共享书里还没有条目。</div>'; return; }
+    box.innerHTML = shared.map((e) => '<div class="book-row">'
+      + '<div class="book-mark" aria-hidden="true">' + icon('book') + '</div>'
+      + '<div class="book-info"><div class="book-name">' + esc(e.name)
+      + (e.constant ? '<span class="tag const">常驻 constant</span>' : '<span class="tag trig">按 key 触发</span>')
+      + '</div>'
+      + (e.keys && e.keys.length ? '<div class="book-keys">' + e.keys.map((k) => '<span class="chip' + (isGeneric(k) ? ' warn' : '') + '">' + esc(k) + '</span>').join('') + '</div>' : '')
+      + '<div class="book-desc">' + esc(e.content) + '</div></div>'
+      + '<span class="book-tok">' + entryTokens(e) + ' tok</span>'
+      + '</div>').join('');
+  }
+
+  function renderWorld() {
+    renderMetrics();
+    renderCost();
+    renderRisk();
+    renderSimResult();
+    renderEntries();
+    renderSharedBook();
+  }
+
+  // ---------- 状态 / toast ----------
+  let toastTimer = 0;
+  function showToast(msg) {
+    const t = $('#toast');
+    $('#toastText').textContent = msg;
+    t.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+  }
+  function updateSaveStatus() {
+    const wrap = $('#saveState');
+    wrap.classList.toggle('dirty', !!state.dirty);
+    $('#saveStatus').textContent = state.dirty ? '有未保存的修改' : '已保存 · 刚刚';
+  }
+
+  // ---------- 试一句 / 条目编辑 ----------
+  function runSim(sentence) {
+    const q = String(sentence || '').trim();
+    if (!q) {
+      showToast('请先输入一句测试文本');
+      $('#simInput').focus();
+      return;
+    }
+    const prev = state.lastSim;
+    state.sentence = q;
+    state.lastSim = simulate(q, prev);
+    $('#simInput').value = q;
+    renderWorld();
+  }
+  function afterEntriesChange(focusSelector) {
+    state.dirty = true;
+    updateSaveStatus();
+    const q = state.sentence.trim();
+    if (q) state.lastSim = simulate(q, state.lastSim);
+    else state.lastSim = null;
+    renderWorld();
+    if (focusSelector) {
+      const el = $(focusSelector);
+      if (el) { try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } }
+    }
+  }
+  function removeKey(id, key) {
+    const e = entries.find((x) => x.id === id);
+    if (!e) return;
+    e.keys = (e.keys || []).filter((k) => String(k) !== String(key));
+    afterEntriesChange('[data-key-input="' + id + '"]');
+  }
+  function addKey(id) {
+    const e = entries.find((x) => x.id === id);
+    const input = $('[data-key-input="' + id + '"]');
+    if (!e || !input) return;
+    const val = input.value.trim();
+    if (!val) { input.focus(); return; }
+    if ((e.keys || []).some((k) => String(k).toLowerCase() === val.toLowerCase())) {
+      showToast('该触发词已经存在');
+      input.select();
+      return;
+    }
+    e.keys = (e.keys || []).concat([val]);
+    afterEntriesChange('[data-key-input="' + id + '"]');
+    showToast('已添加触发词「' + val + '」并自动复测');
+  }
+  function toggleEntry(id) {
+    const e = entries.find((x) => x.id === id);
+    if (!e) return;
+    e.enabled = !e.enabled;
+    afterEntriesChange('[data-action="toggle"][data-id="' + id + '"]');
+  }
+  function clearGeneric() {
+    let removed = 0;
+    entries.forEach((e) => {
+      if (!Array.isArray(e.keys)) return;
+      const before = e.keys.length;
+      e.keys = e.keys.filter((k) => !isGeneric(k));
+      removed += before - e.keys.length;
+    });
+    if (!removed) { showToast('当前没有可移除的泛词'); return; }
+    state.dirty = true;
+    updateSaveStatus();
+    state.lastSim = simulate(state.sentence, state.lastSim);
+    renderWorld();
+    showToast('已移除 ' + removed + ' 个泛词触发词，并自动复测');
+    $('#simInput').focus();
+  }
+
+  // ---------- 左栏动作 ----------
+  function selectCard(id) {
+    const c = state.cards.find((x) => x.id === id);
+    if (!c) return;
+    if (state.selectedId !== id) {
+      state.selectedId = id;
+      renderLibrary();
+      renderHeader();
+      if (c.id !== 'mist-harbor') showToast('原型演示：世界书 / 试一句的数据仍来自「雾港档案」');
+    }
+  }
+  function previewRows(card) {
+    const isMist = card.id === 'mist-harbor';
+    const n = cardEntriesCount(card);
+    const rows = [];
+    rows.push({ ic: 'book', text: '世界书：<strong>' + n + ' 条</strong>' });
+    if (card.group && card.group !== '未分组') {
+      rows.push({ ic: 'folder', text: '分组 / 共享书：<strong>' + esc(card.group) + '</strong>（共享书 2 条，保留）' });
+    } else {
+      rows.push({ ic: 'folder', text: '分组 / 共享书：<strong>未加入分组</strong>' });
+    }
+    rows.push({ ic: 'nodes', text: '人物关系：涉及 <strong>' + (isMist ? '4 个节点、3 条边' : '2 个节点、1 条边') + '</strong>（节点降级为 orphan 并保留、边保留）' });
+    rows.push({ ic: 'message', text: '当前草稿：<strong>正是这张卡</strong> —— 删除后当前草稿会清空为空白草稿并释放草稿锁' });
+    return rows;
+  }
+  let deleteTrigger = null;
+  function openDelete(cardId, trigger) {
+    const card = state.cards.find((c) => c.id === cardId);
+    if (!card) return;
+    state.deletingId = cardId;
+    deleteTrigger = trigger || document.activeElement;
+    $('#dlgTitle').textContent = '确定删除已存角色「' + card.name + '」（库 id：' + card.id + '）？';
+    $('#dlgRows').innerHTML = previewRows(card).map((r) => '<div class="dlg-row">'
+      + '<svg class="ic" aria-hidden="true"><use href="#ic-' + r.ic + '"/></svg><span>' + r.text + '</span></div>').join('');
+    $('#dlgRemaining').textContent = '删除后角色库剩余：' + Math.max(0, state.cards.length - 1) + ' 张';
+    const dlg = $('#deleteDialog');
+    if (typeof dlg.showModal === 'function') dlg.showModal();
+    else dlg.setAttribute('open', '');
+    setTimeout(() => { const c = $('#dlgCancel'); if (c) c.focus(); }, 0);
+  }
+  function confirmDelete() {
+    const card = state.cards.find((c) => c.id === state.deletingId);
+    if (!card) { $('#deleteDialog').close(); return; }
+    state.cards = state.cards.filter((c) => c.id !== card.id);
+    const snapId = 'dl-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+    state.deleted.unshift({
+      snapshotId: snapId, id: card.id, name: card.name, initial: card.initial, hue: card.hue,
+      group: card.group, entries: cardEntriesCount(card), when: '刚刚',
+    });
+    if (state.selectedId === card.id) state.selectedId = state.cards.length ? state.cards[0].id : null;
+    state.deletingId = null;
+    renderLibrary();
+    renderHeader();
+    const dlg = $('#deleteDialog');
+    if (typeof dlg.close === 'function') dlg.close('confirm');
+    showToast('已删除「' + card.name + '」；可在左侧「最近删除」里恢复');
+  }
+  function restoreDeleted(snapshotId) {
+    const idx = state.deleted.findIndex((d) => d.snapshotId === snapshotId);
+    if (idx < 0) return;
+    const item = state.deleted.splice(idx, 1)[0];
+    const card = {
+      id: item.id, name: item.name, initial: item.initial, hue: item.hue,
+      group: item.group, entries: item.entries,
+    };
+    state.cards.push(card);
+    if (!state.selectedId) state.selectedId = card.id;
+    renderLibrary();
+    renderHeader();
+    showToast('已从快照恢复「' + card.name + '」');
+    const el = document.querySelector('.lib-open[data-id="' + card.id + '"]');
+    if (el) el.focus();
+  }
+  function newCard() {
+    const n = state.cards.filter((c) => c.id.indexOf('new-') === 0).length + 1;
+    const card = { id: 'new-' + Date.now().toString(36), name: '新角色卡 ' + n, initial: '新', hue: 'rose', group: '未分组', entries: 0 };
+    state.cards.unshift(card);
+    state.selectedId = card.id;
+    renderLibrary();
+    renderHeader();
+    showToast('已新建空白角色卡（原型演示）');
+    const el = document.querySelector('.lib-open[data-id="' + card.id + '"]');
+    if (el) el.focus();
+  }
+
+  // ---------- 主题 ----------
+  function syncThemeButtons() {
+    const t = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+    $$('[data-theme-set]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themeSet === t)));
+  }
+  function setTheme(theme) {
+    document.documentElement.dataset.theme = theme === 'dark' ? 'dark' : 'light';
+    syncThemeButtons();
+    try { localStorage.setItem('cc-preview-theme', theme === 'dark' ? 'dark' : 'light'); } catch (e) {}
+  }
+  try {
+    const urlTheme = new URLSearchParams(location.search).get('theme');
+    if (urlTheme === 'dark' || urlTheme === 'light') {
+      document.documentElement.dataset.theme = urlTheme;
+    } else if (!document.documentElement.dataset.theme) {
+      const saved = localStorage.getItem('cc-preview-theme');
+      document.documentElement.dataset.theme = saved === 'dark' ? 'dark' : 'light';
+    }
+  } catch (e) {}
+  syncThemeButtons();
+  try {
+    new MutationObserver(syncThemeButtons).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  } catch (e) {}
+
+  // ---------- 锚点滚动与高亮 ----------
+  const scroller = $('#cc-scroller');
+  const sectionLabels = { overview: '总览', character: '角色', worldview: '世界观', lore: '世界书', greetings: '开场与示例', relations: '关系与分组', book: '共享世界书' };
+  let scrollLockUntil = 0;
+  let ticking = false;
+  function setActiveAnchor(id) {
+    if (!id) return;
+    $$('.anchor').forEach((b) => { if (b.dataset.target === id) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+    const lbl = $('#crumbSection');
+    if (lbl) lbl.textContent = sectionLabels[id] || '';
+    const bar = $('#anchorbar');
+    const act = bar && bar.querySelector('.anchor[aria-current="true"]');
+    if (bar && act) {
+      const left = act.offsetLeft - 24;
+      if (left < bar.scrollLeft || act.offsetLeft + act.offsetWidth > bar.scrollLeft + bar.clientWidth) {
+        bar.scrollTo({ left: left, behavior: REDUCE ? 'auto' : 'smooth' });
+      }
+    }
+  }
+  function scrollToSection(id) {
+    const target = document.getElementById('sec-' + id);
+    if (!target) return;
+    scrollLockUntil = Date.now() + 900;
+    setActiveAnchor(id);
+    const behavior = REDUCE ? 'auto' : 'smooth';
+    if (MOBILE_Q.matches) {
+      const top = window.scrollY + target.getBoundingClientRect().top - 60;
+      window.scrollTo({ top: top < 0 ? 0 : top, behavior: behavior });
+    } else {
+      scroller.scrollTo({ top: Math.max(0, target.offsetTop - 8), behavior: behavior });
+    }
+  }
+  function updateAnchorFromScroll() {
+    if (Date.now() < scrollLockUntil) return;
+    const secs = $$('.section', scroller);
+    if (!secs.length) return;
+    let best = secs[0];
+    if (MOBILE_Q.matches) {
+      for (const s of secs) { if (s.getBoundingClientRect().top <= 96) best = s; }
+      if ((window.innerHeight + window.scrollY) >= (document.documentElement.scrollHeight - 4)) best = secs[secs.length - 1];
+    } else {
+      const scTop = scroller.getBoundingClientRect().top;
+      for (const s of secs) { if (s.getBoundingClientRect().top - scTop <= 44) best = s; }
+      if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4) best = secs[secs.length - 1];
+    }
+    const cur = $$('.anchor').find((b) => b.getAttribute('aria-current') === 'true');
+    if (!cur || cur.dataset.target !== best.dataset.anchor) setActiveAnchor(best.dataset.anchor);
+  }
+  function onScrollTick() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => { ticking = false; updateAnchorFromScroll(); });
+  }
+  scroller.addEventListener('scroll', onScrollTick, { passive: true });
+  window.addEventListener('scroll', onScrollTick, { passive: true });
+  ['wheel', 'touchstart', 'keydown'].forEach((ev) => scroller.addEventListener(ev, () => { scrollLockUntil = 0; }, { passive: true }));
+  window.addEventListener('wheel', () => { scrollLockUntil = 0; }, { passive: true });
+
+  // ---------- 事件绑定 ----------
+  document.addEventListener('click', (ev) => {
+    const t = ev.target;
+    if (!(t instanceof Element)) return;
+    const themeBtn = t.closest('[data-theme-set]');
+    if (themeBtn) { setTheme(themeBtn.dataset.themeSet); return; }
+    const anchor = t.closest('.anchor');
+    if (anchor) { scrollToSection(anchor.dataset.target); return; }
+    const sample = t.closest('[data-sample]');
+    if (sample) { runSim(sample.dataset.sample); return; }
+    const filter = t.closest('[data-filter]');
+    if (filter) { state.filter = filter.dataset.filter; renderEntries(); return; }
+    const actEl = t.closest('[data-action]');
+    if (actEl) {
+      const action = actEl.dataset.action;
+      if (action === 'select-card') { selectCard(actEl.dataset.id); return; }
+      if (action === 'delete-card') { ev.stopPropagation(); openDelete(actEl.dataset.id, actEl); return; }
+      if (action === 'restore') { restoreDeleted(actEl.dataset.snapshot); return; }
+      if (action === 'del-key') { removeKey(actEl.dataset.id, actEl.dataset.key); return; }
+      if (action === 'add-key') { addKey(actEl.dataset.id); return; }
+      if (action === 'toggle') { toggleEntry(actEl.dataset.id); return; }
+      if (action === 'clear-generic') { clearGeneric(); return; }
+      if (action === 'jump') { scrollToSection(actEl.dataset.target); return; }
+    }
+  });
+
+  $('#simForm').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    runSim($('#simInput').value);
+  });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Enter') return;
+    const t = ev.target;
+    if (!(t instanceof Element)) return;
+    if (t.matches && t.matches('[data-key-input]')) {
+      ev.preventDefault();
+      addKey(t.dataset.keyInput);
+    }
+  });
+  $('#libSearch').addEventListener('input', (ev) => {
+    state.query = ev.target.value;
+    renderLibrary();
+  });
+  $('#newCardBtn').addEventListener('click', newCard);
+  $('#saveBtn').addEventListener('click', () => {
+    state.dirty = false;
+    updateSaveStatus();
+    showToast('已保存当前角色卡（原型演示）');
+  });
+  $('#validateBtn').addEventListener('click', () => showToast('校验完成：0 个错误，2 个提醒（原型演示）'));
+  $('#overviewValidateBtn').addEventListener('click', () => showToast('校验完成：0 个错误，2 个提醒（原型演示）'));
+  $('#exportBtn').addEventListener('click', () => showToast('导出：JSON / PNG / CHARX（原型演示）'));
+  $('#clearBtn').addEventListener('click', () => showToast('清空会先弹出二次确认（原型演示不执行）'));
+  $('#fixBtn').addEventListener('click', () => showToast('会把当前提醒发进对话，让模型来改（原型演示）'));
+  $('#settingsBtn').addEventListener('click', () => showToast('设置面板（原型演示）'));
+  $('#syncBookBtn').addEventListener('click', () => showToast('共享书已同步回组内成员卡（原型演示）'));
+  $('#capsuleBtn').addEventListener('click', () => showToast('打开角色卡工坊（原型演示）'));
+
+  const deleteDialog = $('#deleteDialog');
+  $('#dlgCancel').addEventListener('click', () => { if (typeof deleteDialog.close === 'function') deleteDialog.close('cancel'); else deleteDialog.removeAttribute('open'); });
+  $('#dlgConfirm').addEventListener('click', confirmDelete);
+  deleteDialog.addEventListener('close', () => {
+    const t = deleteTrigger;
+    deleteTrigger = null;
+    if (t && document.contains(t)) { try { t.focus(); } catch (e) {} }
+    else { const f = $('#libList .lib-open') || $('#newCardBtn'); if (f) f.focus(); }
+  });
+  deleteDialog.addEventListener('click', (ev) => {
+    if (ev.target === deleteDialog) deleteDialog.close('cancel');
+  });
+
+  const notesDialog = $('#notesDialog');
+  $('#notesBtn').addEventListener('click', () => {
+    state.notesTrigger = document.activeElement;
+    if (typeof notesDialog.showModal === 'function') notesDialog.showModal();
+    else notesDialog.setAttribute('open', '');
+    setTimeout(() => { const b = $('#notesClose'); if (b) b.focus(); }, 0);
+  });
+  $('#notesClose').addEventListener('click', () => { if (typeof notesDialog.close === 'function') notesDialog.close(); else notesDialog.removeAttribute('open'); });
+  notesDialog.addEventListener('close', () => {
+    const t = state.notesTrigger;
+    state.notesTrigger = null;
+    if (t && document.contains(t)) { try { t.focus(); } catch (e) {} }
+  });
+  notesDialog.addEventListener('click', (ev) => { if (ev.target === notesDialog) notesDialog.close(); });
+
+  // ---------- 初始化 ----------
+  state.lastSim = simulate(state.sentence, null);
+  $('#simInput').value = state.sentence;
+  renderLibrary();
+  renderHeader();
+  renderWorld();
+  updateSaveStatus();
+
+  // 默认把世界书页滚到视野内（桌面端）；窄屏保留在顶部让用户从总览开始。
+  // 这里必须是瞬时跳转：.scroller 有 scroll-behavior:smooth，直接写 scrollTop 在部分环境会先截图到中间态。
+  if (!MOBILE_Q.matches) {
+    const lore = document.getElementById('sec-lore');
+    if (lore) {
+      const prevBehavior = scroller.style.scrollBehavior;
+      scroller.style.scrollBehavior = 'auto';
+      scroller.scrollTop = Math.max(0, lore.offsetTop - 8);
+      scroller.style.scrollBehavior = prevBehavior;
+      setActiveAnchor('lore');
+    }
+  } else {
+    window.scrollTo(0, 0);
+    updateAnchorFromScroll();
+  }
+  MOBILE_Q.addEventListener && MOBILE_Q.addEventListener('change', () => {
+    requestAnimationFrame(() => { updateAnchorFromScroll(); });
+  });
+})();
+</script>
+</body>
+</html>

@@ -3,6 +3,7 @@
     // ══════════════════════════════════════════════════════════════════
 
     function apply(ctx){
+      ensureNeumoTheme();
       ctx.effect(function(){ return ctx.locale.register(NS, { zh:zh, en:en }); }, "cc-studio:locale");
       var store=createStore(ctx);
       // 0.28.0：把客户端保存的日志等级同步给宿主（宿主持久化到 cc-logs/settings.json，RPC 埋点也按它过滤）。

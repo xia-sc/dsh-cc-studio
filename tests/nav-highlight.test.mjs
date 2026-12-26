@@ -117,7 +117,8 @@ const stepChips = (tree) => flatten(tree).filter((n) => n.type === 'span' && typ
 // 「选中」的判据：有底色 + 有 inset 左竖条（不写死色值，换品牌色不该让测试红）
 function isActive(style) {
   if (!style) return false;
-  return String(style.background || '') !== '' && String(style.background) !== 'transparent' && String(style.boxShadow || '').indexOf('inset') >= 0;
+  var bg = String(style.background || ''); var sh = String(style.boxShadow || '');
+  return bg !== '' && bg !== 'transparent' && (sh.indexOf('inset') >= 0 || sh.indexOf('pressed') >= 0);
 }
 const activeFlags = (els) => els.map((e) => isActive(e.props.style));
 const onlyIndex = (els, k) => { const f = activeFlags(els); return f.filter(Boolean).length === 1 && f[k] === true; };

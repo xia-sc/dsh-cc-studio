@@ -7,7 +7,7 @@
         var meta = SECTION_META[cur] || { n:0, key:"" };
         return h("section",{key:"cc-sec-"+cur, id:"cc-sec-"+cur, "data-cur":String(cur), style:{scrollMarginTop:8, marginBottom:14}},
           h("div",{style:{display:"flex", alignItems:"center", gap:8, padding:"0 2px 6px"}},
-            h("span",{style:{display:"inline-flex", alignItems:"center", justifyContent:"center", width:18, height:18, borderRadius:5, background:"rgba(124,92,255,.16)", color:"#7c5cff", fontSize:10, fontWeight:700}}, String(meta.n)),
+            h("span",{style:{display:"inline-flex", alignItems:"center", justifyContent:"center", width:18, height:18, borderRadius:5, background:"rgba(124,92,255,.16)", color:"var(--cc-primary-ink)", fontSize:10, fontWeight:700}}, String(meta.n)),
             h("span",{style:{fontSize:13, fontWeight:600, color:"var(--dsw-alias-label-primary)"}}, t(meta.key))),
           inner);
       }
@@ -96,7 +96,7 @@
         var canPrompt = !!(s.isCcMode && s.currentSessionId);
         return h("div",{style:S.readCard},
           h("div",{style:{textAlign:"center", padding:"26px 16px 6px"}},
-            h("div",{style:{fontSize:34, lineHeight:1.2}}, "🎭"),
+            h("div",{"aria-hidden":"true", style:{fontSize:34, lineHeight:1.2}}, "🎭"),
             h("div",{style:{fontSize:15, fontWeight:600, marginTop:10}}, t("workshop.empty.title")),
             h("div",{style:{fontSize:12, color:"var(--dsw-alias-label-secondary)", marginTop:8, lineHeight:1.8, maxWidth:540, margin:"8px auto 0"}}, t("workshop.empty.hint"))),
           h("div",{style:{display:"flex", gap:8, justifyContent:"center", flexWrap:"wrap", marginTop:16}},
@@ -194,7 +194,7 @@
                         h("span",{style:{fontWeight:600, fontSize:12}}, e.name||"—"),
                         h("span",{style:Object.assign({}, S.badge, {fontSize:10})}, e.constant? t("book.constant") : ((e.keys||[]).join(", ")||"—")),
                         h("span",{style:{fontSize:10, color:"var(--dsw-alias-label-secondary)"}}, String(txt.length)+" chars"),
-                        h("button",{type:"button", style:Object.assign({}, S.btnGhost, {marginLeft:"auto", padding:"2px 8px", fontSize:11, border:"1px solid #3a2a2a", color:"#e8a6a6", background:"transparent"}), onMouseDown:stopFocusSteal,
+                        h("button",{type:"button", style:Object.assign({}, S.btnGhost, {marginLeft:"auto", padding:"2px 8px", fontSize:11, border:"1px solid #3a2a2a", color:"var(--cc-danger-ink)", background:"transparent"}), onMouseDown:stopFocusSteal,
                           onClick:function(){ store.patchBook({ops:[{op:"removeEntry", index:ei}]}); }}, t("common.delete"))),
                       h("div",{style:{fontSize:12, lineHeight:1.7, marginTop:4, whiteSpace:"pre-wrap", wordBreak:"break-word", color:"var(--dsw-alias-label-secondary)"}}, txt.slice(0,80).replace(/\s+/g," ") + (txt.length>80? " …":"")));
                   })) : null,
@@ -226,7 +226,7 @@
                               h("div",{style:{display:"flex", alignItems:"center", gap:6, flexWrap:"wrap"}},
                                 h("span",{style:{fontWeight:600, fontSize:12}}, c.name||"—"),
                                 h("span",{style:Object.assign({}, S.badge, {fontSize:10})}, t("book.dupItem",{n:String(c.cards), chars:String(c.savedChars||0)})),
-                                (c.nameMismatch||c.keysMismatch)? h("span",{style:Object.assign({}, S.badge, {fontSize:10, color:"#ffc46b", borderColor:"#ffc46b"})}, t("book.dupMismatch")) : null),
+                                (c.nameMismatch||c.keysMismatch)? h("span",{style:Object.assign({}, S.badge, {fontSize:10, color:"var(--cc-warn-ink)", borderColor:"var(--cc-warn-ink)"})}, t("book.dupMismatch")) : null),
                               h("div",{style:{fontSize:11, color:"var(--dsw-alias-label-secondary)", marginTop:4, whiteSpace:"pre-wrap", wordBreak:"break-word"}}, c.preview));
                           }),
                           h("div",{style:{display:"flex", gap:8, marginTop:8, flexWrap:"wrap"}},
@@ -234,7 +234,7 @@
                               disabled: !!(s.bookBusy==="scan"||s.bookBusy==="promote"),
                               onClick:function(){ store.promoteBook(null, true); }}, (s.bookBusy==="promote")? "…" : t("book.promote")))))),
                   dupeBook.length
-                    ? h("div",{style:{fontSize:11, color:"#ffc46b", marginTop:8, lineHeight:1.7}}, t("book.dupBook", {n:String(dupeBook.length)}))
+                    ? h("div",{style:{fontSize:11, color:"var(--cc-warn-ink)", marginTop:8, lineHeight:1.7}}, t("book.dupBook", {n:String(dupeBook.length)}))
                     : null,
                   s.lastMsg? h("div",{style:{marginTop:10, fontSize:12, color:"var(--dsw-alias-label-secondary)", lineHeight:1.7}}, s.lastMsg):null),
           (gidB && bookReady) ? h("div",{style:S.readCard},
@@ -261,31 +261,8 @@
           )
         );
       }
-      {   // 章节 2
-        var entries=s.draft.data.character_book.entries;
-        secs[2]=h("div",null,
-          h("div",{style:S.readCard},
-            h("div",{style:{display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:8}},
-              h("div",{style:S.secSubTitle},t("workshop.lore.title")),
-              h("span",{style:S.badge}, "scan_depth "+s.draft.data.character_book.scan_depth+" · token_budget "+s.draft.data.character_book.token_budget+" · "+t("common.entries",{n:entries.length}))
-            ),
-            h("div",null, entries.map(function(e, ei){
-              return h("div",{key:e.id, style:{display:"grid", gridTemplateColumns:"1fr auto", gap:8, background:"var(--dsw-alias-bg-base)", border:"1px solid var(--dsw-alias-border-l1)", borderRadius:10, padding:10, marginBottom:8}},
-                h("div",null,
-                  h("div",{style:{fontWeight:600, fontSize:12}}, e.name, h("span",{style:Object.assign({}, S.badge, {marginLeft:6})}, e.constant? "constant": ((e.keys||[]).join(", ")||"—")), h("span",{style:Object.assign({}, S.badge, {marginLeft:6})}, "order "+e.insertion_order), Object.prototype.hasOwnProperty.call(e,"priority") ? h("button",{style:Object.assign({}, S.btnGhost, {padding:"2px 6px", fontSize:11, marginLeft:6, border:"1px solid var(--dsw-alias-border-l1)"}), disabled:readOnly, "data-cc-remove-priority":String(e.id), onClick:function(){ store.updateDraft(function(d){ var f=d.character_book.entries.find(function(x){return x.id===e.id;}); if(f) delete f.priority; }); }}, t("workshop.lore.removePriority")+" ("+e.priority+")") : null),
-                  h("div",{"data-cc-ref":"character_book.entries["+ei+"] · "+(e.name||""), style:{fontSize:13, lineHeight:1.8, color:"var(--dsw-alias-label-primary)", marginTop:4, whiteSpace:"pre-wrap", wordBreak:"break-word"}}, e.content),
-                  h("div",{style:{display:"flex", flexWrap:"wrap", gap:6, marginTop:6}}, h("span",{style:S.badge},"@@depth/@@position"), h("span",{style:S.badge},"CBS: {{char}}"))
-                ),
-                h("div",{style:{display:"flex", flexDirection:"column", gap:6}}, h("label",{style:{fontSize:12}}, h("input",{type:"checkbox", checked:e.enabled, disabled:readOnly, onChange:function(ev){ store.updateDraft(function(d){ var f=d.character_book.entries.find(function(x){return x.id===e.id;}); if(f) f.enabled=ev.target.checked; }); }}), " enabled"), h("button",{style: Object.assign({}, S.btn, S.btnGhost, {padding:"4px 8px", fontSize:12}), disabled:readOnly, onClick:function(){ store.updateDraft(function(d){ d.character_book.entries=d.character_book.entries.filter(function(x){return x.id!==e.id;}); }); }}, t("common.delete")))
-              );
-            })),
-            h("div",{style:{display:"flex", gap:8, marginTop:10}},
-              h("button",{style:S.btn, disabled:readOnly, onClick:function(){ store.addEntry(); }}, t("action.addEntry")),
-              h("span",{style:{fontSize:11, color:"var(--dsw-alias-label-secondary)", alignSelf:"center"}}, t("workshop.lore.addHint"))
-            ),
-            s.lastMsg? h("div",{style:{marginTop:8, fontSize:12, color:"var(--dsw-alias-label-secondary)"}}, s.lastMsg):null
-          )
-        );
+      {   // 章节 2：世界书（0.47.0 Issue #27：内置「试一句」+ 常驻开销 + 内联触发词编辑与自动复测）
+        secs[2] = loreLab();
       }
       {   // 章节 3
         // 0.14.0：导出已改成独立弹层（见 exportPanel 与渲染树末尾的弹层）。
@@ -326,7 +303,8 @@
           var selStyle = {fontSize:12, background:"var(--dsw-alias-bg-base)", border:"1px solid var(--dsw-alias-border-l1)", borderRadius:8, color:"var(--dsw-alias-label-primary)", padding:"4px 8px"};
           var labStyle = {fontSize:11, color:"var(--dsw-alias-label-secondary)"};
           var close = function(){ setVal(null); };
-          return h("div",{style:{position:"fixed", inset:0, background:"rgba(0,0,0,.55)", zIndex:45, display:"flex", alignItems:"center", justifyContent:"center"},
+          return h("div",{style:{position:"fixed", inset:0, background:"var(--cc-scrim)", zIndex:45, display:"flex", alignItems:"center", justifyContent:"center"},
+            "data-cc-submodal":"1", role:"dialog", "aria-modal":"true", "aria-label":t(titleKey), onKeyDown:function(ev){ trapModalKey(ev, close); },
             onClick:function(e){ if(e.target===e.currentTarget) close(); }},
             h("div",{style:{width:"min(470px, 92vw)", background:"var(--dsw-alias-bg-layer-1)", border:"1px solid var(--dsw-alias-border-l1)", borderRadius:16, padding:"16px", boxShadow:"var(--dsw-shadow-lv3)"}},
               h("div",{style:{display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:12}},
@@ -334,14 +312,14 @@
                 h("button",{type:"button", style:Object.assign({}, S.btnGhost, {padding:"4px 10px"}), onMouseDown:stopFocusSteal, onClick:close}, t("action.closeX"))),
               withNodes ? h("div",{style:{display:"grid", gridTemplateColumns:"1fr 1fr", gap:10, marginBottom:10}},
                 h("label",{style:labStyle}, t("workshop.rel.from"),
-                  h("select",{style:Object.assign({}, selStyle, {width:"100%", marginTop:4}), value:val.from, onChange:function(ev){ setV({from:ev.target.value}); }},
+                  h("select",{autoFocus:true, style:Object.assign({}, selStyle, {width:"100%", marginTop:4}), value:val.from, onChange:function(ev){ setV({from:ev.target.value}); }},
                     relNodes.map(function(n){ return h("option",{key:n.id, value:n.id}, n.name); }))),
                 h("label",{style:labStyle}, t("workshop.rel.to"),
                   h("select",{style:Object.assign({}, selStyle, {width:"100%", marginTop:4}), value:val.to, onChange:function(ev){ setV({to:ev.target.value}); }},
                     relNodes.map(function(n){ return h("option",{key:n.id, value:n.id}, n.name); })))) : null,
               h("div",{style:{display:"grid", gridTemplateColumns:"1fr 1fr 1fr", gap:10}},
                 h("label",{style:labStyle}, t("workshop.rel.typeLabel"),
-                  h("select",{style:Object.assign({}, selStyle, {width:"100%", marginTop:4}), value:val.type, onChange:function(ev){ setV({type:ev.target.value}); }},
+                  h("select",{autoFocus:true, style:Object.assign({}, selStyle, {width:"100%", marginTop:4}), value:val.type, onChange:function(ev){ setV({type:ev.target.value}); }},
                     relTypes.map(function(ty){ return h("option",{key:ty, value:ty}, t("rel.type."+ty)); }))),
                 h("label",{style:labStyle}, t("workshop.rel.strength"),
                   h("select",{style:Object.assign({}, selStyle, {width:"100%", marginTop:4}), value:String(val.strength), onChange:function(ev){ setV({strength:Number(ev.target.value)}); }},
@@ -350,9 +328,9 @@
                   h("select",{style:Object.assign({}, selStyle, {width:"100%", marginTop:4}), value:val.direction, onChange:function(ev){ setV({direction:ev.target.value}); }},
                     h("option",{value:"one-way"}, t("workshop.rel.dirOneWay")),
                     h("option",{value:"mutual"}, t("workshop.rel.dirMutual"))))),
-              h("input",{placeholder:t("workshop.rel.note"), value:val.note||"", style:Object.assign({}, selStyle, {width:"100%", boxSizing:"border-box", marginTop:10}), onChange:function(ev){ setV({note:ev.target.value}); }}),
+              h("input",{placeholder:t("workshop.rel.note"), "aria-label":t("workshop.rel.note"), value:val.note||"", style:Object.assign({}, selStyle, {width:"100%", boxSizing:"border-box", marginTop:10}), onChange:function(ev){ setV({note:ev.target.value}); }}),
               h("div",{style:{display:"flex", gap:8, marginTop:14, justifyContent:"space-between"}},
-                onDelete ? h("button",{type:"button", style:Object.assign({}, S.btnGhost, {border:"1px solid rgba(224,85,85,.55)", color:"#e05555", background:"transparent", padding:"4px 12px"}), onMouseDown:stopFocusSteal, onClick:onDelete}, t("common.delete")) : h("span",null),
+                onDelete ? h("button",{type:"button", style:Object.assign({}, S.btnGhost, {border:"1px solid var(--cc-danger-soft)", color:"var(--cc-danger-ink)", background:"transparent", padding:"4px 12px"}), onMouseDown:stopFocusSteal, onClick:onDelete}, t("common.delete")) : h("span",null),
                 h("div",{style:{display:"flex", gap:8}},
                   h("button",{type:"button", style:Object.assign({}, S.btnGhost, {border:"1px solid var(--dsw-alias-border-l1)", background:"transparent", color:"var(--dsw-alias-label-primary)", padding:"4px 12px"}), onMouseDown:stopFocusSteal, onClick:close}, t("action.cancel")),
                   h("button",{type:"button", style:Object.assign({}, S.btn, {padding:"4px 14px"}), onMouseDown:stopFocusSteal, onClick:function(){ onSave(val); }}, t("action.done"))))));
@@ -363,7 +341,7 @@
               h("span",{style:{marginLeft:8, fontSize:12, fontWeight:400, color:"var(--dsw-alias-label-secondary)"}}, "· " + ((relGroup && relGroup.name) || t("workshop.rel.noGroup"))),
               relGroup ? h("span",{style:Object.assign({}, S.badge, {marginLeft:8})}, "rev " + relGroup.rev) : null,
               // 0.9.0：把「这是哪张卡的视角」写在标题上 —— 关系是按组看的，很容易看错对象
-              myNode ? h("span",{style:{marginLeft:8, fontSize:12, fontWeight:400, color:"#7c5cff"}}, t("workshop.rel.myCard") + "：" + nodeName(myNodeId)) : null),
+              myNode ? h("span",{style:{marginLeft:8, fontSize:12, fontWeight:400, color:"var(--cc-primary-ink)"}}, t("workshop.rel.myCard") + "：" + nodeName(myNodeId)) : null),
             h("div",{style:{fontSize:11, color:"var(--dsw-alias-label-secondary)", marginBottom:10, lineHeight:1.7}}, t("workshop.rel.hint")),
             // 0.23.0：0.22.0 改成平铺列表时，分组面板标题上的「关系」按钮随折叠视图一起下线，
             // 关系章节只剩一句「先在左侧选分组」—— 而左侧已经没有分组选择器了（死路）。
@@ -378,7 +356,7 @@
               h("div",{style:{display:"flex", flexWrap:"wrap", gap:6, marginBottom:14, alignItems:"center"}},
                 relMembers.map(function(m){
                   var isMe = String(m.id) === String(s.currentLibraryId||"");
-                  return h("span",{key:m.id, style:Object.assign({}, S.badge, isMe? {borderColor:"#7c5cff", color:"#7c5cff"}:{})}, m.name + (isMe? " · " + t("workshop.rel.myCard") : ""));
+                  return h("span",{key:m.id, style:Object.assign({}, S.badge, isMe? {borderColor:"var(--cc-primary-ink)", color:"var(--cc-primary-ink)"}:{})}, m.name + (isMe? " · " + t("workshop.rel.myCard") : ""));
                 }),
                 relMembers.length===0 ? h("span",{style:{fontSize:11, color:"var(--dsw-alias-label-secondary)"}}, t("workshop.rel.noMember")) : null),
               h("div",{style:{display:"flex", flexWrap:"wrap", gap:6, marginBottom:14, alignItems:"center"}},
@@ -405,7 +383,7 @@
               h("div",null, relEdges.map(function(e){
                 return h("div",{key:e.id, style:{display:"flex", alignItems:"center", gap:8, padding:"5px 0", borderBottom:"1px solid var(--dsw-alias-border-l1)"}},
                   h("span",{style:{fontSize:12, flexShrink:0}}, nodeName(e.from)),
-                  h("span",{style:{color:"#7c5cff", flexShrink:0}}, e.direction === "mutual" ? "⇄" : "→"),
+                  h("span",{style:{color:"var(--cc-primary-ink)", flexShrink:0}}, e.direction === "mutual" ? "⇄" : "→"),
                   h("span",{style:{fontSize:12, flexShrink:0}}, nodeName(e.to)),
                   h("span",{style:Object.assign({}, S.badge, {fontSize:10, flexShrink:0})}, relLabelOf(e)),
                   h("span",{style:Object.assign({}, S.badge, {fontSize:10, flexShrink:0})}, e.strength+"/5"),
@@ -417,7 +395,7 @@
                 h("button",{type:"button", style:Object.assign({}, S.btn, {padding:"4px 12px", fontSize:12}), onClick:function(){ store.renderRelationsToCard(); }, disabled: readOnly || s.relBusy==="render"}, s.relBusy==="render" ? "…" : t("workshop.rel.render")),
                 h("button",{type:"button", style:Object.assign({}, S.btnGhost, {border:"1px solid var(--dsw-alias-border-l1)", background:"transparent", color:"var(--dsw-alias-label-primary)", borderRadius:8, padding:"4px 12px", fontSize:12}), onClick:function(){ store.checkGroupNow(); }, disabled: s.relBusy==="check"}, s.relBusy==="check" ? "…" : t("workshop.rel.check")),
                 h("button",{type:"button", style:Object.assign({}, S.btnGhost, {border:"1px solid var(--dsw-alias-border-l1)", background:"transparent", color:"var(--dsw-alias-label-secondary)", borderRadius:8, padding:"4px 12px", fontSize:12}), onClick:function(){ store.loadGroup(gid); }}, t("action.refresh")),
-                h("button",{type:"button", style:Object.assign({}, S.btnGhost, {border:"1px solid #3a2a2a", background:"transparent", color:"#e8a6a6", borderRadius:8, padding:"4px 12px", fontSize:12}), onClick:function(){ store.deleteGroup(gid); }}, t("common.delete")))),
+                h("button",{type:"button", style:Object.assign({}, S.btnGhost, {border:"1px solid #3a2a2a", background:"transparent", color:"var(--cc-danger-ink)", borderRadius:8, padding:"4px 12px", fontSize:12}), onClick:function(){ store.deleteGroup(gid); }}, t("common.delete")))),
             // —— 体检清单（0.10.0）：按 error / warn 分组显示，每条前面挂检查类别 ——
             // 界面上原本只有一行拼接文本；加上跨卡一致性检查以后问题可能十来条，一行会糊成一片。
             // 这里只负责**显示**宿主返回的 issues / byCheck，不参与任何统计口径（数字都在卡组层算好了）。
@@ -429,7 +407,7 @@
               function row(i, key){
                 return h("div",{key:key, style:{display:"flex", gap:6, alignItems:"flex-start", padding:"2px 0", lineHeight:1.6}},
                   h("span",{style:Object.assign({}, S.badge, {flexShrink:0, fontSize:10, opacity:0.85})}, String(i.check || "")),
-                  h("span",{style:{fontSize:11.5, color: i.level === "error" ? "#e8a6a6" : "var(--dsw-alias-label-secondary)"}}, String(i.message || "")));
+                  h("span",{style:{fontSize:11.5, color: i.level === "error" ? "var(--cc-danger-ink)" : "var(--dsw-alias-label-secondary)"}}, String(i.message || "")));
               }
               return h("div",{style:{marginTop:12, borderTop:"1px solid var(--dsw-alias-border-l1)", paddingTop:10}},
                 h("div",{style:{fontSize:12, fontWeight:600, marginBottom:4}},

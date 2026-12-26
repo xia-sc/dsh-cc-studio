@@ -10,10 +10,10 @@
         var online = false;
         if(probe && probe.status === "probing") statusText = t("st.probing");
         else if(probe && probe.status === "online"){
-          online = true; dotColor = "#a6e8c8";
+          online = true; dotColor = "var(--cc-ok-ink)";
           statusText = t("st.online") + (probe.version ? (" · " + label + " " + probe.version) : "");
-        } else if(probe && probe.status === "auth"){ dotColor = "#ffc46b"; statusText = t("st.needAuth"); }
-        else if(probe && probe.status === "forbidden"){ dotColor = "#e8a6a6"; statusText = t("st.forbidden"); }
+        } else if(probe && probe.status === "auth"){ dotColor = "var(--cc-warn-ink)"; statusText = t("st.needAuth"); }
+        else if(probe && probe.status === "forbidden"){ dotColor = "var(--cc-danger-ink)"; statusText = t("st.forbidden"); }
         var busy = s.stBusy === "import";
         var canImport = online && !busy && !previewing;
         var base = store.stBaseUrl ? store.stBaseUrl() : "";
@@ -98,7 +98,7 @@
         return h("div",{style:Object.assign({}, S.badge, {
           display:"block", marginTop:8, padding:"6px 10px", whiteSpace:"normal", lineHeight:1.7,
           borderColor: okAll ? "rgba(166,232,200,.55)" : "rgba(232,166,166,.55)",
-          color: okAll ? "#a6e8c8" : "#e8a6a6", background:"transparent",
+          color: okAll ? "var(--cc-ok-ink)" : "var(--cc-danger-ink)", background:"transparent",
         })}, headText,
           failed.length
             ? h("ul",{style:{margin:"4px 0 0 16px", padding:0, fontSize:11, color:"var(--dsw-alias-label-secondary)"}},
