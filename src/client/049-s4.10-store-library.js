@@ -9,7 +9,15 @@
           // 而不是「还没有已存角色」——后者会让用户以为自己把卡删光了（0.27.3 的教训）。
           else set({libraryLoaded:false});
         }catch(e){ set({libraryLoaded:false, lastMsg: String(e && e.message || e)}); }
+        await refreshDeletedLibrary();   // 0.46.0（Issue #22）：最近删除快照（旧宿主无此端点时静默忽略）
         set({libraryBusy:null});
+      }
+      /** 0.46.0（Issue #22）：已删快照列表（恢复入口用）；端点缺失 / 失败时静默，不影响角色库。 */
+      async function refreshDeletedLibrary(){
+        try{
+          var r = await rpc("cc_listDeletedLibrary", {});
+          if(r && r.ok && r.value && Array.isArray(r.value.snapshots)) set({deletedSnapshots: r.value.snapshots});
+        }catch(e){}
       }
       // 0.25.0：手动刷新草稿。
       // 用户反馈：LLM 写完后工坊里还是历史版本（心跳被关掉 / 这一轮轮询被节流或丢响应时都会这样）。
@@ -194,14 +202,40 @@
           setDraftFromHost(v.draft || makeDraft(), v.draftStatus || null);
         }
       }
+      /** 0.46.0（Issue #22）：词表模板占位符替换（测试里的 t 可能只回键名，手动兜一层）。 */
+      function deleteFmt(key, params){
+        var s = t(key);
+        if(params) for(var k in params) s = s.split("{"+k+"}").join(String(params[k]));
+        return s;
+      }
+      /** 删除确认框全文：影响摘要（卡名 / id / 世界书 / 分组与共享书 / 关系节点与边 / 当前草稿 / 删后剩余）+ 自动快照可恢复说明。 */
+      function deleteConfirmText(pv){
+        var groups = (pv && Array.isArray(pv.groups)) ? pv.groups : [];
+        var groupsText = groups.length ? groups.map(function(g){
+          return String(g.name || g.id || "") + (g.sharedBookEntries > 0 ? deleteFmt("store.delete.sharedBookSuffix", { n: String(g.sharedBookEntries) }) : "");
+        }).join(" / ") : t("store.delete.groupsNone");
+        var draftText = pv && pv.currentDraftFromCard ? t("store.delete.draftWillClear") : t("store.delete.draftKept");
+        return [
+          deleteFmt("store.confirmDeletePreviewTitle", { name: String((pv && pv.name) || t("workshop.library.unnamed")), id: String((pv && pv.id) || "") }),
+          deleteFmt("store.confirmDeletePreviewEntries", { n: String((pv && pv.entries) || 0) }),
+          deleteFmt("store.confirmDeletePreviewGroups", { groups: groupsText }),
+          deleteFmt("store.confirmDeletePreviewRelations", { nodes: String((pv && pv.relationNodes) || 0), edges: String((pv && pv.relationEdges) || 0) }),
+          deleteFmt("store.confirmDeletePreviewDraft", { draft: draftText }),
+          t("store.confirmDeletePreviewBackup"),
+          deleteFmt("store.confirmDeletePreviewRemaining", { n: String((pv && pv.remaining) || 0) })
+        ].join("\n");
+      }
       async function deleteFromLibrary(id){
         if(!id) return;
-        // 0.29.5：拿不到确认框一律中止（见 confirmDestructive 的注释）—— 删卡不可恢复，
-        // 宿主删除来源卡时还会把当前草稿一并清空，绝不能「确认块被跳过就照删」。
-        if(!confirmDestructive("store.confirmDelete", t)){ set({lastMsg:t("store.unsavedNoConfirm")}); return; }
+        var sid = state.currentSessionId || null;
+        // 0.46.0（Issue #22）：先向宿主要影响摘要；失败 / 旧宿主退回通用确认框，不阻塞删除。
+        var preview = null;
+        try{ var pv = await rpc("cc_deletePreview", { id: id, sessionId: sid }); if(pv && pv.ok && pv.value) preview = pv.value; }catch(e){}
+        var confirmMsg = preview ? deleteConfirmText(preview) : t("store.confirmDelete");
+        // 0.29.5：拿不到确认框一律中止（见 confirmDestructive 的注释）—— 取消不得有任何改动。
+        if(!confirmDestructiveText(confirmMsg, t)){ set({lastMsg:t("store.unsavedNoConfirm")}); return; }
         set({libraryBusy:"delete:"+id});
         try{
-          var sid = state.currentSessionId || null;
           // 0.42.2：必须把当前 sessionId 带给宿主 —— HTTP 侧 currentInitiator 为空，
           // 不带的话宿主会回退 default 槽、判不出真实会话槽草稿的来源。
           var res=await rpc("cc_deleteFromLibrary", {id:id, sessionId: sid});
@@ -211,9 +245,22 @@
             if((state.currentSessionId || null) === sid) applyDeleteResult(res.value);
             ccLog("info", "library.delete", { id: id8(id), remaining: (res.value && res.value.remaining) || 0,
               originCleared: !!(res.value && res.value.originCleared), draftCleared: !!(res.value && res.value.draftCleared) });
-            set({lastMsg:t("store.deleted")});
+            set({lastMsg: t(res.value && res.value.snapshot ? "store.deletedBackup" : "store.deleted")});
             await refreshLibrary();
           } else set({lastMsg: res && res.error? String(res.error.message):t("store.errDeleteFailed")});
+        }catch(e){ set({lastMsg: String(e && e.message || e)}); }
+        set({libraryBusy:null});
+      }
+      /** 0.46.0（Issue #22）：从删除前快照恢复角色卡（含分组归属与关系节点重挂）；恢复后刷新库与快照列表。 */
+      async function restoreDeleted(snapshotId){
+        if(!snapshotId) return;
+        set({libraryBusy:"restore:"+snapshotId});
+        try{
+          var res = await rpc("cc_restoreDeletedLibrary", { snapshotId: snapshotId });
+          if(res && res.ok && res.value){
+            set({lastMsg: t("store.restoredBackup")});
+            await refreshLibrary();
+          } else set({lastMsg: (res && res.error && res.error.message) || t("store.errRestoreFailed")});
         }catch(e){ set({lastMsg: String(e && e.message || e)}); }
         set({libraryBusy:null});
       }
@@ -236,5 +283,5 @@
       // 0.4.1：这里原本还有一个 exportLibraryEntry —— 直接下载某张已存角色的 JSON。
       // 三个导出入口归一之后，卡片上的「导出」改成切到导出页，导出动作只剩导出页那一套实现，
       // 这条旁路就没有调用者了（留着它等于「同一次导出有两套行为」），故删除。
-      return { getSnapshot:getSnapshot, subscribe:subscribe, setCur:setCur, setPanel:setPanel, setSideExpanded:setSideExpanded, setIsCcMode:setIsCcMode, applyCcVerdict:applyCcVerdict, applyChromeCc:applyChromeCc, setDraftFromHost:setDraftFromHost, setSessionId:setSessionId, setSlotWarn:setSlotWarn, setAlternateSlots:setAlternateSlots, setLock:setLock, setLlmDraft:setLlmDraft, enterPreview:enterPreview, exitPreview:exitPreview, isLockActive:isLockActive, isReadOnly:isReadOnly, setDraftLock:setDraftLock, migrateSlot:migrateSlot, checkIsCcMode:checkIsCcMode, setPollEnabled:setPollEnabled, setPollInterval:setPollInterval, setAutoValidate:setAutoValidate, setAutoSaveOnImport:setAutoSaveOnImport, updateDraft:updateDraft, validate:validate, reportKey:reportKey, promptModel:promptModel, exportJSON:exportJSON, exportPNG:exportPNG, embedIntoPng:embedIntoPng, exportCharx:exportCharx, importJSON:importJSON, importAny:importAny, setWorldPatch:setWorldPatch, setEditingWorld:setEditingWorld, cancelEditingWorld:cancelEditingWorld, setEditingText:setEditingText, clearEditingText:clearEditingText, cancelEditingText:cancelEditingText, updateEditingText:updateEditingText, addEntry:addEntry, setLibraryQuery:setLibraryQuery, toggleLibraryCollapsed:toggleLibraryCollapsed, refreshLibrary:refreshLibrary, saveCurrentToLibrary:saveCurrentToLibrary, refreshDraft:refreshDraft, setDraftPuller:setDraftPuller, retryHost:retryHost, setLogLevel:setLogLevel, refreshLogInfo:refreshLogInfo, refreshBuildInfo:refreshBuildInfo, copyDiagnostics:copyDiagnostics, exportLogs:exportLogs, flushLogsToHost:flushLogsToHost, setOriginFingerprint:setOriginFingerprint, clearCurrentLibraryId:clearCurrentLibraryId, setCurrentLibraryId:setCurrentLibraryId, clearDraft:clearDraft, loadFromLibrary:loadFromLibrary, deleteFromLibrary:deleteFromLibrary, renameCurrentInLibrary:renameCurrentInLibrary, setCurrentGroupId:setCurrentGroupId, refreshGroups:refreshGroups, createGroup:createGroup, renameGroup:renameGroup, openGroupAdmin:openGroupAdmin, closeGroupAdmin:closeGroupAdmin, loadGroup:loadGroup, assignGroup:assignGroup, deleteGroup:deleteGroup, patchRelations:patchRelations, checkGroupNow:checkGroupNow, renderRelationsToCard:renderRelationsToCard, openRelations:openRelations, openRelationsFor:openRelationsFor, loadBook:loadBook, patchBook:patchBook, promoteBook:promoteBook, applyBook:applyBook, refreshTargets:refreshTargets, exportBook:exportBook, openExport:openExport, closeExport:closeExport, exportLibraryCard:exportLibraryCard, exportScope:exportScope, exportGroupName:exportGroupName, exportBookFile:exportBookFile, exportBookStFile:exportBookStFile, setBookMerge:setBookMerge, remoteTarget:remoteTarget, stBaseUrl:stBaseUrl, setStBaseUrl:setStBaseUrl, setStAutoProbe:setStAutoProbe, setStWorldMode:setStWorldMode, setStOverwriteCard:setStOverwriteCard, setStOverwriteAvatar:setStOverwriteAvatar, setStUser:setStUser, setStPass:setStPass, setStShowAuth:setStShowAuth, probeSt:probeSt, importToSt:importToSt, pickStCover:pickStCover, clearStCover:clearStCover };
+      return { getSnapshot:getSnapshot, subscribe:subscribe, setCur:setCur, setPanel:setPanel, setSideExpanded:setSideExpanded, setIsCcMode:setIsCcMode, applyCcVerdict:applyCcVerdict, applyChromeCc:applyChromeCc, setDraftFromHost:setDraftFromHost, setSessionId:setSessionId, setSlotWarn:setSlotWarn, setAlternateSlots:setAlternateSlots, setLock:setLock, setLlmDraft:setLlmDraft, enterPreview:enterPreview, exitPreview:exitPreview, isLockActive:isLockActive, isReadOnly:isReadOnly, setDraftLock:setDraftLock, migrateSlot:migrateSlot, checkIsCcMode:checkIsCcMode, setPollEnabled:setPollEnabled, setPollInterval:setPollInterval, setAutoValidate:setAutoValidate, setAutoSaveOnImport:setAutoSaveOnImport, updateDraft:updateDraft, validate:validate, reportKey:reportKey, promptModel:promptModel, exportJSON:exportJSON, exportPNG:exportPNG, embedIntoPng:embedIntoPng, exportCharx:exportCharx, importJSON:importJSON, importAny:importAny, setWorldPatch:setWorldPatch, setEditingWorld:setEditingWorld, cancelEditingWorld:cancelEditingWorld, setEditingText:setEditingText, clearEditingText:clearEditingText, cancelEditingText:cancelEditingText, updateEditingText:updateEditingText, addEntry:addEntry, setLibraryQuery:setLibraryQuery, toggleLibraryCollapsed:toggleLibraryCollapsed, refreshLibrary:refreshLibrary, saveCurrentToLibrary:saveCurrentToLibrary, refreshDraft:refreshDraft, setDraftPuller:setDraftPuller, retryHost:retryHost, setLogLevel:setLogLevel, refreshLogInfo:refreshLogInfo, refreshBuildInfo:refreshBuildInfo, copyDiagnostics:copyDiagnostics, exportLogs:exportLogs, flushLogsToHost:flushLogsToHost, setOriginFingerprint:setOriginFingerprint, clearCurrentLibraryId:clearCurrentLibraryId, setCurrentLibraryId:setCurrentLibraryId, clearDraft:clearDraft, loadFromLibrary:loadFromLibrary, deleteFromLibrary:deleteFromLibrary, restoreDeleted:restoreDeleted, renameCurrentInLibrary:renameCurrentInLibrary, setCurrentGroupId:setCurrentGroupId, refreshGroups:refreshGroups, createGroup:createGroup, renameGroup:renameGroup, openGroupAdmin:openGroupAdmin, closeGroupAdmin:closeGroupAdmin, loadGroup:loadGroup, assignGroup:assignGroup, deleteGroup:deleteGroup, patchRelations:patchRelations, checkGroupNow:checkGroupNow, renderRelationsToCard:renderRelationsToCard, openRelations:openRelations, openRelationsFor:openRelationsFor, loadBook:loadBook, patchBook:patchBook, promoteBook:promoteBook, applyBook:applyBook, refreshTargets:refreshTargets, exportBook:exportBook, openExport:openExport, closeExport:closeExport, exportLibraryCard:exportLibraryCard, exportScope:exportScope, exportGroupName:exportGroupName, exportBookFile:exportBookFile, exportBookStFile:exportBookStFile, setBookMerge:setBookMerge, remoteTarget:remoteTarget, stBaseUrl:stBaseUrl, setStBaseUrl:setStBaseUrl, setStAutoProbe:setStAutoProbe, setStWorldMode:setStWorldMode, setStOverwriteCard:setStOverwriteCard, setStOverwriteAvatar:setStOverwriteAvatar, setStUser:setStUser, setStPass:setStPass, setStShowAuth:setStShowAuth, probeSt:probeSt, importToSt:importToSt, pickStCover:pickStCover, clearStCover:clearStCover };
     }
