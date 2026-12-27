@@ -558,7 +558,7 @@
       "workshop.lore.worstLabel":"Worst case · single turn","workshop.lore.worstOver":"Over budget by {n} tokens — raising token_budget does not help a single-turn spike; trim constants or tighten keys.",
       "workshop.lore.worstNear":"All triggerable entries plus constants at once use {pct}% of the budget — close to the limit.","workshop.lore.worstOk":"All triggerable entries plus constants fit within the budget.",
       "workshop.lore.simLabel":"Current test","workshop.lore.simMetricNote":"{n} hits ({c} constant · {t} by key)",
-      "workshop.lore.metricEmpty":"Shown after you test a sentence","workshop.lore.costTitle":"Constant cost",
+      "workshop.lore.constantEmpty":"Run a test sentence to calculate constant cost together with hits","workshop.lore.metricEmpty":"Shown after you test a sentence","workshop.lore.costTitle":"Constant cost",
       "workshop.lore.costHint":"The constant entries injected every turn, and the worst case when every triggerable entry fires at once.","workshop.lore.costRing":"of budget",
       "workshop.lore.costTop":"Top cost sources","workshop.lore.costBar":"Worst case (all triggerable + constants)",
       "workshop.lore.risksTitle":"Generic-key risk","workshop.lore.risksHint":"These keys are too broad and will misfire on ordinary chat; remove them with × in the entry list and add specific entity names — the test re-runs immediately.",

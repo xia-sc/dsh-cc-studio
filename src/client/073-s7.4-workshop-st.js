@@ -18,18 +18,18 @@
         var canImport = online && !busy && !previewing;
         var base = store.stBaseUrl ? store.stBaseUrl() : "";
         var authOpen = !!s.stShowAuth || (probe && probe.status === "auth");
-        return h("div",{style:{border:"1px solid var(--dsw-alias-border-l1)", borderRadius:10, padding:"10px 12px", margin:"0 0 12px", background:"var(--dsw-alias-bg-base)"}},
+        return h("div",{style:{borderRadius:14, padding:"10px 12px", margin:"0 0 12px", background:"var(--cc-surface-lo)", boxShadow:"var(--cc-pressed-sm)"}},
           h("div",{style:{display:"flex", alignItems:"center", gap:8, flexWrap:"wrap"}},
             h("strong",{style:{fontSize:12}}, t("st.title",{label:label})),
-            h("span",{style:Object.assign({}, S.badge, {borderColor: online? "rgba(166,232,200,.55)" : "var(--dsw-alias-border-l1)", color:dotColor})}, "● "+statusText),
-            h("button",{type:"button", style:Object.assign({}, S.btn, S.btnGhost, {padding:"3px 10px", fontSize:11}), disabled:busy, onMouseDown:stopFocusSteal,
+            h("span",{style:Object.assign({}, S.badge, online? {color:"var(--cc-ok-ink)", background:"var(--cc-ok-soft)"} : {color:dotColor})}, "● "+statusText),
+            h("button",{type:"button", style:Object.assign({}, S.btnGhost, {padding:"3px 10px", fontSize:11, minHeight:28}), disabled:busy, onMouseDown:stopFocusSteal,
               onClick:function(){ if(store.probeSt) store.probeSt(true); }}, t("st.probe"))),
           h("div",{style:{fontSize:11, color:"var(--dsw-alias-label-secondary)", margin:"6px 0 8px", lineHeight:1.7}}, t("st.hint")),
           h("div",{style:{display:"flex", gap:8, flexWrap:"wrap", alignItems:"center"}},
             h("input",{type:"text", style:Object.assign({}, S.input, {flex:"1 1 220px", minWidth:160}), value:base,
               placeholder: remote.defaultBaseUrl || "", spellCheck:false,
               onChange:function(ev){ store.setStBaseUrl(ev.target.value); }}),
-            h("button",{type:"button", style:Object.assign({}, S.btn, S.btnGhost, {padding:"3px 10px", fontSize:11}), onMouseDown:stopFocusSteal,
+            h("button",{type:"button", style:Object.assign({}, S.btnGhost, {padding:"3px 10px", fontSize:11, minHeight:28}), onMouseDown:stopFocusSteal,
               onClick:function(){ store.setStShowAuth(!authOpen); }}, authOpen? t("st.hideAuth") : t("st.showAuth"))),
           authOpen
             ? h("div",{style:{display:"flex", gap:8, flexWrap:"wrap", alignItems:"center", marginTop:6}},
@@ -51,21 +51,21 @@
               h("input",{type:"checkbox", checked:!!s.stOverwriteCard, onChange:function(ev){ store.setStOverwriteCard(ev.target.checked); }}),
               t("st.overwriteCard")),
             // 多张同名卡（0.38.0）：宿主不会替你猜，必须点一张；选中后再次导入就覆盖它。
-            (s.stCandidates && s.stCandidates.length) ? h("div",{style:{display:"flex", flexDirection:"column", gap:4, marginTop:4, padding:"6px 8px", border:"1px solid var(--dsw-alias-border-l1)", borderRadius:8, background:"var(--dsw-alias-bg-layer-2)"}},
+            (s.stCandidates && s.stCandidates.length) ? h("div",{style:{display:"flex", flexDirection:"column", gap:4, marginTop:4, padding:"6px 8px", borderRadius:10, background:"var(--cc-surface-lo)", boxShadow:"var(--cc-pressed-sm)"}},
               h("div",{style:{fontSize:11, color:"var(--dsw-alias-label-secondary)"}}, t("st.pickCard")),
               s.stCandidates.map(function(c){
                 var av = String(c.avatar || "");
                 var picked = s.stOverwriteAvatar === av;
                 return h("button",{key:av, type:"button", title:av,
-                  style:Object.assign({}, S.btn, S.btnGhost, {padding:"2px 8px", fontSize:11, textAlign:"left",
-                    borderColor: picked ? "var(--dsw-alias-brand-primary)" : undefined}),
+                  style:Object.assign({}, S.btnGhost, {padding:"2px 8px", fontSize:11, textAlign:"left", justifyContent:"flex-start",
+                    color: picked ? "var(--cc-primary-ink)" : "var(--cc-text-2)", boxShadow: picked ? "var(--cc-pressed-sm)" : "var(--cc-flat)"}),
                   onClick:function(){ store.setStOverwriteAvatar(av); }},
                   (picked ? "✓ " : "") + String(c.name || av) + "  (" + av + ")");
               })) : null,
-            h("button",{type:"button", style:Object.assign({}, S.btn, S.btnGhost, {padding:"3px 10px", fontSize:11}), disabled:busy, onMouseDown:stopFocusSteal,
+            h("button",{type:"button", style:Object.assign({}, S.btnGhost, {padding:"3px 10px", fontSize:11, minHeight:28}), disabled:busy, onMouseDown:stopFocusSteal,
               onClick:function(){ if(store.pickStCover) store.pickStCover(); }}, t("st.cover")),
             s.stImageName? h("span",{style:S.badge}, s.stImageName) : null,
-            s.stImageName? h("button",{type:"button", style:Object.assign({}, S.btn, S.btnGhost, {padding:"3px 8px", fontSize:11}), disabled:busy, onMouseDown:stopFocusSteal,
+            s.stImageName? h("button",{type:"button", style:Object.assign({}, S.btnGhost, {padding:"3px 8px", fontSize:11, minHeight:28}), disabled:busy, onMouseDown:stopFocusSteal,
               title:t("st.coverClear"), onClick:function(){ if(store.clearStCover) store.clearStCover(); }}, "✕") : null),
           verifyBlock(),
           h("div",{style:{fontSize:10, color:"var(--dsw-alias-label-secondary)", marginTop:6, lineHeight:1.6}}, t("st.footnote",{label:label}))
@@ -95,11 +95,10 @@
               n:String(failed.length),
               fields: failed.map(function(c){ return String(c.field || ""); }).filter(Boolean).join(" / "),
             });
-        return h("div",{style:Object.assign({}, S.badge, {
-          display:"block", marginTop:8, padding:"6px 10px", whiteSpace:"normal", lineHeight:1.7,
-          borderColor: okAll ? "rgba(166,232,200,.55)" : "rgba(232,166,166,.55)",
-          color: okAll ? "var(--cc-ok-ink)" : "var(--cc-danger-ink)", background:"transparent",
-        })}, headText,
+        return h("div",{style:{display:"block", marginTop:8, padding:"7px 11px", borderRadius:12, lineHeight:1.7, fontSize:11.5, fontWeight:600,
+          color: okAll ? "var(--cc-ok-ink)" : "var(--cc-danger-ink)",
+          background: okAll ? "var(--cc-ok-soft)" : "var(--cc-danger-soft)", boxShadow:"var(--cc-pressed-sm)",
+        }}, headText,
           failed.length
             ? h("ul",{style:{margin:"4px 0 0 16px", padding:0, fontSize:11, color:"var(--dsw-alias-label-secondary)"}},
                 failed.map(function(c){ return h("li",{key:String(c.field)}, String(c.message || c.field)); }))

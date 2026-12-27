@@ -20,13 +20,19 @@
       // 千万别对同一个键既传 params 又手写 replace（会替换两次）。
       var loreText=t("common.loreCount").replace("{n}", String(loreCount));
       var text=(t("capsule.open")+" · "+loreText+" · "+ (valid? t("capsule.exported"): t("capsule.draft")) + (s.slotWarn? (" · "+t("capsule.slotWarn")): ""));
+      // 0.47.1 走查修复：空白草稿没有卡名，原来直接拼 "lore · name · v…" 会露出「0 条世界书 · · v0.47.0」的双分隔点。
+      var metaParts=[loreText];
+      var cardName=String(draft.data.name||"").trim();
+      if(cardName) metaParts.push(cardName);
+      if(s.buildInfo && s.buildInfo.build) metaParts.push("v"+s.buildInfo.build);
+      var dotColor=valid? "var(--cc-accent)":"var(--cc-primary)";
       return h("div",{style:S.dockWrap, "data-dsh-cc-studio":"dock-row", className:"cc-scope", "data-cc-theme": s.theme},
         h("button",{type:"button", style:S.capsule, title: t("hint.capsule"), "data-cc-capsule":"1", onClick:function(){ store.setPanel(true); }},
-          h("span",{style:{width:7,height:7,borderRadius:50, background: valid? "#2ee6a6":"#7c5cff", boxShadow:"0 0 8px "+(valid?"#2ee6a6":"#7c5cff"), display:"inline-block", flex:"none"}}),
+          h("span",{style:{width:7,height:7,borderRadius:50, background:dotColor, boxShadow:"0 0 8px "+dotColor, display:"inline-block", flex:"none"}}),
           h("span",{style:{overflow:"hidden", textOverflow:"ellipsis"}}, text),
           h("span",{style:{color:"var(--dsw-alias-label-secondary)", fontSize:11}}, "— "+(s.panelOpen? t("capsule.expanded"): t("capsule.collapseHint")))
         ),
-        h("span",{style:{fontSize:11, color:"var(--dsw-alias-label-secondary)", marginLeft:8}}, loreText+" · "+draft.data.name+((s.buildInfo && s.buildInfo.build)? " · v"+s.buildInfo.build : ""))
+        h("span",{style:{fontSize:11, color:"var(--dsw-alias-label-secondary)", marginLeft:8}}, metaParts.join(" · "))
       );
     }
 
@@ -74,4 +80,3 @@ return !!window.confirm(t(messageKey));
         return !!el.matches(":focus-visible");
       }catch(err){ return true; }
     }
-

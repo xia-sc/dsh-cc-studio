@@ -59,7 +59,8 @@ check('④ store：setPanel 打开时、checkIsCcMode 成功时、设置页挂�
 check('⑤ 展示：工坊标题徽章与胶囊都显示 v<build>；磁盘版本 ≠ 运行版本时工坊标题栏显示重启提示（data-cc-stale-build）',
   workshop.includes('t("panel.badge") + ((s.buildInfo && s.buildInfo.build) ? " · v" + s.buildInfo.build : "")')
     && workshop.includes('data-cc-stale-build') && workshop.includes('t("build.stale")')
-    && capsule.includes('((s.buildInfo && s.buildInfo.build)? " · v"+s.buildInfo.build : "")'),
+    // 0.47.1：胶囊右侧元信息改为片段数组拼接（空卡名不再留下孤立分隔点），版本片段仍以 v<build> 进入。
+    && capsule.includes('metaParts.push("v"+s.buildInfo.build)') && capsule.includes('metaParts.join(" · ")'),
   '');
 check('⑥ 设置页：显示当前 build 与磁盘版本 + 重启提示，提供「复制诊断信息」按钮（调 store.copyDiagnostics）',
   settings.includes('t("settings.log.buildInfo")') && settings.includes('t("settings.log.copyDiag")')

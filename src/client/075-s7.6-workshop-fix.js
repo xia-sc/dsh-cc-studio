@@ -95,7 +95,7 @@
               onChange:function(ev){ setModelFixText(ev.target.value); }}),
             why ? h("div",{style:{marginTop:8, fontSize:11.5, color:"var(--cc-danger-ink)", lineHeight:1.6}}, why) : null,
             h("div",{style:{display:"flex", gap:8, marginTop:14, justifyContent:"flex-end"}},
-              h("button",{type:"button", style:Object.assign({}, S.btnGhost, {border:"1px solid var(--dsw-alias-border-l1)", background:"transparent", color:"var(--dsw-alias-label-primary)", padding:"4px 12px"}), onMouseDown:stopFocusSteal, onClick:close}, t("action.cancel")),
+              h("button",{type:"button", style:Object.assign({}, S.btnGhost, {padding:"4px 12px"}), onMouseDown:stopFocusSteal, onClick:close}, t("action.cancel")),
               h("button",{type:"button", style:Object.assign({}, S.btn, {padding:"4px 14px"}), disabled:!canSend, onMouseDown:stopFocusSteal, onClick:submit}, t("workshop.fixModel.send")))));
       }
 

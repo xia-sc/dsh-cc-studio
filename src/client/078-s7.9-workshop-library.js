@@ -19,9 +19,9 @@
         var itemStyle = Object.assign({}, S.libraryItem, {
           display:"flex", alignItems:"center", gap:9, cursor:"pointer", padding:"8px",
           outline:"none",
-          border:"1px solid " + (isCurrent ? "#7c5cff" : "transparent"),
+          border:"1px solid " + (isCurrent ? "var(--cc-primary)" : "transparent"),
           transition:"border-color .12s ease, background .12s ease"
-        }, isCurrent ? {background:"color-mix(in srgb, #7c5cff 8%, var(--dsw-alias-bg-layer-2))"} : {});
+        }, isCurrent ? {background:"color-mix(in srgb, var(--cc-primary) 9%, var(--dsw-alias-bg-layer-2))"} : {});
         return h("div",{key:entry.id, style:itemStyle, title:String(entry.name||"") + (groupNameOf(entry) ? " · " + groupNameOf(entry) : ""),
           onMouseDown:stopFocusSteal,
           onMouseEnter:function(e){ if(!isCurrent && e && e.currentTarget && e.currentTarget.style){ e.currentTarget.style.borderColor = "var(--dsw-alias-border-l1)"; } },
@@ -50,16 +50,16 @@
         var canOk = !!value.trim();
         function submit(){ if(canOk) opts.onOk(value.trim()); }
         return h("div",{style:Object.assign({}, S.overlay, {background:"var(--cc-scrim)", zIndex:40}), onClick:function(e){ if(e.target===e.currentTarget) opts.onClose(); }, "data-cc-submodal":"1", role:"dialog", "aria-modal":"true", "aria-label":String(opts.title || ""), onKeyDown:function(ev){ trapModalKey(ev, opts.onClose); }},
-          h("div",{style:{width:"min(380px, 92vw)", background:"var(--dsw-alias-bg-layer-1)", border:"1px solid var(--dsw-alias-border-l1)", borderRadius:16, padding:"16px", boxShadow:"var(--dsw-shadow-lv3)"}},
+          h("div",{style:{width:"min(380px, 92vw)", background:"var(--cc-surface)", border:"0", borderRadius:18, padding:"16px", boxShadow:"var(--cc-raised)"}},
             h("div",{style:{display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:12}},
               h("strong",{style:{fontSize:14, color:"var(--dsw-alias-label-primary)"}}, opts.title),
               h("button",{type:"button", style:Object.assign({}, S.btnGhost, {padding:"4px 10px"}), onMouseDown:stopFocusSteal, onClick:opts.onClose}, t("action.closeX"))),
             h("input",{autoFocus:true, value:value, placeholder:opts.placeholder||"", "aria-label":String(opts.placeholder || opts.title || ""),
-              style:{width:"100%", boxSizing:"border-box", background:"var(--dsw-alias-bg-base)", border:"1px solid var(--cc-primary)", borderRadius:8, color:"var(--dsw-alias-label-primary)", padding:"7px 9px", fontSize:12},
+              style:Object.assign({}, S.input, {width:"100%", boxSizing:"border-box"}),
               onChange:function(ev){ opts.onChange(ev.target.value); },
               onKeyDown:function(ev){ if(ev.key==="Enter") submit(); if(ev.key==="Escape") opts.onClose(); }}),
             h("div",{style:{display:"flex", gap:8, marginTop:14, justifyContent:"flex-end"}},
-              h("button",{type:"button", style:Object.assign({}, S.btnGhost, {border:"1px solid var(--dsw-alias-border-l1)", background:"transparent", color:"var(--dsw-alias-label-primary)", padding:"4px 12px"}), onMouseDown:stopFocusSteal, onClick:opts.onClose}, t("action.cancel")),
+              h("button",{type:"button", style:Object.assign({}, S.btnGhost, {padding:"4px 12px"}), onMouseDown:stopFocusSteal, onClick:opts.onClose}, t("action.cancel")),
               h("button",{type:"button", style:Object.assign({}, S.btn, {padding:"4px 14px"}), disabled:!canOk, onMouseDown:stopFocusSteal, onClick:submit}, t("action.done")))));
       }
       /** 过滤 + 排序后的库条目：平铺列表与折叠头像条共用（折叠时搜索框隐藏，但过滤结果仍然生效）。 */
@@ -151,7 +151,7 @@
             var isCurrent = s.currentLibraryId===entry.id;
             var isBusy = s.libraryBusy && String(s.libraryBusy).indexOf(entry.id)>=0;
             items.push(h("div",{key:entry.id, title:String(entry.name||"") + (b.g ? " · " + b.g.name : ""),
-              style:Object.assign({}, S.libraryAvatar, {boxShadow: isCurrent ? "0 0 0 2px #7c5cff" : "none", opacity: isBusy ? .5 : 1}),
+              style:Object.assign({}, S.libraryAvatar, {boxShadow: isCurrent ? "0 0 0 2px var(--cc-primary)" : "none", opacity: isBusy ? .5 : 1}),
               onClick:function(){ if(!isBusy) store.loadFromLibrary(entry.id); }},
               String(entry.name||"?").slice(0,1)));
           });
@@ -159,9 +159,8 @@
         return h("div",{style:S.library},
           h("div",{style:{display:"flex", alignItems:"center", justifyContent:"center", padding:"10px 0", borderBottom:"1px solid var(--dsw-alias-border-l1)", background:"var(--dsw-alias-bg-layer-2)", flexShrink:0}},
             h("button",{type:"button", title:t("workshop.library.expand"), "aria-label":t("workshop.library.expand"),
-              style:{appearance:"none", boxSizing:"border-box", width:28, height:28, display:"flex", alignItems:"center", justifyContent:"center",
-                padding:0, font:"inherit", fontSize:13, lineHeight:1, cursor:"pointer", borderRadius:8,
-                background:"transparent", border:"1px solid var(--dsw-alias-border-l1)", color:"var(--dsw-alias-label-primary)"},
+              style:Object.assign({}, S.btnGhost, {width:30, height:30, boxSizing:"border-box", display:"flex", alignItems:"center", justifyContent:"center",
+                padding:0, fontSize:13, lineHeight:1, borderRadius:10}),
               onMouseDown:stopFocusSteal,
               onClick:function(){ store.toggleLibraryCollapsed(); }}, "»")),
           h("div",{style:{flex:1, overflowY:"auto", padding:"8px 6px", display:"flex", flexDirection:"column", gap:6, alignItems:"center"}}, items));
@@ -180,18 +179,18 @@
               // 图标按钮（📁 文件夹 = 分组）：250px 左栏在英文界面下放不下第三枚文字按钮，
               // 标题 + aria-label 给出完整说明（悬停可读）。
               h("button",{type:"button", title:t("workshop.group.manageTip"), "aria-label":t("workshop.group.manageTitle"),
-                style:Object.assign({}, S.btnGhost, {border:"1px solid var(--dsw-alias-border-l1)", background:"transparent", color:"var(--dsw-alias-label-secondary)", borderRadius:8, padding:"1px 5px", fontSize:13, lineHeight:"20px", cursor:"pointer"}),
+                style:Object.assign({}, S.btnGhost, {padding:"3px 8px", fontSize:13, lineHeight:"20px", borderRadius:10, minHeight:30}),
                 onMouseDown:stopFocusSteal,
                 onClick:function(){ setGaEdit(null); setGaNew(""); store.openGroupAdmin(); }}, "📁"),
               // ⋯ 菜单：0.23.0 起只留「导入」。重命名 / 新建分组搬到动作栏并改成弹框，
               // 「另存为新」整条删除（与「保存当前」共用同一个端点，入口留着只会让两条路径行为分叉）。
               h("details",{style:{position:"relative"}},
-                h("summary",{title:t("workshop.library.actions"), "aria-label":t("workshop.library.actions"), style:{listStyle:"none", cursor:"pointer", padding:"2px 7px", fontSize:14, lineHeight:"20px", color:"var(--dsw-alias-label-secondary)", borderRadius:6, border:"1px solid var(--dsw-alias-border-l1)", outline:"none"}}, "⋯"),
-                h("div",{style:{position:"absolute", right:0, top:"calc(100% + 6px)", zIndex:5, minWidth:150, background:"var(--dsw-alias-bg-layer-1)", border:"1px solid var(--dsw-alias-border-l1)", borderRadius:10, padding:6, boxShadow:"var(--dsw-shadow-lv3, 0 8px 24px rgba(0,0,0,.25))", display:"flex", flexDirection:"column", gap:2}},
+                h("summary",{title:t("workshop.library.actions"), "aria-label":t("workshop.library.actions"), style:Object.assign({}, S.btnGhost, {listStyle:"none", padding:"3px 9px", fontSize:14, lineHeight:"20px", borderRadius:10, minHeight:30})}, "⋯"),
+                h("div",{style:{position:"absolute", right:0, top:"calc(100% + 6px)", zIndex:5, minWidth:150, background:"var(--cc-surface)", border:"0", borderRadius:12, padding:6, boxShadow:"var(--cc-raised)", display:"flex", flexDirection:"column", gap:2}},
                   menuItem(t("workshop.library.import"), function(){ store.importAny(); }, s.libraryBusy==="import"))),
-              h("button",{type:"button", style:Object.assign({}, S.btnGhost, {border:"1px solid var(--dsw-alias-border-l1)", background:"transparent", color:"var(--dsw-alias-label-secondary)", borderRadius:8, padding:"4px 6px", fontSize:11, cursor:"pointer"}), onClick:function(){ store.toggleLibraryCollapsed(); }, title:t("workshop.library.collapse"), "aria-label":t("workshop.library.collapse")}, "«"))),
+              h("button",{type:"button", style:Object.assign({}, S.btnGhost, {padding:"3px 8px", fontSize:12, lineHeight:"20px", borderRadius:10, minHeight:30}), onClick:function(){ store.toggleLibraryCollapsed(); }, title:t("workshop.library.collapse"), "aria-label":t("workshop.library.collapse")}, "«"))),
           h("div",{style:{padding:"8px", borderBottom:"1px solid var(--dsw-alias-border-l1)"}},
-            h("input",{placeholder:t("workshop.library.searchPlaceholder"), "aria-label":t("workshop.library.searchPlaceholder"), style:{width:"100%", boxSizing:"border-box", maxWidth:"100%", background:"var(--dsw-alias-bg-base)", border:"1px solid var(--dsw-alias-border-l1)", borderRadius:8, color:"var(--dsw-alias-label-primary)", padding:"8px 10px", fontSize:12, boxShadow:"var(--cc-pressed-sm)"}, value:s.libraryQuery, onChange:function(e){ store.setLibraryQuery(e.target.value); }})),
+            h("input",{placeholder:t("workshop.library.searchPlaceholder"), "aria-label":t("workshop.library.searchPlaceholder"), style:Object.assign({}, S.input, {borderRadius:12}), value:s.libraryQuery, onChange:function(e){ store.setLibraryQuery(e.target.value); }})),
           h("div",{style:S.libraryList}, renderFlatList()),
           (function(){
             var ds = s.deletedSnapshots || [];
@@ -201,7 +200,7 @@
               ds.slice(0,5).map(function(sn){
                 return h("div",{key:String(sn.snapshotId||""), style:{display:"flex", alignItems:"center", justifyContent:"space-between", gap:6, padding:"2px 0"}},
                   h("span",{style:{fontSize:11, color:"var(--dsw-alias-label-secondary)", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap"}, title:String(sn.name||"")}, String(sn.name||"?")+" · "+String(sn.entries||0)),
-                  h("button",{type:"button", style:Object.assign({}, S.btnGhost, {padding:"2px 6px", fontSize:11, border:"1px solid var(--dsw-alias-border-l1)"}), disabled:!!s.libraryBusy, "data-cc-restore":String(sn.snapshotId||""), onClick:function(){ store.restoreDeleted(sn.snapshotId); }}, t("workshop.library.restoreDeleted")));
+                  h("button",{type:"button", style:Object.assign({}, S.btnGhost, {padding:"2px 8px", fontSize:11, minHeight:26}), disabled:!!s.libraryBusy, "data-cc-restore":String(sn.snapshotId||""), onClick:function(){ store.restoreDeleted(sn.snapshotId); }}, t("workshop.library.restoreDeleted")));
               }));
           })());
       }

@@ -565,7 +565,7 @@
       "workshop.lore.worstLabel":"最坏情况 · 单次","workshop.lore.worstOver":"超出预算 {n} token —— 调大 token_budget 盖不住单次爆炸，建议精简常驻或收紧触发词。",
       "workshop.lore.worstNear":"全部可触发条目 + 常驻同时命中，已用 {pct}% 预算，接近上限。","workshop.lore.worstOk":"全部可触发条目 + 常驻同时命中，仍在预算内。",
       "workshop.lore.simLabel":"当前试一句","workshop.lore.simMetricNote":"命中 {n} 条（常驻 {c} · 触发 {t}）",
-      "workshop.lore.metricEmpty":"输入一句测试文本后显示","workshop.lore.costTitle":"常驻开销",
+      "workshop.lore.constantEmpty":"先点「试一句」，常驻成本会与命中一并计算","workshop.lore.metricEmpty":"输入一句测试文本后显示","workshop.lore.costTitle":"常驻开销",
       "workshop.lore.costHint":"每轮固定注入的 constant 条目，以及全部可触发条目同时命中时的最坏情况。","workshop.lore.costRing":"常驻占预算",
       "workshop.lore.costTop":"主要成本来源","workshop.lore.costBar":"最坏情况（全部可触发 + 常驻）",
       "workshop.lore.risksTitle":"泛词风险","workshop.lore.risksHint":"这些触发词过宽，普通对话很容易误命中；点条目触发词上的 × 移除，再补上具体实体名，会自动重测。",

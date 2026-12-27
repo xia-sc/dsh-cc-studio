@@ -398,8 +398,9 @@ check('⑩d 顶部锚点栏渲染出 7 个 tab（与章节一一对应）',
   store.setCurrentLibraryId('lib-c');
   tree = redraw();
   const curCard = cardOf(tree, '谢无咎');
-  check('⑬e 当前卡是品牌紫描边（页面里只有这一处「选中」）',
-    !!curCard && String(curCard.props.style.border).indexOf('#7c5cff') >= 0, curCard && String(curCard.props.style.border));
+  // 0.47.1：选中描边改用主题主色 token（旧硬编码 #7c5cff 与新拟态主色不一致，跟随亮/暗主题）。
+  check('⑬e 当前卡是主题主色描边（页面里只有这一处「选中」）',
+    !!curCard && String(curCard.props.style.border).indexOf('var(--cc-primary)') >= 0, curCard && String(curCard.props.style.border));
 }
 
 // —— 收起工坊：整棵工坊树不再渲染（面板开关本身没被这次改动碰坏）——

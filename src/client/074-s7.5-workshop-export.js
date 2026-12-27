@@ -14,7 +14,7 @@
               h("span",{style:{marginLeft:8, fontSize:12, fontWeight:400, color:"var(--dsw-alias-label-secondary)"}},
                 "· "+(String(data.name||"").trim() || t("workshop.library.unnamed")))),
             h("div",{style:{display:"flex", flexWrap:"wrap", gap:8, marginBottom:8}},
-              draftMode ? h("span",{style: Object.assign({}, S.badge, v.valid? {borderColor:"var(--dsw-alias-state-success-primary)", color:"var(--cc-ok-ink)", background:"color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, var(--dsw-alias-bg-base))"}:{borderColor:"var(--dsw-alias-state-error-primary)", color:"var(--cc-danger-ink)", background:"color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, var(--dsw-alias-bg-base))"})}, v.valid? t("workshop.export.passed"):t("workshop.export.failed")) : null,
+              draftMode ? h("span",{style: Object.assign({}, S.badge, v.valid? {color:"var(--cc-ok-ink)", background:"var(--cc-ok-soft)"}:{color:"var(--cc-danger-ink)", background:"var(--cc-danger-soft)"})}, v.valid? t("workshop.export.passed"):t("workshop.export.failed")) : null,
               h("span",{style:S.badge},t("common.groupGreetings",{n:(data.group_only_greetings||[]).length})),
               h("span",{style:S.badge}, "assets: "+(data.assets? data.assets.length:0))
             ),
@@ -22,10 +22,11 @@
             h("div",{style:{display:"flex", flexWrap:"wrap", gap:8, margin:"12px 0"}},
               // 预览时它们导出的是「别人卡的一份影像」，不是工坊里的卡 —— 全部禁用（锁 active 但未预览时允许导出）
               h("button",{style:S.btn, disabled:previewing, onClick:function(){ store.exportJSON(); }}, t("action.exportJson")),
-              h("button",{style: Object.assign({}, S.btn, {background:"var(--cc-danger)"}), disabled:previewing, onClick:function(){ store.exportPNG(); }}, s.busy==="exportPng"? t("action.generating"):t("action.exportPng")),
-              h("button",{style: Object.assign({}, S.btn, {background:"var(--cc-danger)", opacity:0.92}), disabled:previewing, onClick:function(){ store.embedIntoPng(); }}, s.busy==="exportPng"? t("action.writing"):t("action.embedPng")),
-              h("button",{style: Object.assign({}, S.btn, {background:"var(--cc-primary)"}), disabled:previewing, onClick:function(){ store.exportCharx(); }}, s.busy==="exportCharx"? t("action.generating"):t("action.exportCharx")),
-              draftMode ? h("button",{style: Object.assign({}, S.btn, S.btnGhost), onClick:function(){ store.validate(); }}, s.busy==="validate"? t("action.validating"): t("action.validate")) : null,
+              // 0.47.1 走查修复：两个红色实心按钮（PNG / 写 PNG）在新拟态里像危险操作且刺眼 —— 改为凸起次级按钮，写 PNG 用 warn 色提示覆盖。
+              h("button",{style:S.btnGhost, disabled:previewing, onClick:function(){ store.exportPNG(); }}, s.busy==="exportPng"? t("action.generating"):t("action.exportPng")),
+              h("button",{style: Object.assign({}, S.btnGhost, {color:"var(--cc-warn-ink)"}), disabled:previewing, onClick:function(){ store.embedIntoPng(); }}, s.busy==="exportPng"? t("action.writing"):t("action.embedPng")),
+              h("button",{style: Object.assign({}, S.btnGhost, {color:"var(--cc-primary-ink)"}), disabled:previewing, onClick:function(){ store.exportCharx(); }}, s.busy==="exportCharx"? t("action.generating"):t("action.exportCharx")),
+              draftMode ? h("button",{style:S.btnGhost, onClick:function(){ store.validate(); }}, s.busy==="validate"? t("action.validating"): t("action.validate")) : null,
               h("span",{style:{color:"var(--dsw-alias-label-secondary)", fontSize:11, alignSelf:"center"}}, t("workshop.export.hint2"))
             ),
             // 0.9.0：组级共享世界书 —— 导出独立文件（零重复的做法），或按需把共享条目并进这张卡
@@ -42,7 +43,7 @@
                 return h("div",{style:{fontSize:11, margin:"-4px 0 10px", lineHeight:1.7, color:"var(--dsw-alias-label-secondary)"}},
                   t("export.book.title") + " · " + t("export.book.none"));
               }
-              return h("div",{style:{border:"1px solid var(--dsw-alias-border-l1)", borderRadius:10, padding:"10px 12px", margin:"-4px 0 12px", background:"var(--dsw-alias-bg-base)"}},
+              return h("div",{style:{borderRadius:14, padding:"10px 12px", margin:"-4px 0 12px", background:"var(--cc-surface-lo)", boxShadow:"var(--cc-pressed-sm)"}},
                 h("div",{style:{display:"flex", alignItems:"center", gap:8, flexWrap:"wrap"}},
                   h("strong",{style:{fontSize:12}}, t("export.book.title")),
                   // ⚠️ 端点给的是**原始文档**（book.data.*）。这里曾经写成 `bk.book.entries` —— 于是
@@ -51,7 +52,7 @@
                   h("span",{style:S.badge}, bk.book.data.name||"—"),
                   h("span",{style:S.badge}, t("book.entries",{n:String(bk.book.data.entries.length)})),
                   h("span",{style:S.badge}, t("book.tokens",{n:String(bk.tokens||0)})),
-                  sc.other ? h("span",{style:Object.assign({}, S.badge, {borderColor:"rgba(96,165,250,.55)", color:"var(--cc-primary-ink)"})}, "· " + store.exportGroupName(gid)) : null),
+                  sc.other ? h("span",{style:Object.assign({}, S.badge, {color:"var(--cc-primary-ink)"})}, "· " + store.exportGroupName(gid)) : null),
                 h("div",{style:{fontSize:11, color:"var(--dsw-alias-label-secondary)", margin:"6px 0 8px", lineHeight:1.7}}, t("export.book.hint")),
                 h("div",{style:{display:"flex", gap:8, flexWrap:"wrap", alignItems:"center"}},
                   bookTargetButtons(),
@@ -63,15 +64,14 @@
             stImportBlock(),
             // 0.14.1：导出与「载入」解绑 —— 目标卡由 tgt 决定；草稿模式才提示「导出的是工坊这张」。
             tgt
-              ? h("div",{style:{fontSize:11, margin:"-4px 0 10px", lineHeight:1.7, color:"var(--dsw-alias-label-primary)", background:"rgba(96,165,250,.10)", border:"1px solid rgba(96,165,250,.45)", borderRadius:8, padding:"6px 10px"}},
+              ? h("div",{style:{fontSize:11, margin:"-4px 0 10px", lineHeight:1.7, color:"var(--cc-primary-ink)", background:"var(--cc-primary-soft)", boxShadow:"var(--cc-pressed-sm)", borderRadius:12, padding:"6px 10px"}},
                   t("workshop.export.savedCardHint",{name:(tgt.name||t("workshop.library.unnamed"))}))
               : h("div",{style:{fontSize:11, color:"var(--dsw-alias-label-secondary)", margin:"-4px 0 10px", lineHeight:1.7}}, t("workshop.export.currentHint")),
             draftMode ? field(t("workshop.export.creatorNotes"),"creator_notes",{rowKey:"notes"}) : null,
             draftMode ? h("div",{style:{display:"grid", gridTemplateColumns:"1fr 1fr", gap:10}},
               field("creation_date","creation_date",{rowKey:"cdate", input:true, readOnly:true, bigBox:false, value:String(data.creation_date)}),
               field(t("workshop.export.modificationDate"),"modification_date",{rowKey:"mdate", input:true, readOnly:true, bigBox:false, value:String(data.modification_date)})
-            ) : null,
-            s.lastMsg? h("div",{style:{marginTop:8, fontSize:12, color:"var(--dsw-alias-label-secondary)"}}, s.lastMsg):null
+            ) : null
           )
         );
       }

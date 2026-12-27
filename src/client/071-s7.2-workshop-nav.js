@@ -16,7 +16,7 @@
       function bookTargetButtons(){
         return bookTargets().map(function(tg, i){
           return h("button",{key:"bookTarget:"+tg.id, type:"button",
-            style: i===0? S.btn : Object.assign({}, S.btn, S.btnGhost),
+            style: i===0? S.btn : S.btnGhost,
             onMouseDown:stopFocusSteal,
             onClick:function(){ store.exportBook(tg.id); }}, bookTargetLabel(tg));
         });

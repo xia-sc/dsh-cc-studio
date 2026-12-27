@@ -58,10 +58,10 @@
                 ? h("div",{style:{ fontSize:11.5, lineHeight:1.7, marginTop:3, color:"var(--cc-primary-ink)", wordBreak:"break-word" }}, t("workshop.audit.howto") + "：" + fix)
                 : null)),
           h("div",{style:{ paddingLeft:18, marginTop:5, display:"flex", gap:10, alignItems:"center", flexWrap:"wrap" }},
-            h("button",{type:"button", style:{ padding:"2px 10px", fontSize:10.5, borderRadius:6, border:"1px solid rgba(124,92,255,.55)", background:"rgba(124,92,255,.12)", color:"var(--cc-primary-ink)", cursor:"pointer" },
+            h("button",{type:"button", style:Object.assign({}, S.chip, {color:"var(--cc-primary-ink)", fontSize:11}),
               disabled: !!modelFixBlockedReason(), title: modelFixBlockedReason() || t("workshop.fixModel.tooltip"),
               onMouseDown:stopFocusSteal, onClick:function(){ sendModelFix(it, sec); }}, t("workshop.fixModel.fixThis")),
-            h("button",{type:"button", style:{ padding:"1px 2px", fontSize:10.5, borderRadius:6, border:0, background:"transparent", color:"var(--dsw-alias-label-secondary)", cursor:"pointer" },
+            h("button",{type:"button", style:{ padding:"1px 2px", fontSize:10.5, borderRadius:6, border:0, background:"transparent", color:"var(--dsw-alias-label-secondary)", cursor:"pointer", fontWeight:600 },
               onMouseDown:stopFocusSteal, onClick:function(){ auditGoTo(sec); }}, t("workshop.audit.goto") + " →")));
       }
       /**
@@ -88,23 +88,24 @@
         return h("div",null,
           h("div",{style:{ display:"flex", alignItems:"center", gap:8, flexWrap:"wrap", marginBottom:8 }},
             h("span",{style:Object.assign({}, S.badge, canExport
-              ? { color:"var(--cc-ok-ink)", borderColor:"var(--cc-ok-soft)" }
-              : { color:"var(--cc-danger-ink)", borderColor:"var(--cc-danger-soft)" })},
+              ? { color:"var(--cc-ok-ink)", background:"var(--cc-ok-soft)" }
+              : { color:"var(--cc-danger-ink)", background:"var(--cc-danger-soft)" })},
               canExport ? t("workshop.audit.canExport") : t("workshop.audit.cannotExport", { n: String(c.e) })),
             h("span",{style:S.badge}, t("workshop.audit.summary", { e: String(c.e), w: String(c.w) })),
             (rep.canon && rep.canon.source === "derived") ? h("span",{style:S.badge}, t("workshop.consistency.derived")) : null,
-            h("button",{type:"button", style:Object.assign({}, S.btnGhost, { marginLeft:"auto", padding:"3px 10px", fontSize:11, border:"1px solid var(--dsw-alias-border-l1)" }),
+            h("button",{type:"button", style:Object.assign({}, S.btnGhost, { marginLeft:"auto", padding:"3px 10px", fontSize:11, minHeight:28 }),
               disabled: s.busy === "validate", onMouseDown:stopFocusSteal, onClick:function(){ store.validate(); }},
               s.busy === "validate" ? t("action.validating") : t("workshop.audit.rerun"))),
           buckets.length
             ? buckets.map(function(b){
                 var err = auditHasError(b);
-                return h("details",{key:"audit-"+b.id, open:true, style:{ border:"1px solid var(--dsw-alias-border-l1)", borderRadius:8, marginBottom:6, background:"var(--dsw-alias-bg-base)" }},
-                  h("summary",{style:{ cursor:"pointer", padding:"6px 10px", fontSize:12, fontWeight:600, outline:"none", display:"flex", alignItems:"center", gap:7 }},
+                // 0.47.1 走查修复：旧式扁平描边分组改成新拟态凸起小卡。
+                return h("details",{key:"audit-"+b.id, open:true, style:{ border:"0", borderRadius:14, marginBottom:8, background:"linear-gradient(145deg,var(--cc-surface-hi),var(--cc-surface-lo))", boxShadow:"var(--cc-flat)" }},
+                  h("summary",{style:{ cursor:"pointer", padding:"8px 12px", fontSize:12, fontWeight:700, outline:"none", display:"flex", alignItems:"center", gap:7 }},
                     h("span",{style:{ width:6, height:6, borderRadius:3, flexShrink:0, background: err? "var(--cc-danger)" : "var(--dsw-alias-label-secondary)" }}),
                     h("span",null, t(b.key)),
                     h("span",{style:{ fontWeight:400, color:"var(--dsw-alias-label-secondary)" }}, "(" + b.items.length + ")")),
-                  h("div",{style:{ padding:"0 10px 8px"}}, b.items.map(function(it, i){ return auditRow(it, b.id, i, b.sec); })));
+                  h("div",{style:{ padding:"0 12px 10px"}}, b.items.map(function(it, i){ return auditRow(it, b.id, i, b.sec); })));
               })
             : h("div",{style:{ fontSize:12, color:"var(--dsw-alias-label-secondary)", lineHeight:1.7 }}, t("workshop.audit.allOk")));
       }
@@ -139,10 +140,10 @@
         var c = auditCounts(buckets);
         var flat = [];
         buckets.forEach(function(b){ b.items.forEach(function(it){ flat.push(it); }); });
-        return h("div",{style:{ border:"1px solid var(--dsw-alias-border-l1)", borderRadius:8, padding:"8px 10px", marginBottom:8, background:"var(--dsw-alias-bg-base)" }},
+        return h("div",{style:{ borderRadius:14, padding:"10px 12px", marginBottom:10, background:"var(--cc-surface-lo)", boxShadow:"var(--cc-pressed-sm)" }},
           h("div",{style:{ display:"flex", alignItems:"center", gap:8, flexWrap:"wrap" }},
             h("span",{style:{ fontSize:12, fontWeight:600 }}, t("workshop.audit.title")),
-            h("span",{style:Object.assign({}, S.badge, rep.valid ? { color:"var(--cc-ok-ink)", borderColor:"var(--cc-ok-soft)" } : { color:"var(--cc-danger-ink)", borderColor:"var(--cc-danger-soft)" })},
+            h("span",{style:Object.assign({}, S.badge, rep.valid ? { color:"var(--cc-ok-ink)", background:"var(--cc-ok-soft)" } : { color:"var(--cc-danger-ink)", background:"var(--cc-danger-soft)" })},
               rep.valid ? t("workshop.audit.canExport") : t("workshop.audit.cannotExport", { n: String(c.e) })),
             h("span",{style:S.badge}, t("workshop.audit.summary", { e: String(c.e), w: String(c.w) }))),
           flat.length
@@ -159,10 +160,11 @@
         var closeStyle={ position:"absolute", top:10, right:10, zIndex:2, appearance:"none", boxSizing:"border-box",
           width:30, height:30, display:"flex", alignItems:"center", justifyContent:"center", padding:0, font:"inherit",
           fontSize:15, lineHeight:1, cursor:"pointer", borderRadius:8,
-          background: hoverKey==="export-close"? "#e05555":"transparent",
-          border:"1px solid "+(hoverKey==="export-close"? "#e05555":"var(--dsw-alias-border-l1)"),
-          color: hoverKey==="export-close"? "#fff":"var(--dsw-alias-label-primary)",
-          transition:"background .12s ease, border-color .12s ease, color .12s ease" };
+          background: hoverKey==="export-close"? "var(--cc-danger-soft)":"var(--cc-surface-hi)",
+          border:"0",
+          boxShadow: hoverKey==="export-close"? "var(--cc-pressed-sm)":"var(--cc-flat)",
+          color: hoverKey==="export-close"? "var(--cc-danger-ink)":"var(--cc-text-2)",
+          transition:"background .12s ease, box-shadow .12s ease, color .12s ease" };
         return h("div",{style:Object.assign({}, S.overlay, {background:"var(--cc-scrim)", zIndex:45}),
           onClick:function(e){ if(e.target===e.currentTarget) close(); }, "data-cc-submodal":"1", role:"dialog", "aria-modal":"true", "aria-label":t("workshop.export.title"), onKeyDown:function(ev){ trapModalKey(ev, close); }},
           h("div",{style:{position:"relative", width:"min(900px, 94vw)", maxHeight:"86vh", background:"var(--dsw-alias-bg-layer-1)", border:"1px solid var(--dsw-alias-border-l1)", borderRadius:16, padding:"16px", display:"flex", flexDirection:"column", boxShadow:"var(--dsw-shadow-lv3)"}},
@@ -209,7 +211,7 @@
       function loreTone(over, near){ return over ? "over" : near ? "warn" : "ok"; }
       function loreCallout(tone, title, body, extra){
         var c = tone === "warn" ? ["var(--cc-warn-soft)","var(--cc-warn-ink)"] : tone === "danger" ? ["var(--cc-danger-soft)","var(--cc-danger-ink)"] : ["var(--cc-ok-soft)","var(--cc-ok-ink)"];
-        return h("div",{style:{display:"flex", alignItems:"flex-start", gap:8, marginTop:10, padding:"10px 12px", borderRadius:14, background:c[0], color:c[1], fontSize:12, lineHeight:1.65, fontWeight:500}},
+        return h("div",{style:{display:"flex", alignItems:"flex-start", gap:8, marginTop:10, padding:"10px 12px", borderRadius:14, background:c[0], color:c[1], boxShadow:"var(--cc-pressed-sm)", fontSize:12, lineHeight:1.65, fontWeight:500}},
           h("div",{style:{flex:1, minWidth:0}},
             h("strong",{style:{fontWeight:800}}, title),
             body ? h("div",{style:{marginTop:2}}, body) : null,
@@ -280,8 +282,8 @@
               h("label",{style:{display:"inline-flex", alignItems:"center", gap:4, fontSize:11, fontWeight:600, color:"var(--cc-text-2)", cursor:"pointer"}},
                 h("input",{type:"checkbox", checked: e.enabled !== false, disabled: readOnly, "aria-label": t("workshop.lore.entryAria",{name:String(e.name || "")}), onChange:function(ev){ store.setEntryEnabled(e.id, !!(ev && ev.target && ev.target.checked)); }}),
                 t("workshop.lore.enabled")),
-              Object.prototype.hasOwnProperty.call(e, "priority") ? h("button",{type:"button", style:Object.assign({}, S.btnGhost, {padding:"2px 6px", fontSize:11, border:"1px solid var(--cc-hairline)", color:"var(--cc-text)"}), disabled:readOnly, "data-cc-remove-priority":String(e.id), onClick:function(){ store.updateDraft(function(d){ var f=d.character_book.entries.find(function(x){return x.id===e.id;}); if(f) delete f.priority; }); }}, t("workshop.lore.removePriority") + " (" + e.priority + ")") : null,
-              h("button",{type:"button", style:Object.assign({}, S.btn, S.btnGhost, {padding:"3px 8px", fontSize:11}), disabled:readOnly, onClick:function(){ store.removeLoreEntry(e.id); }}, t("workshop.lore.delete")))),
+              Object.prototype.hasOwnProperty.call(e, "priority") ? h("button",{type:"button", style:Object.assign({}, S.btnGhost, {padding:"2px 8px", fontSize:11, minHeight:26, color:"var(--cc-text)"}), disabled:readOnly, "data-cc-remove-priority":String(e.id), onClick:function(){ store.updateDraft(function(d){ var f=d.character_book.entries.find(function(x){return x.id===e.id;}); if(f) delete f.priority; }); }}, t("workshop.lore.removePriority") + " (" + e.priority + ")") : null,
+              h("button",{type:"button", style:Object.assign({}, S.btnGhost, {padding:"3px 10px", fontSize:11, minHeight:26}), disabled:readOnly, onClick:function(){ store.removeLoreEntry(e.id); }}, t("workshop.lore.delete")))),
           h("div",{style:{display:"flex", flexWrap:"wrap", gap:6, alignItems:"center", marginTop:8}},
             keyBtns,
             readOnly ? null : h("span",{style:{display:"inline-flex", alignItems:"center", gap:2, padding:2, borderRadius:999, background:"var(--cc-surface-lo)", boxShadow:"var(--cc-pressed-sm)"}},
@@ -310,7 +312,8 @@
         }
         var mConstant = lore
           ? metricBox(t("workshop.lore.constantLabel"), String(lore.constant.tokens), "/ " + budget + " tok · " + lore.constant.pct + "%", lore.constant.pct, lore.constant.overBudget ? "over" : "", t("workshop.lore.constantNote",{ n:String(lore.constant.count), pct:String(lore.constant.pct) }))
-          : metricBox(t("workshop.lore.constantLabel"), "—", "", null, "", t("workshop.lore.metricEmpty"));
+          // 0.47.1 走查修复：常驻成本不依赖测试句，空态不再写「输入一句测试文本后显示」造成误导。
+          : metricBox(t("workshop.lore.constantLabel"), "—", "", null, "", t("workshop.lore.constantEmpty"));
         var mWorst = lore
           ? metricBox(t("workshop.lore.worstLabel"), String(lore.worst.tokens), "/ " + budget + " tok · " + lore.worst.pct + "%", lore.worst.pct, loreTone(lore.worst.overBudget, lore.worst.nearBudget), lore.worst.overBudget ? t("workshop.lore.worstOver",{n:String(lore.worst.tokens - budget)}) : lore.worst.nearBudget ? t("workshop.lore.worstNear",{pct:String(lore.worst.pct)}) : t("workshop.lore.worstOk"))
           : metricBox(t("workshop.lore.worstLabel"), "—", "", null, "", t("workshop.lore.costHint"));
@@ -385,6 +388,6 @@
 
         return h("div",null,
           h("div",{style:metricGrid}, mConstant, mWorst, mSim),
-          h("div",{style:{display:"grid", gridTemplateColumns:"repeat(auto-fit, minmax(300px, 1fr))", gap:12, alignItems:"start"}}, simPanel, costCard),
+          h("div",{style:{display:"grid", gridTemplateColumns:"repeat(auto-fit, minmax(300px, 1fr))", gap:12, alignItems:"stretch"}}, simPanel, costCard),
           entriesCard);
       }

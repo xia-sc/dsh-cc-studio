@@ -105,22 +105,24 @@ let btn = btns[0];
 check('②b 它带 tooltip 与 aria-label（图标按钮没有可读文字，读屏与悬停都要能解释它是「收起」）',
   btn.props.title === 'action.close' && btn.props['aria-label'] === 'action.close',
   String(btn.props.title) + ' / ' + String(btn.props['aria-label']));
-check('②c 是固定 30×30 的图标按钮（不再随文案长短变宽）',
-  btn.props.style.width === 30 && btn.props.style.height === 30, btn.props.style.width + '×' + btn.props.style.height);
+// 0.47.1 走查修复：关闭按钮并入新拟态小方形凸起按钮（32×32）。
+const RAISED_BG = 'linear-gradient(145deg,var(--cc-surface-hi),var(--cc-surface-lo))';
+check('②c 是固定 32×32 的图标按钮（不再随文案长短变宽）',
+  btn.props.style.width === 32 && btn.props.style.height === 32, btn.props.style.width + '×' + btn.props.style.height);
 
 // —— 默认态：低调的描边按钮 ——
-check('③ 默认透明底 + 主题描边 + 主文本色（平时不抢注意力）',
-  btn.props.style.background === 'transparent' &&
-  btn.props.style.border === '1px solid var(--dsw-alias-border-l1)' &&
-  btn.props.style.color === 'var(--dsw-alias-label-primary)',
+check('③ 默认是新拟态凸起表面（surface 渐变 + 零边框 + 次级文本色，平时不抢注意力）',
+  btn.props.style.background === RAISED_BG &&
+  btn.props.style.border === '0' &&
+  btn.props.style.color === 'var(--cc-text-2)',
   String(btn.props.style.background) + ' / ' + String(btn.props.style.border) + ' / ' + String(btn.props.style.color));
 
 // —— 鼠标移入：红色背景（用户要的就是这个）——
 const snapBefore = JSON.stringify(store.getSnapshot());
 btn.props.onMouseEnter();
 btn = closeBtns()[0];
-check('④ 鼠标移入变红底白字（危险色 + 白字，够醒目）',
-  btn.props.style.background === '#e05555' && btn.props.style.color === '#fff' && btn.props.style.border === '1px solid #e05555',
+check('④ 鼠标移入变危险色凹陷（软红底 + 危险色字 + 内阴影，够醒目且亮暗可读）',
+  btn.props.style.background === 'var(--cc-danger-soft)' && btn.props.style.color === 'var(--cc-danger-ink)' && btn.props.style.boxShadow === 'var(--cc-pressed-sm)',
   String(btn.props.style.background) + ' / ' + String(btn.props.style.color));
 check('④b 过渡写在样式里（不是硬切）', String(btn.props.style.transition || '').indexOf('background') >= 0, String(btn.props.style.transition));
 check('④c 悬停只是局部视觉状态，没写进 store（否则鼠标一动就重渲染整棵工坊）',
@@ -129,7 +131,7 @@ check('④c 悬停只是局部视觉状态，没写进 store（否则鼠标一�
 // —— 移开：复原 ——
 btn.props.onMouseLeave();
 btn = closeBtns()[0];
-check('⑤ 鼠标移开后回到透明底', btn.props.style.background === 'transparent', String(btn.props.style.background));
+check('⑤ 鼠标移开后回到凸起表面', btn.props.style.background === RAISED_BG, String(btn.props.style.background));
 
 // —— 鼠标按下不抢焦点（同步骤项的处理，免得留下一圈焦点描边）——
 let prevented = 0;
@@ -145,7 +147,7 @@ check('⑦b 收起后整棵工坊树不再渲染（✕ 也一并消失）', clos
 store.setPanel(true);
 btn = closeBtns()[0];
 check('⑧ 重新打开后按钮回到默认态（悬停状态不残留）',
-  btn.props.style.background === 'transparent', String(btn.props.style.background));
+  btn.props.style.background === RAISED_BG, String(btn.props.style.background));
 
 globalThis.setTimeout = realSetTimeout;
 globalThis.setInterval = realSetInterval;

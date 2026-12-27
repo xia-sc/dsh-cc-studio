@@ -93,8 +93,9 @@ await tick(); await tick();   // 等 refreshLibrary 把假库拉回来（否则�
 let tree = redraw();
 
 // —— ① 左栏「⋯」菜单只剩导入 ——
-const menuDivs = flatten(tree).filter((n) => n.type === 'div' && n.props && n.props.style && n.props.style.boxShadow
-  && String(n.props.style.boxShadow).indexOf('0 8px 24px') >= 0);
+// 0.47.1：下拉菜单阴影改用新拟态 token（var(--cc-raised)），改用菜单自身的定位特征找它。
+const menuDivs = flatten(tree).filter((n) => n.type === 'div' && n.props && n.props.style
+  && n.props.style.position === 'absolute' && n.props.style.zIndex === 5 && n.props.style.minWidth === 150);
 const menuButtons = menuDivs.length ? flatten(menuDivs[0]).filter((n) => n.type === 'button') : [];
 check('① 左栏「⋯」菜单只剩「导入」一项（另存为新 / 重命名 / ＋ 组 都不在菜单里）',
   menuButtons.length === 1 && menuButtons[0].children[0] === 'workshop.library.import',

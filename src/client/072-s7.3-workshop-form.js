@@ -48,14 +48,15 @@
             h("label",{style:S.fieldName}, title),
             h("div",{style:S.fieldTools},
               h("span",{style:{fontSize:10, color:"var(--dsw-alias-label-secondary)"}}, hint+" · "+arr.length+"/"+GREETING_MAX),
-              h("button",{type:"button", style:Object.assign({}, S.iconBtn, {borderColor:"var(--dsw-alias-border-l1)"}), disabled:atMax||readOnly, onMouseDown:stopFocusSteal,
+              h("button",{type:"button", style:Object.assign({}, S.btnGhost, {padding:"3px 10px", fontSize:11, minHeight:28}), disabled:atMax||readOnly, onMouseDown:stopFocusSteal,
                 onClick:function(){ if(readOnly) return; store.updateDraft(function(d){ d[key]=appendGreeting(d[key]); }); }}, atMax? t("workshop.greeting.atMax",{max:GREETING_MAX}):t("workshop.greeting.add")))
           ),
           arr.length===0
-            ? h("div",{style:{fontSize:12, color:"var(--dsw-alias-label-secondary)", border:"1px dashed var(--dsw-alias-border-l1)", borderRadius:10, padding:"12px", textAlign:"center"}}, t("workshop.greeting.empty"))
+            // 0.47.1 走查修复：原虚线框是旧扁平样式，改成新拟态凹陷槽（与输入框同一套内阴影语言）。
+            ? h("div",{style:{fontSize:12, color:"var(--dsw-alias-label-secondary)", background:"var(--cc-surface-lo)", boxShadow:"var(--cc-pressed-sm)", borderRadius:12, padding:"12px", textAlign:"center"}}, t("workshop.greeting.empty"))
             : arr.map(function(text, i){
                 var label=t("workshop.greeting.entryLabel",{title:title, n:(i+1)});
-                return h("div",{key:i, style:{border:"1px solid var(--dsw-alias-border-l1)", borderRadius:10, padding:"8px 10px", marginBottom:8, background:"var(--dsw-alias-bg-base)"}},
+                return h("div",{key:i, style:{borderRadius:12, padding:"8px 10px", marginBottom:8, background:"var(--cc-surface-lo)", boxShadow:"var(--cc-pressed-sm)"}},
                   h("div",{style:S.fieldLabel},
                     h("span",{style:{fontSize:11, fontWeight:600, color:"var(--dsw-alias-label-secondary)"}}, label),
                     h("div",{style:S.fieldTools},

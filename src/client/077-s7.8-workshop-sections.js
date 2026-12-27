@@ -7,7 +7,7 @@
         var meta = SECTION_META[cur] || { n:0, key:"" };
         return h("section",{key:"cc-sec-"+cur, id:"cc-sec-"+cur, "data-cur":String(cur), style:{scrollMarginTop:8, marginBottom:14}},
           h("div",{style:{display:"flex", alignItems:"center", gap:8, padding:"0 2px 6px"}},
-            h("span",{style:{display:"inline-flex", alignItems:"center", justifyContent:"center", width:18, height:18, borderRadius:5, background:"rgba(124,92,255,.16)", color:"var(--cc-primary-ink)", fontSize:10, fontWeight:700}}, String(meta.n)),
+            h("span",{style:{display:"inline-flex", alignItems:"center", justifyContent:"center", width:20, height:20, borderRadius:6, background:"var(--cc-primary-soft)", color:"var(--cc-primary-ink)", fontSize:10.5, fontWeight:800, boxShadow:"var(--cc-flat)"}}, String(meta.n)),
             h("span",{style:{fontSize:13, fontWeight:600, color:"var(--dsw-alias-label-primary)"}}, t(meta.key))),
           inner);
       }
@@ -49,9 +49,8 @@
               h("div",{style:{gridColumn:"span 2", display:"grid"}}, worldField("daily", t("workshop.world.daily")))
             ),
             h("div",{style:{display:"flex", gap:8, marginTop:6}},
-              h("button",{type:"button", style: Object.assign({}, S.btn, S.btnGhost), onMouseDown:stopFocusSteal, onClick:function(){ store.setCur(1); }}, t("action.nextChar"))
+              h("button",{type:"button", style:S.btnGhost, onMouseDown:stopFocusSteal, onClick:function(){ store.setCur(1); }}, t("action.nextChar"))
             ),
-            s.lastMsg? h("div",{style:{marginTop:10, fontSize:12, color:"var(--dsw-alias-label-secondary)"}}, s.lastMsg):null
           )
         );
       }
@@ -84,7 +83,7 @@
                 h("div",{style:S.fieldLabel},
                   h("label",{style:S.fieldName}, t("workshop.field.depthNote")),
                   h("div",{style:S.fieldTools}, h("span",{style:{fontSize:10, color:"var(--dsw-alias-label-secondary)"}}, t("workshop.field.depthHint")))),
-                h("div",{"data-cc-ref":"extensions.depth_prompt", style:{fontSize:12, color:"var(--dsw-alias-label-primary)", whiteSpace:"pre-wrap", lineHeight:1.7, padding:"6px 8px", margin:"0 -8px", border:"1px dashed var(--dsw-alias-border-l1)", borderRadius:8}}, txt));
+                h("div",{"data-cc-ref":"extensions.depth_prompt", style:{fontSize:12, color:"var(--dsw-alias-label-primary)", whiteSpace:"pre-wrap", lineHeight:1.7, padding:"8px 10px", background:"var(--cc-surface-lo)", boxShadow:"var(--cc-pressed-sm)", borderRadius:12}}, txt));
             })()
           )
         );
@@ -96,8 +95,8 @@
         var canPrompt = !!(s.isCcMode && s.currentSessionId);
         return h("div",{style:S.readCard},
           h("div",{style:{textAlign:"center", padding:"26px 16px 6px"}},
-            h("div",{"aria-hidden":"true", style:{fontSize:34, lineHeight:1.2}}, "🎭"),
-            h("div",{style:{fontSize:15, fontWeight:600, marginTop:10}}, t("workshop.empty.title")),
+            h("div",{"aria-hidden":"true", style:{width:58, height:58, margin:"0 auto", display:"flex", alignItems:"center", justifyContent:"center", fontSize:29, lineHeight:1.2, borderRadius:18, background:"linear-gradient(145deg,var(--cc-primary-hi),var(--cc-primary))", boxShadow:"5px 5px 12px var(--cc-shadow-dark), -5px -5px 12px var(--cc-shadow-light)"}}, "🎭"),
+            h("div",{style:{fontSize:16, fontWeight:800, marginTop:12}}, t("workshop.empty.title")),
             h("div",{style:{fontSize:12, color:"var(--dsw-alias-label-secondary)", marginTop:8, lineHeight:1.8, maxWidth:540, margin:"8px auto 0"}}, t("workshop.empty.hint"))),
           h("div",{style:{display:"flex", gap:8, justifyContent:"center", flexWrap:"wrap", marginTop:16}},
             h("button",{type:"button",
@@ -133,13 +132,12 @@
                 prog.map(function(row){
                   var dot=stateDot(row.state);
                   return h("button",{key:"prog-"+row.cur, type:"button",
-                    style:{display:"inline-flex", alignItems:"center", gap:7, padding:"6px 10px", background:"var(--dsw-alias-bg-base)", border:"1px solid var(--dsw-alias-border-l1)", borderRadius:8, cursor:"pointer", color:"var(--dsw-alias-label-primary)", font:"inherit", fontSize:11.5},
+                    style:{display:"inline-flex", alignItems:"center", gap:7, padding:"6px 12px", background:"linear-gradient(145deg,var(--cc-surface-hi),var(--cc-surface-lo))", border:"0", borderRadius:999, boxShadow:"var(--cc-flat)", cursor:"pointer", color:"var(--cc-text)", font:"inherit", fontSize:11.5, fontWeight:600},
                     onMouseDown:stopFocusSteal, onClick:function(){ scrollToSection(row.cur); }},
                     h("span",{style:{color:dot.color}}, dot.text),
                     h("span",null, row.title),
                     h("span",{style:{color:"var(--dsw-alias-label-secondary)", fontSize:10.5}}, row.note));
                 })),
-            s.lastMsg? h("div",{style:{marginTop:10, fontSize:12, color:"var(--dsw-alias-label-secondary)", lineHeight:1.7}}, s.lastMsg):null,
             // —— 设定铁律 / 一致性清单（0.19.0）——
             // 点「校验」后把宿主返回的 consistency 摊在这里：用户不必从模型回复里猜哪里冲突。
             // 能力边界：这里显示的是可计算检查（长度/同实体/覆盖/极性可疑），不是语义矛盾检测。
@@ -189,20 +187,20 @@
                   // 别再读成顶层字段：关系视图就是这么踩过一次（数据在 group 里、界面却显示 0 条）。
                   bookReady? h("div",null, bk.book.data.entries.map(function(e, ei){
                     var txt = String(e.content||"");
-                    return h("div",{key:ei, style:{border:"1px solid var(--dsw-alias-border-l1)", borderRadius:10, padding:"8px 10px", marginBottom:8, background:"var(--dsw-alias-bg-base)"}},
+                    return h("div",{key:ei, style:{borderRadius:12, padding:"8px 10px", marginBottom:8, background:"var(--cc-surface-lo)", boxShadow:"var(--cc-pressed-sm)"}},
                       h("div",{style:{display:"flex", alignItems:"center", gap:6, flexWrap:"wrap"}},
                         h("span",{style:{fontWeight:600, fontSize:12}}, e.name||"—"),
                         h("span",{style:Object.assign({}, S.badge, {fontSize:10})}, e.constant? t("book.constant") : ((e.keys||[]).join(", ")||"—")),
                         h("span",{style:{fontSize:10, color:"var(--dsw-alias-label-secondary)"}}, String(txt.length)+" chars"),
-                        h("button",{type:"button", style:Object.assign({}, S.btnGhost, {marginLeft:"auto", padding:"2px 8px", fontSize:11, border:"1px solid #3a2a2a", color:"var(--cc-danger-ink)", background:"transparent"}), onMouseDown:stopFocusSteal,
+                        h("button",{type:"button", style:Object.assign({}, S.btnDanger, {marginLeft:"auto", padding:"2px 8px", fontSize:11, minHeight:26}), onMouseDown:stopFocusSteal,
                           onClick:function(){ store.patchBook({ops:[{op:"removeEntry", index:ei}]}); }}, t("common.delete"))),
                       h("div",{style:{fontSize:12, lineHeight:1.7, marginTop:4, whiteSpace:"pre-wrap", wordBreak:"break-word", color:"var(--dsw-alias-label-secondary)"}}, txt.slice(0,80).replace(/\s+/g," ") + (txt.length>80? " …":"")));
                   })) : null,
                   // 新条目：内联表单（不用 window.prompt —— 内嵌 webview 会拦掉原生对话框，表现为「点了没反应」）
-                  h("div",{style:{marginTop:6, paddingTop:10, borderTop:"1px dashed var(--dsw-alias-border-l1)"}},
+                  h("div",{style:{marginTop:6, paddingTop:10, borderTop:"1px solid var(--cc-hairline)"}},
                     h("div",{style:{display:"flex", gap:6, flexWrap:"wrap", alignItems:"center"}},
-                      h("input",{placeholder:t("book.entryName"), value:bookForm.name, style:{width:120, background:"var(--dsw-alias-bg-base)", border:"1px solid var(--dsw-alias-border-l1)", borderRadius:8, color:"var(--dsw-alias-label-primary)", padding:"4px 8px", fontSize:12}, onChange:function(ev){ setBookForm(Object.assign({}, bookForm, {name: ev.target.value})); }}),
-                      h("input",{placeholder:t("book.entryKeys"), value:bookForm.keys, style:{width:180, background:"var(--dsw-alias-bg-base)", border:"1px solid var(--dsw-alias-border-l1)", borderRadius:8, color:"var(--dsw-alias-label-primary)", padding:"4px 8px", fontSize:12}, onChange:function(ev){ setBookForm(Object.assign({}, bookForm, {keys: ev.target.value})); }}),
+                      h("input",{placeholder:t("book.entryName"), value:bookForm.name, style:Object.assign({}, S.input, {width:120}), onChange:function(ev){ setBookForm(Object.assign({}, bookForm, {name: ev.target.value})); }}),
+                      h("input",{placeholder:t("book.entryKeys"), value:bookForm.keys, style:Object.assign({}, S.input, {width:180}), onChange:function(ev){ setBookForm(Object.assign({}, bookForm, {keys: ev.target.value})); }}),
                       h("button",{type:"button", style:Object.assign({}, S.btn, {padding:"4px 12px", fontSize:12}), onMouseDown:stopFocusSteal,
                         disabled: s.bookBusy==="patch",
                         onClick:function(){
@@ -215,18 +213,18 @@
                     h("textarea",{placeholder:t("book.entryContent"), value:bookForm.content, style:Object.assign({}, S.textarea, {minHeight:70, marginTop:6}),
                       onChange:function(ev){ setBookForm(Object.assign({}, bookForm, {content: ev.target.value})); }})),
                   // 成员卡之间的重复条目 → 一键提升（去重的正解）
-                  h("div",{style:{marginTop:14, paddingTop:10, borderTop:"1px dashed var(--dsw-alias-border-l1)"}},
+                  h("div",{style:{marginTop:14, paddingTop:10, borderTop:"1px solid var(--cc-hairline)"}},
                     h("div",{style:{fontSize:12, fontWeight:600, marginBottom:4}}, t("book.dupTitle")),
                     dup.length===0
                       ? h("div",{style:{fontSize:11, color:"var(--dsw-alias-label-secondary)"}}, t("book.dupNone"))
                       : h("div",null,
                           h("div",{style:{fontSize:11, color:"var(--dsw-alias-label-secondary)", marginBottom:6, lineHeight:1.7}}, t("book.promoteHint")),
                           dup.map(function(c, i){
-                            return h("div",{key:c.signature||i, style:{border:"1px solid var(--dsw-alias-border-l1)", borderRadius:10, padding:"8px 10px", marginBottom:6, background:"var(--dsw-alias-bg-base)"}},
+                            return h("div",{key:c.signature||i, style:{borderRadius:12, padding:"8px 10px", marginBottom:6, background:"var(--cc-surface-lo)", boxShadow:"var(--cc-pressed-sm)"}},
                               h("div",{style:{display:"flex", alignItems:"center", gap:6, flexWrap:"wrap"}},
                                 h("span",{style:{fontWeight:600, fontSize:12}}, c.name||"—"),
                                 h("span",{style:Object.assign({}, S.badge, {fontSize:10})}, t("book.dupItem",{n:String(c.cards), chars:String(c.savedChars||0)})),
-                                (c.nameMismatch||c.keysMismatch)? h("span",{style:Object.assign({}, S.badge, {fontSize:10, color:"var(--cc-warn-ink)", borderColor:"var(--cc-warn-ink)"})}, t("book.dupMismatch")) : null),
+                                (c.nameMismatch||c.keysMismatch)? h("span",{style:Object.assign({}, S.badge, {fontSize:10, color:"var(--cc-warn-ink)", background:"var(--cc-warn-soft)"})}, t("book.dupMismatch")) : null),
                               h("div",{style:{fontSize:11, color:"var(--dsw-alias-label-secondary)", marginTop:4, whiteSpace:"pre-wrap", wordBreak:"break-word"}}, c.preview));
                           }),
                           h("div",{style:{display:"flex", gap:8, marginTop:8, flexWrap:"wrap"}},
@@ -235,16 +233,14 @@
                               onClick:function(){ store.promoteBook(null, true); }}, (s.bookBusy==="promote")? "…" : t("book.promote")))))),
                   dupeBook.length
                     ? h("div",{style:{fontSize:11, color:"var(--cc-warn-ink)", marginTop:8, lineHeight:1.7}}, t("book.dupBook", {n:String(dupeBook.length)}))
-                    : null,
-                  s.lastMsg? h("div",{style:{marginTop:10, fontSize:12, color:"var(--dsw-alias-label-secondary)", lineHeight:1.7}}, s.lastMsg):null),
+                    : null),
           (gidB && bookReady) ? h("div",{style:S.readCard},
             h("div",{style:S.secSubTitle}, t("export.book.title")),
             h("div",{style:{fontSize:11, color:"var(--dsw-alias-label-secondary)", marginBottom:10, lineHeight:1.7}}, t("export.book.hint")),
             h("div",{style:{display:"flex", gap:8, flexWrap:"wrap"}},
               bookTargetButtons(),
-              h("button",{type:"button", style:Object.assign({}, S.btn, S.btnGhost), onMouseDown:stopFocusSteal, disabled: s.bookBusy==="apply", onClick:function(){ store.applyBook(); }}, s.bookBusy==="apply"? "…" : t("book.applyCard")),
-              h("button",{type:"button", style:Object.assign({}, S.btn, S.btnGhost), onMouseDown:stopFocusSteal, onClick:function(){ store.loadBook(); }}, t("book.refresh"))),
-            s.lastMsg? h("div",{style:{marginTop:10, fontSize:12, color:"var(--dsw-alias-label-secondary)"}}, s.lastMsg):null) : null
+              h("button",{type:"button", style:S.btnGhost, onMouseDown:stopFocusSteal, disabled: s.bookBusy==="apply", onClick:function(){ store.applyBook(); }}, s.bookBusy==="apply"? "…" : t("book.applyCard")),
+              h("button",{type:"button", style:S.btnGhost, onMouseDown:stopFocusSteal, onClick:function(){ store.loadBook(); }}, t("book.refresh")))) : null
         );
       }
       {   // 章节 6
@@ -287,7 +283,7 @@
         var relTypes = ["family","romance","mentor","friend","colleague","rival","enemy","debt","superior","other"];
         var nodeName = function(id){ var hit = relNodes.filter(function(x){ return x.id === id; })[0]; return hit ? hit.name : id; };
         var setF = function(patch){ setRelForm(Object.assign({}, relForm, patch)); };
-        var smallSel = {fontSize:11, background:"transparent", border:"1px solid var(--dsw-alias-border-l1)", borderRadius:6, color:"var(--dsw-alias-label-primary)", padding:"1px 4px"};
+        var smallSel = Object.assign({}, S.select, {fontSize:11, padding:"4px 26px 4px 9px", minHeight:28});
         // 「当前卡」在组里的节点（用来在成员区标出「我」、并给「添加关系」挑默认的 from）
         var myNode = relNodes.filter(function(n){ return n.kind === "card" && n.cardId === String(s.currentLibraryId||""); })[0];
         var myNodeId = myNode ? myNode.id : "";
@@ -300,13 +296,13 @@
          */
         function relDialog(titleKey, val, setVal, onSave, onDelete, withNodes){
           var setV = function(patch){ setVal(Object.assign({}, val, patch)); };
-          var selStyle = {fontSize:12, background:"var(--dsw-alias-bg-base)", border:"1px solid var(--dsw-alias-border-l1)", borderRadius:8, color:"var(--dsw-alias-label-primary)", padding:"4px 8px"};
+          var selStyle = Object.assign({}, S.select, {fontSize:12});
           var labStyle = {fontSize:11, color:"var(--dsw-alias-label-secondary)"};
           var close = function(){ setVal(null); };
           return h("div",{style:{position:"fixed", inset:0, background:"var(--cc-scrim)", zIndex:45, display:"flex", alignItems:"center", justifyContent:"center"},
             "data-cc-submodal":"1", role:"dialog", "aria-modal":"true", "aria-label":t(titleKey), onKeyDown:function(ev){ trapModalKey(ev, close); },
             onClick:function(e){ if(e.target===e.currentTarget) close(); }},
-            h("div",{style:{width:"min(470px, 92vw)", background:"var(--dsw-alias-bg-layer-1)", border:"1px solid var(--dsw-alias-border-l1)", borderRadius:16, padding:"16px", boxShadow:"var(--dsw-shadow-lv3)"}},
+            h("div",{style:{width:"min(470px, 92vw)", background:"var(--cc-surface)", border:"0", borderRadius:18, padding:"16px", boxShadow:"var(--cc-raised)"}},
               h("div",{style:{display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:12}},
                 h("strong",{style:{fontSize:14, color:"var(--dsw-alias-label-primary)"}}, t(titleKey)),
                 h("button",{type:"button", style:Object.assign({}, S.btnGhost, {padding:"4px 10px"}), onMouseDown:stopFocusSteal, onClick:close}, t("action.closeX"))),
@@ -328,11 +324,11 @@
                   h("select",{style:Object.assign({}, selStyle, {width:"100%", marginTop:4}), value:val.direction, onChange:function(ev){ setV({direction:ev.target.value}); }},
                     h("option",{value:"one-way"}, t("workshop.rel.dirOneWay")),
                     h("option",{value:"mutual"}, t("workshop.rel.dirMutual"))))),
-              h("input",{placeholder:t("workshop.rel.note"), "aria-label":t("workshop.rel.note"), value:val.note||"", style:Object.assign({}, selStyle, {width:"100%", boxSizing:"border-box", marginTop:10}), onChange:function(ev){ setV({note:ev.target.value}); }}),
+              h("input",{placeholder:t("workshop.rel.note"), "aria-label":t("workshop.rel.note"), value:val.note||"", style:Object.assign({}, S.input, {width:"100%", boxSizing:"border-box", marginTop:10}), onChange:function(ev){ setV({note:ev.target.value}); }}),
               h("div",{style:{display:"flex", gap:8, marginTop:14, justifyContent:"space-between"}},
-                onDelete ? h("button",{type:"button", style:Object.assign({}, S.btnGhost, {border:"1px solid var(--cc-danger-soft)", color:"var(--cc-danger-ink)", background:"transparent", padding:"4px 12px"}), onMouseDown:stopFocusSteal, onClick:onDelete}, t("common.delete")) : h("span",null),
+                onDelete ? h("button",{type:"button", style:Object.assign({}, S.btnDanger, {padding:"4px 12px"}), onMouseDown:stopFocusSteal, onClick:onDelete}, t("common.delete")) : h("span",null),
                 h("div",{style:{display:"flex", gap:8}},
-                  h("button",{type:"button", style:Object.assign({}, S.btnGhost, {border:"1px solid var(--dsw-alias-border-l1)", background:"transparent", color:"var(--dsw-alias-label-primary)", padding:"4px 12px"}), onMouseDown:stopFocusSteal, onClick:close}, t("action.cancel")),
+                  h("button",{type:"button", style:Object.assign({}, S.btnGhost, {padding:"4px 12px"}), onMouseDown:stopFocusSteal, onClick:close}, t("action.cancel")),
                   h("button",{type:"button", style:Object.assign({}, S.btn, {padding:"4px 14px"}), onMouseDown:stopFocusSteal, onClick:function(){ onSave(val); }}, t("action.done"))))));
         }
         secs[4]=h("div",null,
@@ -356,15 +352,15 @@
               h("div",{style:{display:"flex", flexWrap:"wrap", gap:6, marginBottom:14, alignItems:"center"}},
                 relMembers.map(function(m){
                   var isMe = String(m.id) === String(s.currentLibraryId||"");
-                  return h("span",{key:m.id, style:Object.assign({}, S.badge, isMe? {borderColor:"var(--cc-primary-ink)", color:"var(--cc-primary-ink)"}:{})}, m.name + (isMe? " · " + t("workshop.rel.myCard") : ""));
+                  return h("span",{key:m.id, style:Object.assign({}, S.badge, isMe? {color:"var(--cc-primary-ink)", background:"var(--cc-primary-soft)"}:{})}, m.name + (isMe? " · " + t("workshop.rel.myCard") : ""));
                 }),
                 relMembers.length===0 ? h("span",{style:{fontSize:11, color:"var(--dsw-alias-label-secondary)"}}, t("workshop.rel.noMember")) : null),
               h("div",{style:{display:"flex", flexWrap:"wrap", gap:6, marginBottom:14, alignItems:"center"}},
                 relNodes.filter(function(n){ return n.kind === "npc"; }).map(function(n){ return h("span",{key:n.id, style:S.badge}, n.name); }),
-                h("input",{placeholder:t("workshop.rel.nodePrompt"), value:npcDraft, style:{width:150, background:"var(--dsw-alias-bg-base)", border:"1px solid var(--dsw-alias-border-l1)", borderRadius:8, color:"var(--dsw-alias-label-primary)", padding:"2px 6px", fontSize:11},
+                h("input",{placeholder:t("workshop.rel.nodePrompt"), value:npcDraft, style:Object.assign({}, S.input, {width:150, padding:"4px 8px", fontSize:11}),
                   onChange:function(ev){ setNpcDraft(ev.target.value); },
                   onKeyDown:function(ev){ var v=String(npcDraft||"").trim(); if(ev.key==="Enter" && v){ store.patchRelations([{op:"addNode", kind:"npc", name:v}]); setNpcDraft(""); } }}),
-                h("button",{type:"button", style:Object.assign({}, S.btnGhost, {border:"1px solid var(--dsw-alias-border-l1)", background:"transparent", color:"var(--dsw-alias-label-secondary)", borderRadius:8, padding:"2px 8px", fontSize:11}), onClick:function(){
+                h("button",{type:"button", style:Object.assign({}, S.btnGhost, {padding:"3px 10px", fontSize:11, minHeight:28}), onClick:function(){
                   var name = String(npcDraft||"").trim();
                   if(name){ store.patchRelations([{op:"addNode", kind:"npc", name:name}]); setNpcDraft(""); }
                 }}, t("workshop.rel.addNode"))),
@@ -388,14 +384,14 @@
                   h("span",{style:Object.assign({}, S.badge, {fontSize:10, flexShrink:0})}, relLabelOf(e)),
                   h("span",{style:Object.assign({}, S.badge, {fontSize:10, flexShrink:0})}, e.strength+"/5"),
                   h("span",{style:{fontSize:11, color:"var(--dsw-alias-label-secondary)", flex:1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap"}}, e.note||""),
-                  h("button",{type:"button", style:Object.assign({}, S.btnGhost, {flexShrink:0, padding:"2px 8px", fontSize:11, border:"1px solid var(--dsw-alias-border-l1)", color:"var(--dsw-alias-label-primary)", background:"transparent"}), onMouseDown:stopFocusSteal,
+                  h("button",{type:"button", style:Object.assign({}, S.btnGhost, {flexShrink:0, padding:"2px 8px", fontSize:11, minHeight:26}), onMouseDown:stopFocusSteal,
                     onClick:function(){ setRelEdit({ edgeId:e.id, from:e.from, to:e.to, type:e.type, strength:e.strength, direction:e.direction, note:e.note||"" }); }}, t("workshop.rel.edit")));
               })),
               h("div",{style:{display:"flex", gap:8, marginTop:14, flexWrap:"wrap"}},
                 h("button",{type:"button", style:Object.assign({}, S.btn, {padding:"4px 12px", fontSize:12}), onClick:function(){ store.renderRelationsToCard(); }, disabled: readOnly || s.relBusy==="render"}, s.relBusy==="render" ? "…" : t("workshop.rel.render")),
-                h("button",{type:"button", style:Object.assign({}, S.btnGhost, {border:"1px solid var(--dsw-alias-border-l1)", background:"transparent", color:"var(--dsw-alias-label-primary)", borderRadius:8, padding:"4px 12px", fontSize:12}), onClick:function(){ store.checkGroupNow(); }, disabled: s.relBusy==="check"}, s.relBusy==="check" ? "…" : t("workshop.rel.check")),
-                h("button",{type:"button", style:Object.assign({}, S.btnGhost, {border:"1px solid var(--dsw-alias-border-l1)", background:"transparent", color:"var(--dsw-alias-label-secondary)", borderRadius:8, padding:"4px 12px", fontSize:12}), onClick:function(){ store.loadGroup(gid); }}, t("action.refresh")),
-                h("button",{type:"button", style:Object.assign({}, S.btnGhost, {border:"1px solid #3a2a2a", background:"transparent", color:"var(--cc-danger-ink)", borderRadius:8, padding:"4px 12px", fontSize:12}), onClick:function(){ store.deleteGroup(gid); }}, t("common.delete")))),
+                h("button",{type:"button", style:Object.assign({}, S.btnGhost, {padding:"5px 12px", fontSize:12}), onClick:function(){ store.checkGroupNow(); }, disabled: s.relBusy==="check"}, s.relBusy==="check" ? "…" : t("workshop.rel.check")),
+                h("button",{type:"button", style:Object.assign({}, S.btnGhost, {padding:"5px 12px", fontSize:12}), onClick:function(){ store.loadGroup(gid); }}, t("action.refresh")),
+                h("button",{type:"button", style:Object.assign({}, S.btnDanger, {padding:"5px 12px", fontSize:12}), onClick:function(){ store.deleteGroup(gid); }}, t("common.delete")))),
             // —— 体检清单（0.10.0）：按 error / warn 分组显示，每条前面挂检查类别 ——
             // 界面上原本只有一行拼接文本；加上跨卡一致性检查以后问题可能十来条，一行会糊成一片。
             // 这里只负责**显示**宿主返回的 issues / byCheck，不参与任何统计口径（数字都在卡组层算好了）。
@@ -415,7 +411,6 @@
                 errs.map(function(i, idx){ return row(i, "ce" + idx); }),
                 warns.map(function(i, idx){ return row(i, "cw" + idx); }));
             })(),
-            s.lastMsg ? h("div",{style:{marginTop:10, fontSize:12, color:"var(--dsw-alias-label-secondary)", lineHeight:1.7}}, s.lastMsg) : null,
             // —— 二级弹窗：改一条关系 / 加一条关系（列表只读，动作都在这里）——
             relEdit ? relDialog("workshop.rel.editTitle", relEdit, setRelEdit,
               function(v){ store.patchRelations([{op:"updateEdge", edgeId:v.edgeId, type:v.type, strength:v.strength, direction:v.direction, note:v.note}]); setRelEdit(null); },
