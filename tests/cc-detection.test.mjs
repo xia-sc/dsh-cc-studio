@@ -400,7 +400,7 @@ function sessProps(sid, opts) {
   cleanups.length = 0;
 }
 
-// —— ⑦ 会话自身投影（dsh ≥ 0.2.2 的 useProjection）：没有 useSessions 也能判定 ——
+// —— ⑦ 会话自身投影（useProjection）：没有 useSessions 也能判定 ——
 // 这是新版宿主上的主路径：值随会话自动跟随，不需要我们先知道会话 id，也不依赖列表投影。
 {
   const S7 = 'session-proj07';

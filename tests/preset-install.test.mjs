@@ -2,8 +2,8 @@
  * CC 预设 + 上架契约测试（不随插件发布，files 未包含 tests）。
  *
  * 0.12.0 起只有**一种**预设投递形态：随包补丁层 `presets/cc.patch.yml` 的声明行
- * （dsh >= 0.2.2-rc.1 全部走它）。旧的「挂载时把 presets/cc 装进 <DSH_HOME>/.agent-presets/cc」
- * 随 0.2.0 以下兼容一起删除，所以本文件只读静态文件：不启动宿主、不写任何用户目录。
+ * （当前支持的 dsh 全部走它）。旧的「挂载时把 presets/cc 装进 <DSH_HOME>/.agent-presets/cc」
+ * 已随旧版兼容层一起删除，所以本文件只读静态文件：不启动宿主、不写任何用户目录。
  * 同时把「旧世界不许回流」钉成源码级守卫 —— 有人再把 installCcPreset / .agent-presets
  * 写回来会直接红（见第 8 节）。
  *
@@ -89,12 +89,11 @@ const codeOnly = (text) => text.split('\n').filter((l) => !l.trimStart().startsW
   check('没有已下线的 workflow-worker-thread 行（0.3.1 事故回归）', !/name:\s*'@deepseek-ai\/dsh-workflow-worker-thread'/.test(patchText), '');
 
   const spawn = blockOf('tool-subagent');
-  // 0.2.2-rc.1 把 dsh-tool-subagent 的 `modelSelectionSettings` 拆成
-  // `modelSelection` + `modelDiscovery`。0.26.0 把下限抬到 rc.1 后只写新键；旧键在 0.2.2+ 上
-  // 只是被 schemastery 忽略的未知键 —— 留着会让「这里还有兼容分支」的误读一直存在，所以钉死不许回流。
+  // dsh-tool-subagent 只认 `modelSelection` + `modelDiscovery`（旧键 `modelSelectionSettings`
+  // 已拆掉）。本预设只写新键；旧键留着会让「这里还有兼容分支」的误读一直存在，所以钉死不许回流。
   check('tool-subagent（spawn）新键 modelSelection + modelDiscovery 都在',
     /modelSelection:\s*true/.test(spawn) && /modelDiscovery:\s*true/.test(spawn), (spawn.split('\n')[0] || 'missing').trim());
-  check('tool-subagent（spawn）不再写旧键 modelSelectionSettings（0.26.0 抬下限后禁止回流）',
+  check('tool-subagent（spawn）不再写旧键 modelSelectionSettings（已拆掉，禁止回流）',
     !/modelSelectionSettings/.test(spawn), (spawn.split('\n')[0] || 'missing').trim());
   const fork = blockOf('tool-subagent-fork');
   check('tool-subagent-fork 不加任何 modelSelection 键（须与父代理同 provider/model）',
@@ -107,16 +106,15 @@ const codeOnly = (text) => text.split('\n').filter((l) => !l.trimStart().startsW
   const cg = blockOf('command-goal');
   check('command-goal 行存在且包名正确（0.3.7 修的自始漏抄）', /name:\s*'@deepseek-ai\/dsh-command-goal'/.test(cg), (cg.split('\n')[1] || 'missing').trim());
   const tc = blockOf('time-context');
-  check('time-context 行存在且无 config（0.2.1 起在预设层，本预设与 standard 逐行对齐）', /name:\s*'@deepseek-ai\/dsh-time-context'/.test(tc), (tc.split('\n')[1] || 'missing').trim());
+  check('time-context 行存在且无 config（在预设层，本预设与 standard 逐行对齐）', /name:\s*'@deepseek-ai\/dsh-time-context'/.test(tc), (tc.split('\n')[1] || 'missing').trim());
 }
 
 // —— 3) 行集快照：漏一行 / 多一行都直接红 ——
 //
 // 行集对齐 dsh 0.4.0-alpha.1 的内置 standard（`--dump-config` 里 preset-standard 的 plugins）。
-// 0.26.0 抬下限时补回了 tool-schedule / tool-plugin-market；0.38.1 抬到 0.3.0-rc.1 后发现
-// standard 新增 `tool-cordis` / `tool-document`，**有意不补**（CC 模式用不到，且工具 schema 是
+// `tool-cordis` / `tool-document` **有意不补**（CC 模式用不到，且工具 schema 是
 // 每轮成本 —— 理由写在 presets/cc.patch.yml 的「行差」注释里）。
-// 0.41.2 抬到 0.4.0-alpha.1：standard 移除了 workflow-ptc / tool-workflow，本预设同步删除。
+// 0.4.0 移除了 workflow-ptc / tool-workflow，本预设同步不带。
 // 快照是刻意的：它把 AGENT-NOTES.md §J 的「与目标版本内置 standard 逐行对一遍」变成机械可检的，
 // 而不是等用户发现少了功能。升级 dsh 后若 standard 增删了行，先确认它是不是 CC 模式该有的能力，
 // 再来改这份快照。
@@ -139,9 +137,9 @@ const codeOnly = (text) => text.split('\n').filter((l) => !l.trimStart().startsW
       ? `缺 [${missingRows.join(', ') || '-'}] 多 [${extraRows.join(', ') || '-'}]`
       : `${rowIds.length} 行`);
 
-  // 0.26.0 抬下限到 0.2.2-rc.1 后与 rc.1 的 standard 逐行对齐：两行都必须带。
+  // 与内置 standard 逐行对齐：两行都必须带。
   // tool-schedule 是能力行（解析不到包会让整份预设 broken），tool-plugin-market 是 disabled 行。
-  check('已补回 tool-schedule（与 0.2.2-rc.1 的 standard 对齐）',
+  check('tool-schedule 行存在且与内置 standard 对齐',
     rowIds.includes('tool-schedule'), rowIds.filter((r) => r.includes('schedule')).join(',') || 'missing');
   const market = blockOf('tool-plugin-market');
   check('已补回 tool-plugin-market，指向 dsh-plugin-market/tools 且 disabled',
@@ -154,7 +152,7 @@ const codeOnly = (text) => text.split('\n').filter((l) => !l.trimStart().startsW
       && patchText.includes('tool-document') && patchText.includes('有意差异'), '');
 }
 
-// —— 4) prompt 变量白名单：dsh 0.2.2-rc.1 只注册 provider / model ——
+// —— 4) prompt 变量白名单：dsh 只注册 provider / model ——
 //
 // 0.10.1 用户实机报错：`unknown prompt variable "cwd" in section "deployment:persona-prefix";
 // registered variables: provider, model`。dsh-system-prompt 对段文本**严格插值**：未知引用会在
@@ -169,7 +167,7 @@ const codeOnly = (text) => text.split('\n').filter((l) => !l.trimStart().startsW
   const allVars = [...new Set(variablesIn(codeLines(patchText).join('\n')))];
 
   check('预设里不出现 cwd prompt 变量（0.10.1 线上每轮报错的直接原因）', !allVars.includes('cwd'), allVars.join(', ') || '(无变量)');
-  check('预设的 prompt 变量都在 dsh 0.2.2-rc.1 的注册表白名单内（provider / model）',
+  check('预设的 prompt 变量都在 dsh 的注册表白名单内（provider / model）',
     allVars.every((v) => PROMPT_VARIABLES.includes(v)), allVars.join(', ') || '(无变量)');
   check('persona 仍介绍模型（{{model}} 不该被一并删掉）', allVars.includes('model'), allVars.join(', '));
 
@@ -204,10 +202,10 @@ const codeOnly = (text) => text.split('\n').filter((l) => !l.trimStart().startsW
     Array.isArray(pkg.files) && pkg.files.includes('presets') && !pkg.files.some((f) => f.includes('presets/cc')), JSON.stringify(pkg.files));
 }
 
-// —— 6) 旧世界不许回流（0.12.0 的删除是刻意的，不是临时规避） ——
+// —— 6) 旧世界不许回流（删除是刻意的，不是临时规避） ——
 //
-// 0.11.5 及更早的插件会在挂载时把 presets/cc 装到 <DSH_HOME>/.agent-presets/cc。
-// 0.12.0 起不再兼容 dsh < 0.2.0，那段代码（以及目录模板）被整体删除；这里做两道守卫：
+// 旧版插件会在挂载时把 presets/cc 装到 <DSH_HOME>/.agent-presets/cc。
+// 那段代码（以及目录模板）早已整体删除；这里做两道守卫：
 // 源码里任何一处重新出现旧标识符 / 旧落盘路径都直接红，避免有人「顺手兼容一下」又把它带回来。
 {
   const hostSrc = readHostSource();
@@ -219,7 +217,7 @@ const codeOnly = (text) => text.split('\n').filter((l) => !l.trimStart().startsW
       !hostSrc.includes(token) && !agentSrc.includes(token),
       [hostSrc.includes(token) ? 'lib/index.js' : '', agentSrc.includes(token) ? 'lib/agent.js' : ''].filter(Boolean).join(','));
   }
-  check('旧的目录模板 presets/cc/ 已删除（目录形态只服务 dsh ≤0.1.6-alpha.2）',
+  check('旧的目录模板 presets/cc/ 已删除（旧目录形态不再有读者）',
     !existsSync(new URL('../presets/cc/', import.meta.url)), '');
   check('presets/ 下只剩声明层', existsSync(new URL('../presets/cc.patch.yml', import.meta.url))
     && !existsSync(new URL('../presets/cc/preset.yml', import.meta.url)), '');
@@ -227,11 +225,11 @@ const codeOnly = (text) => text.split('\n').filter((l) => !l.trimStart().startsW
 
 // —— 7) README 里的版本号守卫（0.11.2 事故：dsh 版本被写坏成 0.4.x） ——
 //
-// 事故形态：中文 README 里的一批 dsh 版本号被写成了 `0.4.x`（dsh 从来没有 0.4 系列），
+// 事故形态：中文 README 里的一批 dsh 版本号被写成了 `0.4.x`（事发当时 dsh 还没有 0.4 系列），
 // 而文档完全没有测试盯着 —— 错误一路发到 npm 页面（npm 渲染的就是包里的 README.md），
 // 直到用户读安装引导时才发现。这里把「两份 README 里出现的 0.x 版本号」钉在并集内：
 //   ① `dshReleases` 的键；② `dsh.compatibility.dsh` 范围里的版本；
-//   ③ dsh 主版本前缀（正文常简写成「0.2.1 起」「dsh 0.2.0」）；
+//   ③ dsh 主版本前缀（正文常只写主版本号）；
 //   ④ 插件自身版本（CHANGELOG 的 `## x.y.z` 标题）；再加明示「未声明」的 dsh 版本。
 // 不在并集里的 0.x token 直接红。非 0 开头（SillyTavern `1.19.0`）与 IP 地址不归本守卫管。
 {
@@ -327,6 +325,13 @@ const codeOnly = (text) => text.split('\n').filter((l) => !l.trimStart().startsW
       && releases['0.3.0-rc.5'] === 'compatible' && releases['0.4.0-alpha.1'] === 'compatible'
       && !releaseKeys.some((k) => /^0\.(2|3)\./.test(k) && k !== '0.3.0-rc.5'),
     `engines=${enginesDsh} compat=${compat.dsh} releases=${JSON.stringify(releases)}`);
+  // README / README_EN 顶部表格是 npm 页面头部展示的兼容摘要；0.42.4 回调下限时曾漏改这里。
+  const topCompatFiles = [['README.md', '兼容'], ['README_EN.md', 'Compatibility']];
+  const topCompatLine = ([file, label]) => (read(file).split('\n').slice(0, 20).find((line) => line.startsWith('| ' + label + ' |')) || '');
+  const topCompatMismatch = topCompatFiles.filter((row) => !topCompatLine(row).includes(enginesDsh));
+  check('README / README_EN 顶部兼容摘要与 engines.dsh 一致（npm 页面头部展示的就是它）',
+    topCompatMismatch.length === 0,
+    topCompatMismatch.map((row) => `${row[0]}: ${topCompatLine(row) || 'missing'}`).join(' | ') || enginesDsh);
   const runtimeDeps = Object.keys({ ...(pkg.dependencies || {}), ...(pkg.optionalDependencies || {}) });
   check('没有运行/可选依赖（STORE allowRuntimeDependencies=false）', runtimeDeps.length === 0, runtimeDeps.join(', '));
   check('没有 preinstall/install/postinstall/prepare 生命周期脚本（STORE allowLifecycleScripts=false）',

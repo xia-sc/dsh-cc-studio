@@ -1,14 +1,13 @@
-# @xia-sc/dsh-cc-studio — 「CC 模式」预设声明层（dsh >= 0.3.0-rc.1）
+# @xia-sc/dsh-cc-studio — 「CC 模式」预设声明层（dsh >= 0.3.0-rc.5）
 #
-# 本文件是**唯一**的预设载体：dsh 0.1.7-alpha.1 起，预设不再是「<DSH_HOME>/.agent-presets/<id>/ 目录」，
-# 而是组合里的一个声明行（内置的 standard/ptc/minimal/cordis 就是这么发的）。旧目录形态从 0.1.7 起
-# 就再也没有任何读者；0.12.0 删掉了兼容 0.2.0 以下的目录模板与挂载安装那套代码（0.26.0 起
-# 下限是 0.2.2-rc.1）—— 这里看不到「两份清单」是刻意的，不是漏了。
+# 本文件是**唯一**的预设载体：预设不再是「<DSH_HOME>/.agent-presets/<id>/ 目录」，
+# 而是组合里的一个声明行（内置的 standard/ptc/minimal/cordis 就是这么发的）。旧目录形态早已
+# 没有任何读者，兼容它的目录模板与挂载安装那套代码也已删除 —— 这里看不到「两份清单」是刻意的，不是漏了。
 #
 # package.json 的 dsh.bundle.patch 列两层：cordis.patch.yml（宿主插件行）+ 本文件（预设声明）。
 # 插件装进哪个 profile，「CC 模式」就出现在哪个 profile 的 roster 里；插件不再往用户目录写预设文件。
 #
-# 想关掉 CC 模式（>=0.2.2）：不必卸载插件，在自己 profile 的补丁层里按 id 关掉这一行即可 ——
+# 想关掉 CC 模式：不必卸载插件，在自己 profile 的补丁层里按 id 关掉这一行即可 ——
 #   - id: preset-cc
 #     name: '@deepseek-ai/dsh-agent-preset'
 #     disabled: true
@@ -50,11 +49,11 @@
           # ── identity ────────────────────────────────────────────────────────────────
 
           # The preset's own persona, shadowing the deployment default for this agent.
-          # persona 行只认 `prefix`（必填）+ 可选 `suffix`；`text` 键在旧版本就被替换，
-          # 下限 0.2.2-rc.1 上只有 prefix 形态。
+          # persona 行只认 `prefix`（必填）+ 可选 `suffix`；`text` 键已退役，
+          # 当前下限 0.3.0-rc.5 上只有 prefix 形态。
           #
-          # dsh >= 0.2.2-rc.1: only `provider` / `model` are registered prompt
-          # variables. The old `cwd` variable is NOT one of them — `dsh-system-prompt`
+          # dsh 只注册 `provider` / `model` 两个 prompt 变量。
+          # The old `cwd` variable is NOT one of them — `dsh-system-prompt`
           # interpolates strictly and throws `unknown prompt variable` before the first
           # model request, which makes every turn in CC mode fail. The working directory
           # reaches the model as required runtime context instead, so never add that
@@ -85,7 +84,7 @@
             config:
               maxBytes: 65536
 
-          # 0.2.2 的内置 standard 在预设层声明 time-context（0.2.1 起从 host 层挪过来）。
+          # 内置 standard 在预设层声明 time-context。
           # 本行与它逐行对齐：包随 dsh 安装树提供，不需要插件自带。
           - id: time-context
             name: '@deepseek-ai/dsh-time-context'
@@ -131,8 +130,8 @@
           - id: tool-jobs
             name: '@deepseek-ai/dsh-tool-jobs'
 
-          # 与 dsh 0.2.2-rc.1 内置 standard 逐行对齐（0.2.0-rc.2 的依赖树里没有这个包，抬下限后
-          # 才补得回来）。它 inject 的是 tools + systemPrompt，schedule 服务按 scope 解析：
+          # 与内置 standard 逐行对齐（兼容窗口内的两条实测版本都有这个包）。
+          # 它 inject 的是 tools + systemPrompt，schedule 服务按 scope 解析：
           # 宿主组合没挂 schedule 时它自己 inert，不会把预设判 broken。
           - id: tool-schedule
             name: '@deepseek-ai/dsh-tool-schedule'
@@ -246,9 +245,9 @@
               - id: tool-subagent-control
                 name: '@deepseek-ai/dsh-tool-subagent-control'
 
-              # 0.2.2-rc.1 起 dsh-tool-subagent 只有 `modelSelection` + `modelDiscovery` 两个键
-              # （旧键 `modelSelectionSettings` 已拆掉）。0.26.0 把兼容下限抬到 rc.1 后不再双写：
-              # 保留旧键在 0.2.2+ 上只是无害的未知键，却会让「这里还有兼容分支」的误读一直留着。
+              # dsh-tool-subagent 只认 `modelSelection` + `modelDiscovery` 两个键
+              # （旧键 `modelSelectionSettings` 已拆掉）。不再双写：保留旧键只会让
+              # 「这里还有兼容分支」的误读一直留着。
               # 漏这批键是最难发现的那类漂移（漏了既不报错也不改 schema，只是子代理的「指定模型」
               # 入口被静默关掉）。fork 行故意不加：provider/model 必须等于父代理，继承的历史才能继续命中 KV cache。
               - id: tool-subagent

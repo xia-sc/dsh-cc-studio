@@ -2,7 +2,7 @@
  * 草稿槽同步回归测试（不随插件发布，files 未包含 tests）—— issue #5。
  *
  * 背景：前端与 Tools 读到了**不同的草稿槽**。三个原因叠加：
- *   ① `useCcPreset` 用 `useSessions(s=>s.current)` 当「当前会话」，而 dsh 0.1.6-alpha.2 的
+ *   ① `useCcPreset` 用 `useSessions(s=>s.current)` 当「当前会话」，而当时的宿主的
  *      SessionListState 只有 ids/byId/phase（没有 current）→ 恒为 null，投影权威失效，
  *      currentId 退化成整个 SessionSnapshot 对象；
  *   ② `apply()` 里先 `pullDraftThrottled(null)` 占了 500ms 全局节流，会话就绪后的第一次正式

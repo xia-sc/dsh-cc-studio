@@ -12,7 +12,7 @@
  * persona（每轮生效）/ 5 个写工具 description / workflow.next 三处都钉住；保留 0.41.0 的
  * “缺信息先问、按项授权、写明照原样、未提及不补写”约束，旧清单式措辞不得回流。
  *
- * 工具名与 schema 已对照当前桌面版 dsh 0.3.0-rc.4 的 Host Tool 列表，以及安装树内
+ * 工具名与 schema 已对照 DSH 的 Host Tool 列表，以及安装树内
  * @deepseek-ai/dsh-tool-ask-user 与 @deepseek-ai/dsh-client-ui-user-questions 的源码/README 核对。
  *
  * 不做的事：不假装能自动评测真实模型行为。这里只验证提示词契约实际注册/返回的文案；

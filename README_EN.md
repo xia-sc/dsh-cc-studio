@@ -8,8 +8,8 @@ A DSH (DeepSeek Harness) plugin: a capsule above the composer opens a fullscreen
 
 | Item | Value |
 | --- | --- |
-| Package / version | `@xia-sc/dsh-cc-studio` `0.48.0` |
-| Compatibility | DSH `>=0.4.0-alpha.1 <0.5.0-0` (`engines.dsh`, incl. Desktop), Node `>=22`, **zero runtime dependencies**; see [Compatibility & permissions](#compatibility--permissions) |
+| Package / version | `@xia-sc/dsh-cc-studio` `0.48.1` |
+| Compatibility | DSH `>=0.3.0-rc.5 <0.5.0-0` (`engines.dsh`, incl. Desktop), Node `>=22`, **zero runtime dependencies**; see [Compatibility & permissions](#compatibility--permissions) |
 | Storage | `<DSH_HOME>/cc-library/` (cards), `cc-drafts/` (session drafts + creation lock + backups), `cc-groups/` (relationship groups), `cc-books/` (group shared lorebook); `DSH_HOME` defaults to `~/.dsh` |
 | Docs | This file; read [AGENTS.md](./AGENTS.md) before changing code; history in [CHANGELOG.md](./CHANGELOG.md) |
 
@@ -167,6 +167,7 @@ npm test    # all test files, serial; must be green
 
 Full history: [CHANGELOG.md](./CHANGELOG.md) (0.12.0 onwards).
 
+- `0.48.1` **Docs and test cleanup: README top compatibility summary aligned with `engines.dsh`**: the top table is restored to `>=0.3.0-rc.5 <0.5.0-0` with a new guard; stale anchors below `0.3.0-rc.5` in preset comments, ROADMAP, AGENTS/AGENT-NOTES and test copy are removed (preset row set and runtime behaviour unchanged).
 - `0.48.0` **Workshop theme follows DSH**: light / dark / follow-system is decided by DSH's Appearance setting (`ctx.theme` `active.colorScheme` + `theme/change`, with DOM attributes and `prefers-color-scheme` fallbacks); the plugin's own theme toggle and local preference are removed; the settings page now shares the `.cc-scope` theme scope, so selects / buttons / cards / switches use the neumorphic style in dark mode too.
 - `0.47.1` **Neumorphism detail polish**: secondary buttons now share a raised surface instead of a transparent outline, Export becomes secondary so "Save current" is the only primary action, and the two harsh red solid buttons in the export dialog are gone; selects and checkboxes use custom neumorphic styling; banners, audit groups, export digests and empty states now use recessed wells or raised cards; dark-theme depth and scrollbar visibility improved; the duplicated global status line in every section card and the stray separator for an empty card name in the capsule are removed; worldbook two-column cards are equal height.
 - `0.47.0` **B4 batch: GitHub issues #27 / #32 fixed + neumorphic UI refresh**: the workshop worldbook page now has a built-in "Try a sentence" trigger test (constant / key hits, tokens and budget, constant cost and worst case, generic-key / dead-entry hints; editing keys re-runs the test and shows a hit diff); accessibility (dialog focus capture / Esc / focus return, aria-live, icon-button aria-labels, AA contrast in light and dark themes) and i18n polish (zh/en key and placeholder parity, direction-neutral wording); the UI is rebuilt in the Soft UI Evolution neumorphic style (fixed bottom action bar, pill anchors, light / dark theme toggle).
