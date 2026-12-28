@@ -6,6 +6,73 @@
       ensureNeumoTheme();
       ctx.effect(function(){ return ctx.locale.register(NS, { zh:zh, en:en }); }, "cc-studio:locale");
       var store=createStore(ctx);
+      // 0.48.0：工坊主题跟随 DSH（Appearance 的 light / dark / system 由宿主解析）。
+      // 真源是客户端 theme 服务：active.colorScheme 才是最终亮暗（preference 可能是 system，
+      // 不能拿 preference 或主题 id 判断）；theme/change 在用户切换或系统配色变化时都会触发。
+      // 服务晚到 / 旧版 DSH 没有该服务时，退回读 ui-layout 与 boot 脚本写在 DOM 上的解析结果：
+      // body[data-ds-dark-theme] 存在 = 暗色，html[data-ds-theme-source] = light / dark / system。
+      ctx.effect(function(){
+        var stopped = false;
+        var themeSvc = null;
+        try{ if(typeof ctx.get === "function") themeSvc = ctx.get("theme"); }catch(e){}
+        try{ if(!themeSvc && ctx.theme) themeSvc = ctx.theme; }catch(e){}
+        function syncFromHost(snapshot){
+          if(stopped) return;
+          var next = null;
+          try{
+            if(snapshot && snapshot.active && (snapshot.active.colorScheme === "dark" || snapshot.active.colorScheme === "light")){
+              next = snapshot.active.colorScheme;
+            }
+          }catch(e){}
+          if(!next) next = hostColorScheme(themeSvc);
+          if(store.getSnapshot().theme !== next) store.setTheme(next);
+          else applyCcTheme(next);
+        }
+        syncFromHost();
+        var offTheme = null;
+        try{ if(typeof ctx.on === "function") offTheme = ctx.on("theme/change", syncFromHost); }catch(e){}
+        // theme 服务可能晚于本插件就绪：用 Cordis 的 inject 等它就绪后补一次同步（事件监听已在上面挂好）。
+        if(!themeSvc){
+          try{
+            if(typeof ctx.inject === "function"){
+              ctx.inject(["theme"], function(scope){
+                try{ themeSvc = scope.theme; }catch(e){}
+                syncFromHost();
+              });
+            }
+          }catch(e){}
+        }
+        // DOM 兜底：宿主把解析结果写到 body / html 属性上（含 system 随 OS 变化）。
+        var mo = null;
+        try{
+          if(typeof MutationObserver === "function" && typeof document !== "undefined"){
+            mo = new MutationObserver(function(){ syncFromHost(); });
+            if(document.body) mo.observe(document.body, { attributes:true, attributeFilter:["data-ds-dark-theme"] });
+            if(document.documentElement) mo.observe(document.documentElement, { attributes:true, attributeFilter:["data-ds-theme-source"] });
+          }
+        }catch(e){}
+        // 最后兜底：system 偏好 + 没有 DOM 属性可观察时，直接听系统配色。
+        var mq = null, onMq = null;
+        try{
+          if(typeof matchMedia === "function"){
+            mq = matchMedia("(prefers-color-scheme: dark)");
+            onMq = function(){ syncFromHost(); };
+            if(mq && mq.addEventListener) mq.addEventListener("change", onMq);
+            else if(mq && mq.addListener) mq.addListener(onMq);
+          }
+        }catch(e){}
+        return function(){
+          stopped = true;
+          try{ if(typeof offTheme === "function") offTheme(); }catch(e){}
+          try{ if(mo) mo.disconnect(); }catch(e){}
+          try{
+            if(mq){
+              if(mq.removeEventListener) mq.removeEventListener("change", onMq);
+              else if(mq.removeListener) mq.removeListener(onMq);
+            }
+          }catch(e){}
+        };
+      }, "cc-studio:theme-follow");
       // 0.28.0：把客户端保存的日志等级同步给宿主（宿主持久化到 cc-logs/settings.json，RPC 埋点也按它过滤）。
       try{ rpc("cc_setLogLevel", { level: store.getSnapshot().logLevel || "info" }).catch(function(){}); }catch(e){}
       // 页面隐藏时把队列里的客户端日志推上去 —— 用户关窗口前的那几条往往正是线索。
@@ -169,4 +236,3 @@
         }, SettingsView);
       });
     }
-

@@ -123,14 +123,44 @@
       "  .cc-scope *{animation:none !important; transition:none !important; scroll-behavior:auto !important}",
       "}"
     ];
+    // 0.48.0：工坊主题跟随 DSH。DSH 的 Appearance 有 light / dark / system 三档，
+    // 最终亮暗由宿主解析（system 随操作系统变化）—— 插件的真源是客户端 theme 服务的
+    // active.colorScheme，拿不到服务时退回宿主写在 DOM 上的解析结果：
+    //   · body[data-ds-dark-theme] 存在 = 暗色（ui-layout 的 ThemePresenter 与 boot 脚本都会写）
+    //   · html[data-ds-theme-source] = light / dark / system（固定偏好给解析后的 scheme）
+    // 注意：preference 可能是 system，不能用它或主题 id 判断亮暗；也绝不再读插件自己的 localStorage。
+    function hostColorScheme(themeSvc){
+      try{
+        if(themeSvc && typeof themeSvc.getTheme === "function"){
+          var snap = themeSvc.getTheme();
+          var scheme = snap && snap.active && snap.active.colorScheme;
+          if(scheme === "dark" || scheme === "light") return scheme;
+        }
+      }catch(e){}
+      try{
+        if(typeof document !== "undefined"){
+          if(document.body && typeof document.body.hasAttribute === "function" && document.body.hasAttribute("data-ds-dark-theme")) return "dark";
+          var root = document.documentElement;
+          var src = root && root.dataset ? root.dataset.dsThemeSource : null;
+          if(src === "dark") return "dark";
+          if(src === "light") return "light";
+        }
+      }catch(e){}
+      try{
+        if(typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches) return "dark";
+      }catch(e){}
+      return "light";
+    }
+    // 把最终亮暗写到 html[data-cc-theme]（CSS 以它为全局作用域：胶囊与工坊不同 store 实例也一起变色）。
+    function applyCcTheme(scheme){
+      var next = scheme === "dark" ? "dark" : "light";
+      try{ if(typeof document !== "undefined" && document.documentElement && document.documentElement.dataset) document.documentElement.dataset.ccTheme = next; }catch(e){}
+      return next;
+    }
     function ensureNeumoTheme(){
       try{
         if(typeof document === "undefined") return;
-        var root = document.documentElement;
-        if(root && root.dataset && !root.dataset.ccTheme){
-          var saved = null; try{ saved = localStorage.getItem("dsh-cc-studio-theme"); }catch(e0){}
-          root.dataset.ccTheme = saved === "dark" ? "dark" : "light";
-        }
+        applyCcTheme(hostColorScheme(null));
         if(!document.head || document.getElementById("cc-studio-neumo")) return;
         var st = document.createElement("style"); st.id = "cc-studio-neumo"; st.textContent = NEUMO_CSS_LINES.join("\n");
         document.head.appendChild(st);

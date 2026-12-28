@@ -9,7 +9,7 @@
  *      对话框 role/aria-modal/aria-label、Tab 焦点循环、Esc 逐层关闭、关闭后焦点回到胶囊、
  *      图标按钮 aria-label、footer 的 role=status aria-live、试一句结果区 aria-live；
  *   ⑤ 亮 / 暗主题关键颜色对的 WCAG AA 对比度（>= 4.5:1）与旧低对比硬编码色清退；
- *   ⑥ 主题切换（localStorage）、底部动作栏 / 主题按钮接线。
+ *   ⑥ 主题跟随 DSH（0.48.0：theme/change + DOM 兜底）、底部动作栏接线。
  *
  * 真实读屏 / 键盘真机冒烟仍需人工或后续 E2E 流程确认（不在本文件内假装覆盖）。
  * 运行：node tests/issue-32.test.mjs
@@ -34,7 +34,7 @@ const NEW_KEYS = ['workshop.lore.simTitle', 'workshop.lore.simHint', 'workshop.l
   'workshop.lore.constantLabel', 'workshop.lore.worstLabel', 'workshop.lore.risksTitle', 'workshop.lore.deadTitle',
   'workshop.lore.addKeyAria', 'workshop.lore.removeKeyAria', 'workshop.lore.entryAria', 'workshop.lore.hitConstant',
   'workshop.lore.hitTriggered', 'workshop.lore.noHits', 'workshop.footer.ready', 'workshop.footer.aria',
-  'workshop.aria.sections', 'theme.toDark', 'theme.toLight', 'theme.darkShort', 'theme.lightShort'];
+  'workshop.aria.sections'];
 const zh = parseTable(zhSrc);
 const en = parseTable(enSrc);
 const clientSrc = readRepo('lib/client.js');
@@ -55,7 +55,7 @@ const uiSrc = uiFiles.map((f) => readRepo('src/client/' + f)).join('\n');
 // —— ① 词表键集与占位符 ——
 const zhKeys = Object.keys(zh).sort();
 const enKeys = Object.keys(en).sort();
-check('①a zh / en 词表键集完全相等（含新增世界书 / 主题 / a11y 词条）',
+check('①a zh / en 词表键集完全相等（含新增世界书 / a11y 词条）',
   zhKeys.length > 500 && zhKeys.join('|') === enKeys.join('|'),
   JSON.stringify({ zh: zhKeys.length, en: enKeys.length, onlyZh: zhKeys.filter((k) => !(k in en)).slice(0, 8), onlyEn: enKeys.filter((k) => !(k in zh)).slice(0, 8) }));
 const ph = (s) => [...new Set([...String(s).matchAll(/\{([a-zA-Z0-9_]+)\}/g)].map((m) => m[1]))].sort().join(',');
@@ -88,7 +88,7 @@ check('②d 工具用户可见文案（lib/tools/group.js / library.js 非注释
   toolDirs.length === 0, toolDirs.join(','));
 
 // —— ③ 新增文案中英齐全 ——
-check('③ 世界书试一句 / 常驻指标 / aria-label / 主题切换等新增词条中英齐全、非空且不相同（英文非漏翻）',
+check('③ 世界书试一句 / 常驻指标 / aria-label 等新增词条中英齐全、非空且不相同（英文非漏翻）',
   NEW_KEYS.every((k) => typeof zh[k] === 'string' && zh[k].length > 0 && typeof en[k] === 'string' && en[k].length > 0 && zh[k] !== en[k]),
   NEW_KEYS.filter((k) => !(typeof zh[k] === 'string' && zh[k].length > 0 && typeof en[k] === 'string' && en[k].length > 0 && zh[k] !== en[k])).join(', '));
 
@@ -134,9 +134,11 @@ check('④h 纯图标 / 无文字按钮补齐可读名称：大框展开（⛶�
     && /"aria-label":t\("workshop\.library\.searchPlaceholder"\)/.test(libSrc)
     && /"aria-label":t\("workshop\.group\.manageTitle"\)/.test(libSrc)
     && /"aria-label":t\("action\.close"\)/.test(panelSrc) && /"aria-label":t\("export\.close"\)/.test(readRepo('src/client/076-s7.7-workshop-audit.js')), '');
-check('④i 主题切换按钮：带中英 aria-label / title（theme.toDark / theme.toLight），点击调 store.toggleTheme；store 导出 setTheme/toggleTheme',
-  /aria-label":t\(s\.theme==="dark"\?"theme\.toLight":"theme\.toDark"\)/.test(panelSrc)
-    && /store\.toggleTheme\(\)/.test(panelSrc) && /toggleTheme:toggleTheme/.test(clientSrc) && /setTheme:setTheme/.test(clientSrc), '');
+check('④i 主题跟随 DSH（0.48.0）：头部不再有插件自己的主题切换按钮；apply 订阅 theme/change 并按 active.colorScheme 判断亮暗；store 导出 setTheme、不再导出 toggleTheme',
+  !/toggleTheme/.test(panelSrc) && !/theme\.toDark|theme\.darkShort/.test(panelSrc)
+    && /ctx\.on\("theme\/change", syncFromHost\)/.test(applySrc)
+    && /snapshot\.active\.colorScheme === "dark" \|\| snapshot\.active\.colorScheme === "light"/.test(applySrc)
+    && /setTheme:setTheme,/.test(clientSrc) && !/toggleTheme/.test(clientSrc), '');
 
 // —— ⑤ WCAG AA 对比度（从 050 源码里取亮 / 暗 token 计算） ——
 function hexOf(part, name) {
@@ -174,16 +176,16 @@ check('⑤c 旧低对比硬编码状态色（#e8a6a6 / #a6e8c8 / #ffc46b / #e8a6
   !/#e8a6a6|#a6e8c8|#ffc46b|#e8a643/i.test(uiSrc),
   (uiSrc.match(/#e8a6a6|#a6e8c8|#ffc46b|#e8a643/gi) || []).join(','));
 
-check('⑥ 真机走查回归：暗色主题由 html[data-cc-theme] 全局驱动（胶囊与工坊同步）；ensureNeumoTheme 初始化 + setTheme 同步写 documentElement；重开工坊滚回当前章节',
+check('⑥ 真机走查回归：暗色主题仍由 html[data-cc-theme] 全局驱动（胶囊与工坊同步）；ensureNeumoTheme 从宿主解析亮暗 + setTheme 同步写 documentElement；重开工坊滚回当前章节',
   /html\[data-cc-theme=\\"dark\\"\] \.cc-scope\{/.test(styleSrc)
-    && /if\(root && root\.dataset && !root\.dataset\.ccTheme\)/.test(styleSrc) && /root\.dataset\.ccTheme = saved === "dark" \? "dark" : "light"/.test(styleSrc)
-    && /document\.documentElement\.dataset\.ccTheme = next/.test(readRepo('src/client/044-s4.5-store-settings.js'))
+    && /applyCcTheme\(hostColorScheme\(null\)\)/.test(styleSrc) && /document\.documentElement\.dataset\.ccTheme = next/.test(styleSrc)
+    && /applyCcTheme\(v\)/.test(readRepo('src/client/044-s4.5-store-settings.js'))
     && /scrollToSection\(Number\(s\.cur\) \|\| 0\)/.test(coreSrc),
   '');
 // —— ⑥ 主题偏好 / 样式与构建产物 ——
-check('⑥a 主题偏好持久化到 localStorage（dsh-cc-studio-theme），初始从本地读取（非写死深色）',
-  /localStorage\.setItem\("dsh-cc-studio-theme", next\)/.test(readRepo('src/client/044-s4.5-store-settings.js'))
-    && /localStorage\.getItem\("dsh-cc-studio-theme"\) === "dark"/.test(readRepo('src/client/040-s4.1-store-base.js')), '');
+check('⑥a 主题不再读写插件本地偏好（dsh-cc-studio-theme 已移除），初始亮暗取宿主 theme 服务或 DOM 解析结果',
+  !/dsh-cc-studio-theme/.test(clientSrc)
+    && /hostColorScheme\(ctx && ctx\.theme \? ctx\.theme : null\)/.test(readRepo('src/client/040-s4.1-store-base.js')), '');
 check('⑥b 构建产物 lib/client.js 已同步上述改动（构建一致性由 build-parity 另行守卫）',
   clientSrc.includes('.cc-scope{') || clientSrc.includes('function ensureNeumoTheme()'));
 check('⑥c 世界书条目的触发词编辑按钮带 aria-label（移除 / 添加 / 启用停用），风险与死条目提示为文本而非仅靠颜色',

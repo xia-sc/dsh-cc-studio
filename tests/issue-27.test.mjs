@@ -302,13 +302,14 @@ check('②j 真机走查回归：worstNear 用 {pct}、共享书计数走词表�
     && !finalClient.includes('workshop.lore.sampleRow') && !finalClient.includes('workshop.lore.sample1')
     && /\}, \[s\.panelOpen, s\.cur, s\.currentLibraryId, s\.currentSessionId\]\);/.test(finalClient),
   '');
-// —— 主题字段（#32）与重建产物同步 ——
-store.toggleTheme();
+// —— 主题跟随 DSH（0.48.0）与重建产物同步 ——
+store.setTheme('dark');
 const darkState = store.getSnapshot().theme;
-store.toggleTheme();
-check('②i 主题切换（#32）：toggleTheme 在 light/dark 间切换并写入 localStorage',
+store.setTheme('light');
+check('②i 主题跟随 DSH：setTheme 按宿主解析结果切换、不写本地偏好，store 不再暴露 toggleTheme',
   darkState === 'dark' && store.getSnapshot().theme === 'light'
-    && clientStorage.get('dsh-cc-studio-theme') === 'light');
+    && !clientStorage.has('dsh-cc-studio-theme')
+    && typeof store.toggleTheme === 'undefined');
 
 rmSync(tmpHome, { recursive: true, force: true });
 globalThis.setTimeout = realSetTimeout;

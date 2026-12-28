@@ -83,9 +83,6 @@
             // 关闭做成 ✕ 图标按钮：不再占「收起」两个字的宽度，悬停给红底 —— 红色是「离开 / 收起」的通用暗示，
             // 平时保持低调的描边样式。hover 用局部 state（内联样式没有伪类），鼠标按下仍不抢焦点（同步骤项）。
             h("div",{style:{display:"flex", alignItems:"center", gap:8, flex:"none"}},
-              h("button",{type:"button", title:t(s.theme==="dark"?"theme.toLight":"theme.toDark"), "aria-label":t(s.theme==="dark"?"theme.toLight":"theme.toDark"),
-                style:{appearance:"none", border:0, background:"linear-gradient(145deg,var(--cc-surface-hi),var(--cc-surface-lo))", color:"var(--cc-text-2)", borderRadius:999, height:32, padding:"0 13px", fontSize:11.5, fontWeight:700, cursor:"pointer", boxShadow:"var(--cc-flat)", fontFamily:"inherit"},
-                onMouseDown:stopFocusSteal, onClick:function(){ store.toggleTheme(); }}, t(s.theme==="dark"?"theme.lightShort":"theme.darkShort")),
               h("button",{type:"button", title:t("action.close"), "aria-label":t("action.close"),
                 style:{ appearance:"none", boxSizing:"border-box", width:32, height:32, display:"flex", alignItems:"center", justifyContent:"center",
                   padding:0, font:"inherit", fontSize:14, lineHeight:1, cursor:"pointer", borderRadius:10,

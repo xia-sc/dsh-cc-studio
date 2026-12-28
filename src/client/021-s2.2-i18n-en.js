@@ -570,9 +570,7 @@
       "workshop.lore.noKeysTag":"no keys","workshop.lore.entriesTitle":"Worldbook entries",
       "workshop.lore.entriesHint":"Remove a key with × or add an entity key with Enter; the last test sentence re-runs automatically and the hit diff is shown.",
       "workshop.footer.ready":"Ready","workshop.footer.aria":"Workshop actions",
-      "workshop.aria.sections":"Workshop sections","theme.toDark":"Switch to dark theme",
-      "theme.toLight":"Switch to light theme","theme.darkShort":"Dark",
-      "theme.lightShort":"Light",
+      "workshop.aria.sections":"Workshop sections",
       "workshop.lore.noHits":"Nothing fired for this sentence. If users are likely to say it, make the keys specific entity names.",
       "workshop.lore.sharedCount":"{n} shared",
     };

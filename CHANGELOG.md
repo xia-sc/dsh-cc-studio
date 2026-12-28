@@ -4,6 +4,29 @@
 
 格式：最新版本按「新增 / 修复」写；更早的小节按现象 → 根因 → 修法 → 生效方式。
 
+## 0.48.0
+
+**工坊主题跟随 DSH 的 Appearance 设置（亮 / 暗 / 跟随系统自动切换）**
+
+### 变更
+
+- **工坊主题（暗色 / 亮色）改为跟随 DSH，不再由插件单独设置**
+  - 现象：DSH 切到暗色（或系统配色变化）后，工坊与胶囊仍停在插件自己的亮色 / 旧偏好；工坊头部还挂着一枚与 DSH 设置重复的主题切换按钮。
+  - 根因：插件用 `localStorage["dsh-cc-studio-theme"]` 与 `toggleTheme()` 维护独立主题偏好，没有读取 DSH 的 `theme` 服务（`active.colorScheme`）或 `ui-layout` 写到 DOM 的解析结果。
+  - 修法：`apply` 订阅客户端 `theme` 服务的 `theme/change`，按 `active.colorScheme` 解析亮暗（`preference` 可能是 `system`，不能直接拿来判断）；服务缺失或晚到时退回读 `body[data-ds-dark-theme]` / `html[data-ds-theme-source]`（MutationObserver）以及 `prefers-color-scheme`（含变化监听）。移除插件自己的主题开关、`toggleTheme` 与本地偏好键，头部只保留关闭按钮。
+  - 生效方式：刷新页面（客户端）。
+- **主题相关 i18n 清理**：移除已无调用点的 `theme.toDark` / `theme.toLight` / `theme.darkShort` / `theme.lightShort`（中英同步）。
+- **设置页在暗色主题下控件割裂、样式突兀**
+  - 现象：DSH 切到暗色后，插件设置页的下拉框（日志等级）、「刷新状态」「复制诊断信息」仍是浅色底深色字，卡片是旧扁平描边，开关像原生控件。
+  - 根因：`SettingsView` 根节点没有挂 `.cc-scope` / `data-cc-theme`，`--cc-*` 在暗色宿主页里仍按 `:root` 的亮色值解析；卡片、开关也没有跟上新拟态样式。
+  - 修法：设置页根节点加 `className:"cc-scope"` + `data-cc-theme`；卡片改为新拟态凸起表面；开关改为凹陷轨道 + 凸起滑块的自定义 `role=switch`（带 `aria-checked`）；数字输入、滑块与下拉统一走主题 token。
+  - 生效方式：刷新页面（客户端）。
+
+### 验证
+
+- 新增 `tests/theme-follow.test.mjs`（源码守卫 + theme 服务 / DOM / matchMedia / 卸载清理 / 设置页作用域与开关可访问性），并登记 `npm test`；同步更新 `issue-27` / `issue-32` 的主题断言。
+- `npm test` 全量通过；`npm run build:client` 已重建 `lib/client.js`；版本号同步 package.json / `lib/agent.js` / README / README_EN / 本小节。
+
 ## 0.47.1
 
 **新拟态细节走查修复（Soft UI Evolution 收尾）**

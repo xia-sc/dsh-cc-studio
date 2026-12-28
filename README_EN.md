@@ -8,7 +8,7 @@ A DSH (DeepSeek Harness) plugin: a capsule above the composer opens a fullscreen
 
 | Item | Value |
 | --- | --- |
-| Package / version | `@xia-sc/dsh-cc-studio` `0.47.1` |
+| Package / version | `@xia-sc/dsh-cc-studio` `0.48.0` |
 | Compatibility | DSH `>=0.4.0-alpha.1 <0.5.0-0` (`engines.dsh`, incl. Desktop), Node `>=22`, **zero runtime dependencies**; see [Compatibility & permissions](#compatibility--permissions) |
 | Storage | `<DSH_HOME>/cc-library/` (cards), `cc-drafts/` (session drafts + creation lock + backups), `cc-groups/` (relationship groups), `cc-books/` (group shared lorebook); `DSH_HOME` defaults to `~/.dsh` |
 | Docs | This file; read [AGENTS.md](./AGENTS.md) before changing code; history in [CHANGELOG.md](./CHANGELOG.md) |
@@ -167,6 +167,7 @@ npm test    # all test files, serial; must be green
 
 Full history: [CHANGELOG.md](./CHANGELOG.md) (0.12.0 onwards).
 
+- `0.48.0` **Workshop theme follows DSH**: light / dark / follow-system is decided by DSH's Appearance setting (`ctx.theme` `active.colorScheme` + `theme/change`, with DOM attributes and `prefers-color-scheme` fallbacks); the plugin's own theme toggle and local preference are removed; the settings page now shares the `.cc-scope` theme scope, so selects / buttons / cards / switches use the neumorphic style in dark mode too.
 - `0.47.1` **Neumorphism detail polish**: secondary buttons now share a raised surface instead of a transparent outline, Export becomes secondary so "Save current" is the only primary action, and the two harsh red solid buttons in the export dialog are gone; selects and checkboxes use custom neumorphic styling; banners, audit groups, export digests and empty states now use recessed wells or raised cards; dark-theme depth and scrollbar visibility improved; the duplicated global status line in every section card and the stray separator for an empty card name in the capsule are removed; worldbook two-column cards are equal height.
 - `0.47.0` **B4 batch: GitHub issues #27 / #32 fixed + neumorphic UI refresh**: the workshop worldbook page now has a built-in "Try a sentence" trigger test (constant / key hits, tokens and budget, constant cost and worst case, generic-key / dead-entry hints; editing keys re-runs the test and shows a hit diff); accessibility (dialog focus capture / Esc / focus return, aria-live, icon-button aria-labels, AA contrast in light and dark themes) and i18n polish (zh/en key and placeholder parity, direction-neutral wording); the UI is rebuilt in the Soft UI Evolution neumorphic style (fixed bottom action bar, pill anchors, light / dark theme toggle).
 - `0.46.0` **B3 batch: GitHub issues #22 / #30 / #29 fixed**: deletion now shows an impact summary first (name / library id / lorebook entries / groups & shared book / relationship nodes & edges / current draft / remaining cards) and writes a restorable snapshot before deleting (snapshot failure aborts the delete); the left sidebar gains a "Recently deleted" section to restore a card (same-id cards are never overwritten, relationship nodes are re-attached). Added delete-cascade integration tests (groups / relationships / shared book / card isolation / empty library / locks / restore) and zh+en copy snapshots plus deletion-flow assertions (real Electron E2E is still out of scope).

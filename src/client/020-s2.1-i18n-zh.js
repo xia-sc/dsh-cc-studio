@@ -577,9 +577,7 @@
       "workshop.lore.noKeysTag":"无触发词","workshop.lore.entriesTitle":"世界书条目",
       "workshop.lore.entriesHint":"点触发词上的 × 移除、或输入实体词回车添加后，会自动重跑上一次的试一句并对比命中变化。",
       "workshop.footer.ready":"已就绪","workshop.footer.aria":"工坊动作栏",
-      "workshop.aria.sections":"工坊章节","theme.toDark":"切换到暗色主题",
-      "theme.toLight":"切换到亮色主题","theme.darkShort":"暗色",
-      "theme.lightShort":"亮色",
+      "workshop.aria.sections":"工坊章节",
       "workshop.lore.noHits":"这句话一条也没触发。若用户很可能这么说，说明触发词需要改成具体实体名。",
       "workshop.lore.sharedCount":"共享书 {n} 条",
     };
