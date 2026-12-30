@@ -301,17 +301,23 @@
             name: '@deepseek-ai/dsh-plugin-market/tools'
             disabled: true
 
-          # ── 与 dsh 0.4.0-alpha.1 内置 standard 的行差（下次升级 diff 别当成漏抄）──
-          # 0.42.4 的兼容窗口同时覆盖 stable 的 0.3.0-rc.5 与 develop 的 0.4.0-alpha.1；
-          # 行集按 0.4.0-alpha.1 对齐（并已在 0.3.0-rc.5 的活实例上验证无 broken），只剩五处
+          # ── 与 dsh 0.4.1-alpha.1 内置 standard 的行差（下次升级 diff 别当成漏抄）──
+          # 0.48.2 的兼容窗口同时覆盖 0.3.0-rc.5、0.4.0-alpha.1 与 0.4.1-alpha.1（三版共用同一份行集）；
+          # 行集按 0.4.0-alpha.1 对齐并保持稳定（0.4.1-alpha.1 上实测组合成功、活实例无 broken），只剩七处
           # **有意差异**：
           # · persona：本预设的定制文本（CCv3 工作流），standard 是通用编码代理；
           # · tool-plugin-manager：本预设固定 disabled:true，standard 按 profileContext 求值；
           # · 末尾多一行 cc-agent（本插件的 cc_* Tool）；
           # · 缺 tool-cordis：standard 的行，给模型查 Cordis 运行时 API（服务/配置/
           #   slot 目录）—— CC 模式做的是角色卡创作，用不到，且它的工具 schema 是**每轮**成本；
-          # · 缺 tool-document：同上新增行，Office 文档工具（Word/Excel/PPT 读写与渲染），
-          #   与角色卡工坊无关。两条都是「能力差异」**不是** broken：包都存在、缺它们只少能力。
+          # · 缺 tool-document：standard 的行，Office 文档工具（Word/Excel/PPT 读写与渲染），
+          #   与角色卡工坊无关。
+          # · 缺 tool-cua：0.4.1 起自定义预设要显式声明 @deepseek-ai/dsh-tool-cua 才能用原生
+          #   电脑操作；CC 模式做角色卡创作用不到，且当前行集还要给 0.3.0-rc.5 / 0.4.0-alpha.1 共用，
+          #   补之前必须先确认旧安装树里该包可解析（解析不到会被判 broken）。
+          # · 缺 progress-updates：0.4.1 内置 standard / ptc 新增的 @deepseek-ai/dsh-progress-updates；
+          #   同上，属于 0.4.1 的新增能力行，当前不补。
+          # 以上都是「能力差异」**不是** broken：缺少它们只少能力，不影响预设挂载与会话创建。
           # 想把它们加回来是可以的，但要连着更新
           # tests/preset-install.test.mjs 第 3 节的行集快照与这段注释。
           #

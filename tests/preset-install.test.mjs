@@ -111,9 +111,10 @@ const codeOnly = (text) => text.split('\n').filter((l) => !l.trimStart().startsW
 
 // —— 3) 行集快照：漏一行 / 多一行都直接红 ——
 //
-// 行集对齐 dsh 0.4.0-alpha.1 的内置 standard（`--dump-config` 里 preset-standard 的 plugins）。
-// `tool-cordis` / `tool-document` **有意不补**（CC 模式用不到，且工具 schema 是
-// 每轮成本 —— 理由写在 presets/cc.patch.yml 的「行差」注释里）。
+// 行集对齐 dsh 0.4.0-alpha.1 的内置 standard（`--dump-config` 里 preset-standard 的 plugins），
+// 在 0.4.1-alpha.1 上实测同一份行集仍可组合（0.4.1 新增的 tool-cua / progress-updates 与既缺的
+// tool-cordis / tool-document 一样**有意不补** —— 共享行集还要覆盖旧版，且 CC 模式用不到；
+// 理由写在 presets/cc.patch.yml 的「行差」注释里）。
 // 0.4.0 移除了 workflow-ptc / tool-workflow，本预设同步不带。
 // 快照是刻意的：它把 AGENT-NOTES.md §J 的「与目标版本内置 standard 逐行对一遍」变成机械可检的，
 // 而不是等用户发现少了功能。升级 dsh 后若 standard 增删了行，先确认它是不是 CC 模式该有的能力，
@@ -147,9 +148,10 @@ const codeOnly = (text) => text.split('\n').filter((l) => !l.trimStart().startsW
       && /name:\s*'@deepseek-ai\/dsh-plugin-market\/tools'/.test(market)
       && /disabled:\s*true/.test(market),
     (market.split('\n')[1] || 'missing').trim());
-  check('差异原因写在预设文件注释里（行差只剩 persona / plugin-manager / cc-agent / cordis / document）',
-    patchText.includes('0.4.0-alpha.1') && patchText.includes('tool-cordis')
-      && patchText.includes('tool-document') && patchText.includes('有意差异'), '');
+  check('差异原因写在预设文件注释里（行差只有 persona / plugin-manager / cc-agent / cordis / document / cua / progress-updates）',
+    patchText.includes('0.4.1-alpha.1') && patchText.includes('tool-cordis')
+      && patchText.includes('tool-document') && patchText.includes('tool-cua')
+      && patchText.includes('progress-updates') && patchText.includes('有意差异'), '');
 }
 
 // —— 4) prompt 变量白名单：dsh 只注册 provider / model ——
@@ -317,12 +319,15 @@ const codeOnly = (text) => text.split('\n').filter((l) => !l.trimStart().startsW
   check('声明 DSH 兼容范围（范围只显示「待验证」，不替代逐版本证据）',
     typeof compat.dsh === 'string' && compat.dsh.trim() !== '', String(compat.dsh));
   // 0.42.4：兼容窗口回调到 stable 的 0.3.0-rc.5，同时保留 0.4.0-alpha.1（develop）；
+  // 0.48.2：把实测通过的 0.4.1-alpha.1 纳入矩阵，0.3.0-rc.5 仍留在窗口内。
   // 上界继续显式写成 <0.5.0-0（0.x 的 ^ 容易被误读，下一个破坏性发布必须重新审计）。
-  // 弃用计划：0.4.0 首个 RC 发布后可移除 0.3.x 支持 —— 记在 ROADMAP 4.7，届时同步抬下界。
-  check('兼容窗口覆盖 0.3.0-rc.5 与 0.4.0-alpha.1，上界显式为 <0.5.0-0（0.42.4 起）',
+  // 弃用计划：0.4.0 首个 RC 已发布（放弃条件已满足），0.3.x 移除待执行 —— 记在 ROADMAP 4.7。
+  check('兼容窗口覆盖 0.3.0-rc.5、0.4.0-alpha.1 与 0.4.1-alpha.1，上界显式为 <0.5.0-0（0.48.2 起）',
     String(compat.dsh) === '>=0.3.0-rc.5 <0.5.0-0'
       && enginesDsh === compat.dsh
-      && releases['0.3.0-rc.5'] === 'compatible' && releases['0.4.0-alpha.1'] === 'compatible'
+      && releases['0.3.0-rc.5'] === 'compatible'
+      && releases['0.4.0-alpha.1'] === 'compatible'
+      && releases['0.4.1-alpha.1'] === 'compatible'
       && !releaseKeys.some((k) => /^0\.(2|3)\./.test(k) && k !== '0.3.0-rc.5'),
     `engines=${enginesDsh} compat=${compat.dsh} releases=${JSON.stringify(releases)}`);
   // README / README_EN 顶部表格是 npm 页面头部展示的兼容摘要；0.42.4 回调下限时曾漏改这里。

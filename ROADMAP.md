@@ -10,7 +10,7 @@
 | 2 | 更新已存在的卡（而不是每次新增一张） | 功能 | 中高 | 中 | **基础版已完成（0.38.0）**；剩「覆盖前备份」未排期 |
 | 4 | 工程债：测试护栏 / persona 预算 / 客户端体积（观察） | 工程 | 中 | 高 | 4.2 已收口（0.33.0）、4.4 已定规范；4.1 待拍板、4.3/4.5 观察 |
 | 4.6 | 隔离实测模式：禁用旧根回退 | 工程 | 中（测试安全） | 低 | **已完成（0.37.0）** |
-| 4.7 | 兼容窗口：0.3.0-rc.5 + 0.4.0-alpha.1 | 兼容 | 中（稳定版多数用户） | 低 | **已开（0.42.4）**；待 0.4.0 首个 RC 发布后移除 0.3.x 支持 |
+| 4.7 | 兼容窗口：0.3.0-rc.5 + 0.4.0-alpha.1 + 0.4.1-alpha.1 | 兼容 | 中（稳定版多数用户） | 低 | **已开（0.42.4）；0.4.1-alpha.1 实测纳入（0.48.2）**；0.3.x 移除条件已满足，待执行 |
 | 5 | GitHub issues #19–#32（0.42.6 实测反馈） | 体验 / 正确性 / 安全 / 护栏 | 高（P0：正确性与误触发） | 中–高（分项看 §5） | **B4 已合并发布 0.47.0（#27/#32 Done）；14 条全部完成并发布（见 §5.5）** |
 
 ---
@@ -61,7 +61,7 @@
 
 - **已有**：`rpc-channel.test.mjs` 用真实 `node:http` + 假 cordis ctx 锁住围栏 / 信封 / 48MB 上限；十几个客户端测试把 `lib/client.js` 整段当函数体执行，语法与 `__ModuleLoader__.load` 已被覆盖。所以「线协议」和「能不能加载」都不是缺口。
 - **L1（已进 `npm test`）**：`tests/harness.mjs` 提供 `check()` / `finish()` / `readRepo()` / `createFakeReact()` / `loadClient()`，37 个测试文件的汇总块与十几份假 React 收敛成一份（净 -425 行）。`release-notes.mjs` 抽出 `buildRelease()` 纯函数，测试改为 import、不再 `execFileSync`。新增 `tests/entry-guards.test.mjs`：三入口可加载、bundle id = 包名、`exports` 三入口、`dsh.bundle.patch` 两层文件存在（用 import / 装载代替 `node --check`，同样不依赖子进程）。验收达成：**受限沙箱里 `npm test` 全绿**。
-- **L2（已进 `npm test`）**：`scripts/dump-config.mjs`（`npm run fixture:dump`）在隔离 DSH_HOME 上真跑一次 `dsh --profile <p> --dump-config`，把 preset-cc 的行集 / 包名 / 版本落到 `tests/fixtures/preset-composition.json`；`tests/preset-composition.test.mjs` 离线比对（行集、包名逐字、版本在 `dshReleases` 里、preset id/显示名）。fixture 当前对应 dsh `0.4.0-alpha.1`（在兼容窗口内）。没装 dsh 时 `--if-installed` 跳过。
+- **L2（已进 `npm test`）**：`scripts/dump-config.mjs`（`npm run fixture:dump`）在隔离 DSH_HOME 上真跑一次 `dsh --profile <p> --dump-config`，把 preset-cc 的行集 / 包名 / 版本落到 `tests/fixtures/preset-composition.json`；`tests/preset-composition.test.mjs` 离线比对（行集、包名逐字、版本在 `dshReleases` 里、preset id/显示名）。fixture 当前对应 dsh `0.4.1-alpha.1`（在兼容窗口内）。没装 dsh 时 `--if-installed` 跳过。
 - **L3（单独跑，不进 `npm test`）**：`scripts/e2e-smoke.mjs`（`npm run e2e`）起真实 `dsh web` → 日志里拿 token URL → 换会话 cookie → 首页 200 + `__DSH_BOOT__` 可解析 + boot 清单含本插件 → **客户端资源（boot 的 entry URL）200 / 是 `__ModuleLoader__` 外壳 / 批次 rev 改坏必须 404 / 主资源 200** → RPC `ping` / `cc_isCcMode` / `cc_listTargets` → `cc_setDraft` 写最小卡 → `cc_exportJson` 核对 spec / 名字 / 时间锚定。本机实测全过（断言数由脚本输出，别写死）；实例建在 `.compat-tmp/`，结束 kill + 清理。
 - **CI（2026-11）**：`.github/workflows/e2e.yml`（手动触发）在 ubuntu-latest 上用 `npm i -g @deepseek-ai/dsh` 装 CLI，再用 `DSH_EXE` / `DSH_BIN` 指给 L2 / L3 脚本；`publish.yml` 仍只跑 `npm test`（L1 + L2 的离线比对，不启服务）。本地用 npm CLI 实测过 L2 离线比对与 L3 全部通过（各轮记录见 `COMPAT-AUDIT.md`）。
 - **DOM 验证（2026-11 实测，未脚本化）**：用 Playwright MCP（会话内工具，不是仓库依赖）打开实例 token URL → 选工作区 → 选「CC 模式」→ 胶囊 `🎭 角色卡工坊 · 0 lore · 草稿` 出现 → 点开工坊 overlay（7 个锚点 + 动作栏）→ 设置 → 「角色卡工坊」分区完整渲染。三个挂载点 **当时**是 `conversation.input.dock` / `shell.overlay` / `settings.section`；0.28.2 已把设置面板从设置导航搬到**插件详情页**（`plugins.bundle.config`，keyed by 包名），所以现在第三个是 `plugins.bundle.config`。预设菜单里「CC 模式」带正确描述（roster 没 broken）。
@@ -124,9 +124,9 @@
 
 **仍需注意（流程，不是代码）**：用 `dsh_web_isolated_login` 这种只改 `DSH_HOME` 的隔离时，启动前手动设 `CC_NO_LEGACY_ROOTS=1`；否则**不要在里面做删除操作**。已写进 `AGENT-NOTES.md` §K 与 `COMPAT-AUDIT.md` 踩坑 ②。
 
-### 4.7 兼容窗口：0.3.0-rc.5 + 0.4.0-alpha.1（0.42.4 已开，待移除）
+### 4.7 兼容窗口：0.3.0-rc.5 + 0.4.0-alpha.1 + 0.4.1-alpha.1（0.42.4 已开；0.48.2 补 0.4.1 实测；待移除）
 
-**现状（0.42.4）**：`engines.dsh` 与 `dsh.compatibility.dsh` 都是 `>=0.3.0-rc.5 <0.5.0-0`，`dshReleases` 同时声明 `0.3.0-rc.5: compatible` 与 `0.4.0-alpha.1: compatible`。同一份 `presets/cc.patch.yml`（按 0.4.0-alpha.1 的 standard 对齐：没有 `workflow-ptc` / `tool-workflow` 两行，也没有 `workflowEngine` isolate）在 rc.5 上实挂载没有 `broken`，`0.3.0-rc.1` ~ `rc.4` 仍不支持。实测记录见 `COMPAT-AUDIT.md` 的「0.3.0-rc.5 兼容窗口复审」。
+**现状（0.48.2）**：`engines.dsh` 与 `dsh.compatibility.dsh` 都是 `>=0.3.0-rc.5 <0.5.0-0`，`dshReleases` 声明 `0.3.0-rc.5: compatible`、`0.4.0-alpha.1: compatible` 与 `0.4.1-alpha.1: compatible`。同一份 `presets/cc.patch.yml`（按 0.4.0-alpha.1 的 standard 对齐：没有 `workflow-ptc` / `tool-workflow` 两行，也没有 `workflowEngine` isolate）在三版上都实挂载没有 `broken`；0.4.1-alpha.1 上还通过了 L2 组合、L3 真机 smoke、`session/create(agentPreset:"cc")` 与真实浏览器三个挂载点验证。`0.3.0-rc.1` ~ `rc.4` 仍不支持。实测记录见 `COMPAT-AUDIT.md` 的「0.3.0-rc.5 兼容窗口复审」与「0.4.1-alpha.1 兼容审计」。
 
 **为什么临时保留 0.3.0-rc.5**：stable 渠道当前仍是 `0.3.0-rc.5`，多数用户还在这一版；0.42.0～0.42.3 把下限抬到 `>=0.4.0-alpha.1 <0.5.0-0` 后，他们无法加载新插件。CC 预设不依赖 0.4.0 才有的能力，去掉 workflow 两行在 rc.5 上也不会 broken。
 
@@ -137,6 +137,8 @@
 3. 对目标 RC 跑 L2 `dump-config`、L3 e2e，并对活实例 `POST /api/agentPresets/list` 断言 `cc` 无 `broken`；重生成 `tests/fixtures/preset-composition.json`，确认 `npm test` 全绿后再发版。
 
 在此之前不要顺手抬下限或删 0.3.x 兼容声明；两代版本共用同一份静态预设行集，不要再为 0.3.x 加 workflow 两行（会在 0.4.x 上判 broken）。
+
+> 2026-12-30 状态：`0.4.0` 的 RC 已发布（升级指南索引存在 `v0.4.0-rc.2`，放弃条件已满足），0.48.2 先只把 `0.4.1-alpha.1` 纳入实测矩阵、**未移除 0.3.x 支持**；真正放弃时按上面 3 步执行并删除本节与总览表 4.7。
 
 
 ---

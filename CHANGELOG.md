@@ -4,6 +4,28 @@
 
 格式：最新版本按「新增 / 修复」写；更早的小节按现象 → 根因 → 修法 → 生效方式。
 
+## 0.48.2
+
+**dsh 0.4.1-alpha.1 适配：纳入实测兼容矩阵，运行时代码零改动**
+
+### 新增 / 修复
+
+- **dsh `0.4.1-alpha.1` 实测纳入兼容矩阵**
+  - 现象：`dsh.compatibility.dshReleases`、README 与 `AGENT-NOTES` §J 只列了 `0.3.0-rc.5` / `0.4.0-alpha.1`；虽然 `engines.dsh`（`>=0.3.0-rc.5 <0.5.0-0`）已接受 `0.4.1-alpha.1`，但矩阵与 L2 fixture 仍锚在 `0.4.0-alpha.1`。
+  - 根因：本轮升级审计只做了实测，尚未补声明与快照。
+  - 修法：`dshReleases` 增加 `0.4.1-alpha.1: compatible`；`tests/fixtures/preset-composition.json` 用 0.4.1 重生成（行集不变）；`tests/preset-install.test.mjs` 的兼容窗口守卫扩展为覆盖三版；README / README_EN / `AGENT-NOTES.md` §J / `ROADMAP.md` / `COMPAT-AUDIT.md` 与预设行差注释同步。**运行时代码与预设行集零改动**，保留 `0.3.0-rc.5` / `0.4.0-alpha.1` 的兼容窗口。
+  - 0.4.1 行为提示：新建会话的默认模式改为智能体模式（`ptc`），`standard` / `cordis` 变为 legacy 且默认关闭，`minimal` 隐藏；`cc` 预设仍可见可选，但不再默认，需在模式选择器手动切到「CC 模式」。CC 预设未补 0.4.1 内置 `standard` / `ptc` 新增的 `tool-cua` 与 `progress-updates` 两行，属能力差异、不判 `broken`（共享行集还要覆盖旧版，且 CC 模式做角色卡创作用不到；理由已写进 `presets/cc.patch.yml` 注释）。
+  - 生效方式：重启 dsh / 刷新页面后可见新版兼容矩阵；预设与运行时代码未改，无需重建客户端。
+
+### 验证
+
+- `npm test`：全量通过（含重生成的 L2 fixture 与更新后的兼容窗口守卫）。
+- L2 `dsh <profile> --dump-config`（0.4.1-alpha.1 隔离 `DSH_HOME`）：组合成功，顶层 2 行；`preset-cc` 23 行 + 组内 7 行，行集与 0.4.0-alpha.1 快照一致。
+- L3 `npm run e2e`（隔离实例）：全部 PASS，0 失败。
+- 活实例：`agentPresets/list` 中 `cc` 无 `broken`；`session/create` 以 `agentPreset: "cc"` 新建成功，`cc_isCcMode` 为 true，`cc_getDraft` 正常；`cc_promptSession` 对不存在会话仍返回 `session/not-found`。`pluginManager/listPlugins` 中 `dsh-cc-studio` 与 `preset-cc` 均 `enabled: true`、`fiberPhase: "active"`。
+- 真实浏览器（Playwright，隔离实例）：console error 0；模式选择器列出「CC 模式」及描述，选中后胶囊渲染；点开工坊七章节、底部动作栏（校验 / 导出 / 清空 / 保存当前）与左栏已存角色正常；插件详情页设置面板正常；主题随系统深浅色切换同步。
+- 0.4.1 升级指南核对：`v0.4.0-alpha.1` / `v0.4.0-alpha.2` / `v0.4.0-alpha.3` / `v0.4.0-rc.2` 四段与安装包的 `v0.4.1-alpha.1` 段逐条对照插件表面，无破坏性命中（插件不调用 `agentPresets.recompose`、Cordis fiber/bail、inbox `pendingSubmissions`、`workspace/*`、`writeText/writeBytes`、`preset-cordis` 等）。
+- 版本号同步：`package.json`、`lib/agent.js` 的 `BUILD`、README / README_EN 顶部版本行与更新日志摘录、本小节均为 `0.48.2`。
 ## 0.48.1
 
 **README 顶部兼容声明对齐，并清理低于 0.3.0-rc.5 的旧锚点（仅文档与测试）**

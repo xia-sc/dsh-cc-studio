@@ -6,6 +6,73 @@
 
 ---
 
+## 0.4.1-alpha.1 兼容审计（2026-12-30，插件 0.48.2）
+
+### 结论
+
+**兼容，运行时代码与预设行集零改动**。本机桌面版 `dsh --version` 与安装包清单均为 `0.4.1-alpha.1`。`engines.dsh = ">=0.3.0-rc.5 <0.5.0-0"` 的严格 SemVer 判定接受 `0.4.1-alpha.1`（无需改范围）；本轮把 `0.4.1-alpha.1: compatible` 写进 `dsh.compatibility.dshReleases`，L2 fixture 重新生成到该版本，`dshReleases` 现为三条（`0.3.0-rc.5` / `0.4.0-alpha.1` / `0.4.1-alpha.1`）。
+
+### 升级影响（0.4.0-alpha.1 → 0.4.1-alpha.1）
+
+按索引读 `v0.4.0-alpha.1`（12 条）、`v0.4.0-alpha.2`（15 条）、`v0.4.0-alpha.3`（1 条）、`v0.4.0-rc.2`（1 条）共 29 条，以及安装包内的 `v0.4.1-alpha.1`（21 条）。与插件表面（`connection.fetch.register`、`ctx.get("agents" / "agentPresets" / "sessionController")`、`ctx.tools.register`、客户端槽 `conversation.input.dock` / `shell.overlay` / `plugins.bundle.config`、`theme/change` 订阅、两处 YAML 补丁）求交集：**0 条破坏性命中**。
+
+| 条目 | 结论 |
+| --- | --- |
+| `v0.4.0-alpha.2/cordis-std-timer` | 未命中：插件不注入 `timer`、不用 `ctx.timer`（心跳 / 计时用原生 `setTimeout` / `setInterval`） |
+| `v0.4.0-alpha.2/agent-loop-create` | 未命中：插件不调用 `ctx.agentLoop.create()` |
+| `v0.4.0-alpha.1` 段 12 条 | 未命中（与上一轮结论一致；`cordis-event-options` 只禁布尔 `prepend` 简写，0.48.0 的 `ctx.on("theme/change", fn)` 是两参形态） |
+| `v0.4.1-alpha.1/agent-preset-select` | 未命中：插件只读 `agentPresets.composedPreset(ag.ctx)`，不调用被移除的 `recompose` |
+| `v0.4.1-alpha.1/session-modes` | **行为变化，不影响加载**：默认模式改为 `ptc`，`standard` / `cordis` 为 legacy 且默认关闭，`minimal` 隐藏；`cc` 仍可见可选、不是默认 |
+| `v0.4.1-alpha.1/cua-preset-tools` | **能力差异**：0.4.1 起需显式加载 `tool-cua` 才获得原生电脑操作；CC 预设没有该行（与缺 `tool-cordis` / `tool-document` 同类，不判 broken），未补 |
+| `v0.4.1-alpha.1/inbox-admitting-projection` | 未命中：插件不读 `SessionSnapshot.pendingSubmissions`、不受 `conversation.chat.flow` 影响 |
+| `v0.4.1-alpha.1/browser-binary-results` | 未命中：插件不消费浏览器一元 Remote 二进制结果 |
+| `v0.4.1-alpha.1/cordis-fiber-*` / `cordis-bail-result` / `cordis-fiber-error` | 未命中：插件不触碰 fiber 元数据、signal、bail/serial 分发与 Cordis 错误码 |
+| `v0.4.1-alpha.1/file-creation-mode` | 未命中：插件落盘用 `node:fs` 原子写，不走 `writeText` / `writeBytes` |
+| `v0.4.1-alpha.1/workspace-installation-directory` | 未命中：插件不调用 `IWorkspaces` / `workspace/create` / `workspace/updateEnvironment` |
+| 其余（`v0.4.0-alpha.2` 的 `client-commands` / `conversation-scroll-marks` / `explicit-hostid-workspace-files` / `forge-service-domains` / `input-trigger` / `ptc-remove-execution-mode` / `session-search-*` / `subagent-*` / `team-menu-default` / `transcript-width-variables` / `workspace-*` / `cua-helper-build`，`v0.4.0-alpha.3/llm-type-map-declarations`，`v0.4.0-rc.2/new-text-file-permissions`，`v0.4.1-alpha.1` 的 `local-shell-providers` / `pi-ai-1-12-model-catalog` / `schedule-cleanup` / `sidebar-text-preview` / `deepseek-credential-sources` / `auto-review-response-review`） | 未命中：不涉及对应包、Remote、槽位或存储键 |
+
+补充观察（未列在破坏性条目里、对插件无影响）：0.4.1 的 typert gateway 对 Remote 参数改为按方法形参名包装，例如 `session/create` 与 `workspace/create` 需要 `{ request: {...} }`，`session/list` 需要 `_request`；插件只调用自有 `/api/cc-studio` 与宿主 `sessionController.prompt(request, signal)`，后者仍按原契约工作（对不存在的会话返回 `session/not-found`）。
+
+0.4.1 内置 `standard` / `ptc` 比 CC 预设多 `progress-updates`（`@deepseek-ai/dsh-progress-updates`）与 `tool-cua` 两行；同一份 `presets/cc.patch.yml` 同时服务 `0.3.0-rc.5` / `0.4.0-alpha.1` / `0.4.1-alpha.1`，**不补**（补前须确认旧安装树可解析，否则会判 broken）。`standard` 的 `tool-cua` 配置为 `exposedTool: cua_run_code`，`ptc` 为 `exposedTool: cua`。
+
+### 实测
+
+1. `npm test`：全绿（含更新后的兼容窗口守卫与重生成的 fixture）。
+2. L2：`node scripts/dump-config.mjs --out <临时文件>`（隔离 `DSH_HOME`）在 `0.4.1-alpha.1` 上 exit 0，dump 1444 行；顶层 2 行、`preset-cc` 23 行 + 组内 7 行，与 0.4.0-alpha.1 快照逐项一致（仅 `dshVersion` / `generatedAt` 变化）。随后 `npm run fixture:dump` 写入仓库 fixture。
+3. L3：`CC_E2E_ROOT=<临时目录> node scripts/e2e-smoke.mjs` 全部 PASS、0 失败。
+4. 活实例（隔离 `DSH_HOME`、`CC_NO_LEGACY_ROOTS=1`）：`POST /api/agentPresets/list` 返回 `ptc`（`isDefault: true`）、`chat` 与 `cc`（无 `broken`）；`legacyIds: ["standard", "cordis"]`、`legacyEnabled: false`、`unavailable` 含 `standard` / `minimal` / `cordis`。`pluginManager/listPlugins` 中 `include:dsh-cc-studio` 与 `include:preset-cc` 均 `enabled: true`、`fiberPhase: "active"`。
+5. 新建 CC 会话：`POST /api/session/create` 的 `payload.args` 为 `{ request: { agentPreset: "cc" } }`（或带 `workspaceId`）→ 返回 `agentPreset: "cc"` 的会话；插件 RPC `cc_isCcMode` 返回 `isCc: true`，`cc_getDraft` 返回默认草稿；`cc_promptSession` 指向不存在会话仍回 `details.code: "prompt-failed"`、`details.remoteCode: "session/not-found"`，证明宿主 `sessionController.prompt(request, signal)` 契约成立。
+6. 真实浏览器（Playwright，隔离实例；临时 profile 的 `dependencies` 登记本包以便插件详情页可见）：console error 0。模式选择器（默认「智能体模式」）列出「CC 模式」及描述；选中后胶囊渲染为「🎭 角色卡工坊 · 0 条世界书 …」；点开全屏工坊，七章节与底部「校验 / 导出 / 清空 / ★ 保存当前」、左栏「已存角色 + 分组管理」都在；插件页「已安装」可见 `@xia-sc/dsh-cc-studio` v0.48.2、设置页完整；系统深浅色切换时 `html[data-cc-theme]` 与 DSH 的 `data-ds-dark-theme` 同步（0.48.0 的 `theme/change` 链路正常）。
+7. 契约源码核对（0.4.1 安装树）：`@deepseek-ai/dsh-agent-preset-registry` 仍有 `composedPreset(ctx)`、`mount()`、`select()` 与 `agent-preset/selected` 投影更新；`SessionCommandController.prompt(request, source)` 仍认 `{ sessionId, mode, content, requestId }`（`mode: "queue" | "steer"`）；宿主根 registry 默认 `tool-registry-native` 启用，CC 预设不显式声明 registry 行仍走 native（与 `standard` 相同）。
+
+### 踩坑（下次复测用）
+
+#### 1. 0.4.1 的 `session/create` 等 Remote 需要 `{ request: {...} }`，不是展开参数
+
+- **现象**：沿用旧写法 `payload.args = { agentPreset: "cc" }` 调 `session/create` → `gateway/arguments-invalid`：`missing "request"; unexpected "agentPreset"`；`workspace/create` 同理。`session/list` 则要求 `_request` 字段。
+- **根因**：0.4.1 的 typert gateway 按方法形参名包装 args；这不是插件兼容问题 —— 插件不调用这些 HTTP Remote，只走自有 `/api/cc-studio` 与宿主 `sessionController.prompt`（Host 方法签名未变）。
+- **做法**：探针写 `{ request: { agentPreset: "cc", workspaceId } }`（或 `cwd`）；验证插件自身时不要绕过 `/api/cc-studio`。
+
+#### 2. 0.4.1 默认模式不再是 CC；隔离新 profile 里 CC 预设仍需手动选择
+
+- **现象**：刚打开页面默认是「智能体模式」，`standard` / `cordis` 不在模式菜单里；切到「CC 模式」并选了工作区后才出现胶囊。
+- **根因**：`v0.4.1-alpha.1/session-modes` 把 Web / 桌面默认改为 `ptc`，legacy 预设默认关闭；自定义预设 `cc` 仍 `availability` 默认可见。
+- **做法**：先在模式菜单选「CC 模式」；胶囊只在 CC 会话（composer）中出现。隔离实例没有工作区时，目录选择器会 `spawn EPERM` —— 用 `POST /api/workspace/create`（`{request:{path}}`）在临时目录建工作区，再 `session/create({request:{agentPreset:"cc", workspaceId}})`；刷新后可选工作区并切 CC 模式验证（本轮即如此）。
+
+#### 3. 沙箱里 `taskkill` 可能失败，Node 探针会因仍持有 Electron 子进程句柄而不退出
+
+- **现象**：探针跑完 API 后不返回；`Stop-Process` 结束隔离 Electron 进程后，探针才退出输出。
+- **根因**：沙箱限制下 `taskkill /T /F` 返回非 0，子进程仍存活，Node 事件循环被 ChildProcess 句柄拖住；另一次 pwsh 后台作业把 Node stdout 缓冲到结束才吐出。
+- **做法**：探针把结果实时写文件并以 `process.exit(0)` 结束；用 `Get-NetTCPConnection -LocalPort <port>` 找到监听 PID 后 `Stop-Process`；测完确认只剩用户自己的桌面进程再删临时目录。
+
+### 未覆盖 / 边界
+
+- 未用真实模型凭据跑对话与 33 个工具实调（隔离实例无凭据）；工具定义加载、会话创建与 `cc_promptSession` 错误路径已验证。
+- macOS / Linux 未测。
+- 真实用户桌面 GUI、真实 profile 与真实用户数据全程未触碰；隔离实例的 `DSH_HOME` / `HOME` / `USERPROFILE` 都指向临时目录并设 `CC_NO_LEGACY_ROOTS=1`。
+
+---
+
 ## 0.3.0-rc.5 兼容窗口复审（2026-12-25，插件 0.42.4）
 
 ### 结论
